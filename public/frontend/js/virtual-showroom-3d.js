@@ -1730,7 +1730,7 @@
                 if (hits.length > 0) {
                     const ud = hits[0].object.userData || {};
                     if (ud.type === 'cashier') {
-                        window.location.href = endpoints.cart || '/keranjang';
+                        window.location.href = endpoints.cart || '/cart';
                     } else if (ud.brand) {
                         openBrandCurtain(ud.brand);
                     }

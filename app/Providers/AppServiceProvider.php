@@ -26,7 +26,7 @@ class AppServiceProvider extends ServiceProvider
     {
         View::composer('*', function ($view) {
             $req = request();
-            $storedMode = $req->session()->get(DisplayModeController::COOKIE_NAME)
+            $storedMode = ($req->hasSession() ? $req->session()->get(DisplayModeController::COOKIE_NAME) : null)
                 ?? $req->cookie(DisplayModeController::COOKIE_NAME);
 
             $hasChosenUiMode = in_array($storedMode, DisplayModeController::VALID_MODES, true);

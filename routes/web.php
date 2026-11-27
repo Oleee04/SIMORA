@@ -281,6 +281,11 @@ Route::post('/logout', [LoginController::class, 'logout'])
     ->name('customer.logout');
 
 
+// Kompatibilitas alias /keranjang -> /cart
+Route::get('/keranjang', function () {
+    return redirect()->route('order.cart');
+});
+
 // Sinkronisasi unit motor dari 3D Showroom ke Keranjang Belanja
 Route::match(['get', 'post'], '/cart/sync-showroom', [OrderController::class, 'syncShowroom'])
     ->name('order.syncShowroom');

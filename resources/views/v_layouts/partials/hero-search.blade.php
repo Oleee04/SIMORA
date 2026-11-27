@@ -43,6 +43,7 @@
     'brands' => route('api.showroom.brands'),
     'motors' => route('api.showroom.motors'),
     'syncCart' => route('order.syncShowroom'),
+    'cart' => route('order.cart'),
     'catalog' => route('produk.all'),
     'noImage' => asset('image/no-image.png'),
 ]) !!}</script>
