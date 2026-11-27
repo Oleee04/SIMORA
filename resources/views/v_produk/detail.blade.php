@@ -556,9 +556,18 @@
                             <i class="fa fa-user"></i>
                         </div>
                         <div>
-                            <h4 style="margin: 0; font-size: 14px; font-weight: 800; color: #0f172a;">{{ $penjualNama }}</h4>
+                            <h4 style="margin: 0; font-size: 14px; font-weight: 800; color: #0f172a;">
+                                <a href="{{ route('penjual.profil', $row->id_user) }}" style="color:#0f172a;text-decoration:underline;">
+                                    {{ $penjualNama }}
+                                </a>
+                                @if (optional($row->user)->is_verified)
+                                    <span style="margin-left:6px;padding:2px 8px;border-radius:999px;background:#dcfce7;color:#166534;font-size:11px;font-weight:800;">
+                                        <i class="fa fa-check-circle"></i> Terverifikasi
+                                    </span>
+                                @endif
+                            </h4>
                             <span style="font-size: 12px; color: #475569; font-weight: 600;">
-                                {{ $penjualPeran }}
+                                {{ $penjualPeran }} • <a href="{{ route('penjual.profil', $row->id_user) }}" style="color:#dc2626;font-weight:700;">Lihat Profil Penjual</a>
                             </span>
                         </div>
                     </div>
@@ -604,6 +613,65 @@
                     <i class="fa fa-arrow-left"></i> Kembali
                 </a>
             </div>
+
+            {{-- Aksi Marketplace: Chat & Tawar, Favorit, Bandingkan, Bagikan, & Laporkan --}}
+            @php
+                $shareUrl = urlencode(route('produk.detail', $row->id_produk));
+                $shareText = urlencode('Lihat motor ' . $row->nama_motor . ' (' . $row->tahun . ') Rp ' . number_format($row->harga, 0, ',', '.') . ' di SIMORA: ');
+            @endphp
+            <div style="margin-top:16px;padding-top:14px;border-top:1px solid #e5e7eb;display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+                @if ($row->status == 'Tersedia')
+                    <form action="{{ route('chat.start', $row->id_produk) }}" method="POST" style="margin:0;">
+                        @csrf
+                        <button type="submit" class="btn-cari-katalog" style="min-height:40px;padding:8px 14px;font-size:13px;">
+                            <i class="fa fa-comments"></i> Chat &amp; Tawar Penjual
+                        </button>
+                    </form>
+                @endif
+
+                <form action="{{ route('favorit.toggle', $row->id_produk) }}" method="POST" style="margin:0;">
+                    @csrf
+                    <button type="submit" class="btn-reset-katalog" style="min-height:40px;padding:8px 12px;font-size:13px;">
+                        <i class="fa fa-heart-o"></i> Favorit
+                    </button>
+                </form>
+
+                <form action="{{ route('bandingkan.toggle', $row->id_produk) }}" method="POST" style="margin:0;">
+                    @csrf
+                    <button type="submit" class="btn-reset-katalog" style="min-height:40px;padding:8px 12px;font-size:13px;">
+                        <i class="fa fa-balance-scale"></i> Bandingkan
+                    </button>
+                </form>
+
+                <a href="https://wa.me/?text={{ $shareText . $shareUrl }}" target="_blank" rel="noopener" class="btn-reset-katalog" style="min-height:40px;padding:8px 12px;font-size:13px;text-decoration:none;">
+                    <i class="fa fa-whatsapp"></i> Bagikan WA
+                </a>
+
+                <a href="https://www.facebook.com/sharer/sharer.php?u={{ $shareUrl }}" target="_blank" rel="noopener" class="btn-reset-katalog" style="min-height:40px;padding:8px 12px;font-size:13px;text-decoration:none;">
+                    <i class="fa fa-facebook"></i> Facebook
+                </a>
+
+                <a href="https://twitter.com/intent/tweet?text={{ $shareText }}&url={{ $shareUrl }}" target="_blank" rel="noopener" class="btn-reset-katalog" style="min-height:40px;padding:8px 12px;font-size:13px;text-decoration:none;">
+                    <i class="fa fa-share-alt"></i> X
+                </a>
+            </div>
+
+            @auth
+                <form action="{{ route('laporan.store') }}" method="POST" style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                    @csrf
+                    <input type="hidden" name="target_tipe" value="iklan">
+                    <input type="hidden" name="target_id" value="{{ $row->id_produk }}">
+                    <select name="alasan" class="cf-input" style="height:36px;width:auto;font-size:12.5px;" required>
+                        <option value="">Laporkan iklan ini...</option>
+                        <option value="Harga atau informasi tidak sesuai">Harga / info tidak sesuai</option>
+                        <option value="Indikasi penipuan">Indikasi penipuan</option>
+                        <option value="Motor sudah terjual / duplikat">Motor sudah terjual / duplikat</option>
+                    </select>
+                    <button type="submit" class="btn-reset-katalog" style="min-height:36px;padding:5px 11px;font-size:12.5px;">
+                        <i class="fa fa-flag"></i> Laporkan
+                    </button>
+                </form>
+            @endauth
         </div>
 
     </div>

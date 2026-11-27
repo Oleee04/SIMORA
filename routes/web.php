@@ -12,9 +12,11 @@ use App\Http\Controllers\OrderController;
 use App\Http\Controllers\TopsisController;
 use App\Http\Controllers\ElectreController;
 use App\Http\Controllers\UlasanController;
+use App\Http\Controllers\ChatController;
 use App\Http\Controllers\DisplayModeController;
 use App\Http\Controllers\IklanSayaController;
 use App\Http\Controllers\KasirController;
+use App\Http\Controllers\MarketplaceInteraksiController;
 use App\Http\Controllers\MerkController;
 use App\Models\Order;
 
@@ -127,6 +129,12 @@ Route::middleware(['auth', 'role:admin,superadmin'])->group(function () {
     Route::put('backend/merk/{id}', [MerkController::class, 'update'])->name('backend.merk.update');
     Route::delete('backend/merk/{id}', [MerkController::class, 'destroy'])->name('backend.merk.destroy');
 
+    // Moderasi Laporan Iklan & Penjual (Admin)
+    Route::get('backend/laporan-pengguna', [MarketplaceInteraksiController::class, 'adminLaporanIndex'])
+        ->name('backend.laporan_pengguna.index');
+    Route::post('backend/laporan-pengguna/{id}/status', [MarketplaceInteraksiController::class, 'adminLaporanStatus'])
+        ->name('backend.laporan_pengguna.status');
+
     // Route untuk menambahkan & menghapus foto produk
     Route::post('foto-produk/store', [ProdukController::class, 'storeFoto'])
         ->name('backend.foto_produk.store');
@@ -202,7 +210,28 @@ Route::middleware('auth')->group(function () {
         ->name('iklan.saya.status');
     Route::post('/iklan-saya/bulk', [IklanSayaController::class, 'bulkAction'])
         ->name('iklan.saya.bulk');
+
+    // Chat, Tawar Harga, & Janji Cek Motor
+    Route::get('/chat', [ChatController::class, 'index'])->name('chat.index');
+    Route::post('/chat/mulai/{id_produk}', [ChatController::class, 'start'])->name('chat.start');
+    Route::get('/chat/{id}', [ChatController::class, 'show'])->name('chat.show');
+    Route::post('/chat/{id}/pesan', [ChatController::class, 'send'])->name('chat.send');
+    Route::post('/chat/tawaran/{pesanId}/respon', [ChatController::class, 'respondOffer'])->name('chat.offer.respond');
+    Route::post('/janji-cek/{id_produk}', [ChatController::class, 'storeJanjiCek'])->name('janji.store');
+    Route::post('/janji-cek/{id}/status', [ChatController::class, 'updateJanjiStatus'])->name('janji.status');
+
+    // Favorit, Ulasan Penjual, & Laporan
+    Route::get('/favorit', [MarketplaceInteraksiController::class, 'favoritIndex'])->name('favorit.index');
+    Route::post('/favorit/{id_produk}', [MarketplaceInteraksiController::class, 'favoritToggle'])->name('favorit.toggle');
+    Route::post('/penjual/{id_user}/ulasan', [MarketplaceInteraksiController::class, 'storeUlasanPenjual'])->name('penjual.ulasan.store');
+    Route::post('/laporan', [MarketplaceInteraksiController::class, 'storeLaporan'])->name('laporan.store');
 });
+
+// Bandingkan Motor & Profil Publik Penjual (dapat diakses tanpa login)
+Route::get('/bandingkan', [MarketplaceInteraksiController::class, 'bandingkanIndex'])->name('bandingkan.index');
+Route::post('/bandingkan/{id_produk}', [MarketplaceInteraksiController::class, 'bandingkanToggle'])->name('bandingkan.toggle');
+Route::post('/bandingkan-reset', [MarketplaceInteraksiController::class, 'bandingkanReset'])->name('bandingkan.reset');
+Route::get('/penjual/{id_user}', [MarketplaceInteraksiController::class, 'profilPenjual'])->name('penjual.profil');
 
 // Unified Login Routes (Admin & Customer satu pintu)
 Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');

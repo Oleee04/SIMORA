@@ -27,6 +27,11 @@ class User extends Authenticatable
         'hp', 
         'foto', 
         'remember_token',
+        'is_verified',
+    ];
+
+    protected $casts = [
+        'is_verified' => 'boolean',
     ];
 
     protected static function boot()

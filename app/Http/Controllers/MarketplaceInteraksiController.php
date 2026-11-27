@@ -1,0 +1,195 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Favorit;
+use App\Models\Laporan;
+use App\Models\Produk;
+use App\Models\UlasanPenjual;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+
+class MarketplaceInteraksiController extends Controller
+{
+    // ---------- FAVORIT ----------
+    public function favoritIndex()
+    {
+        $items = Favorit::with('produk.user')
+            ->where('id_user', Auth::user()->id_user)
+            ->orderByDesc('created_at')
+            ->get()
+            ->filter(fn ($f) => $f->produk && $f->produk->isVisibleToPublic());
+
+        return view('v_marketplace.favorit', [
+            'judul' => 'Motor Favorit Saya',
+            'favorits' => $items,
+        ]);
+    }
+
+    public function favoritToggle(string $id_produk)
+    {
+        $produk = Produk::tayang()->where('id_produk', $id_produk)->firstOrFail();
+        $uid = Auth::user()->id_user;
+
+        $existing = Favorit::where('id_user', $uid)->where('id_produk', $produk->id_produk)->first();
+        if ($existing) {
+            $existing->delete();
+            $msg = 'Motor dihapus dari daftar favorit.';
+        } else {
+            Favorit::create(['id_user' => $uid, 'id_produk' => $produk->id_produk]);
+            $msg = 'Motor disimpan ke daftar favorit.';
+        }
+
+        return redirect()->back()->with('success', $msg);
+    }
+
+    // ---------- BANDINGKAN MOTOR (Maks. 3 Unit) ----------
+    public function bandingkanIndex()
+    {
+        $ids = session('compare_ids', []);
+        $motors = empty($ids)
+            ? collect()
+            : Produk::with('user')->whereIn('id_produk', $ids)->get();
+
+        return view('v_marketplace.bandingkan', [
+            'judul' => 'Bandingkan Motor',
+            'motors' => $motors,
+        ]);
+    }
+
+    public function bandingkanToggle(string $id_produk)
+    {
+        $produk = Produk::tayang()->where('id_produk', $id_produk)->firstOrFail();
+        $ids = session('compare_ids', []);
+
+        if (in_array($produk->id_produk, $ids, true)) {
+            $ids = array_values(array_diff($ids, [$produk->id_produk]));
+            $msg = 'Motor dihapus dari daftar perbandingan.';
+        } else {
+            if (count($ids) >= 3) {
+                array_shift($ids);
+            }
+            $ids[] = $produk->id_produk;
+            $msg = 'Motor ditambahkan ke daftar perbandingan (' . count($ids) . '/3).';
+        }
+
+        session(['compare_ids' => $ids]);
+
+        return redirect()->back()->with('success', $msg);
+    }
+
+    public function bandingkanReset()
+    {
+        session()->forget('compare_ids');
+
+        return redirect()->route('bandingkan.index')->with('success', 'Daftar perbandingan dikosongkan.');
+    }
+
+    // ---------- PROFIL PUBLIK PENJUAL & ULASAN ----------
+    public function profilPenjual(string $id_user)
+    {
+        $penjual = User::where('id_user', $id_user)->firstOrFail();
+
+        $iklanAktif = Produk::tayang()
+            ->where('id_user', $penjual->id_user)
+            ->orderByDesc('updated_at')
+            ->get();
+
+        $ulasan = UlasanPenjual::with(['pembeli', 'produk'])
+            ->where('penjual_id', $penjual->id_user)
+            ->orderByDesc('created_at')
+            ->get();
+
+        $rataRating = $ulasan->count() > 0 ? round($ulasan->avg('rating'), 1) : null;
+
+        return view('v_marketplace.profil-penjual', [
+            'judul' => 'Profil Penjual - ' . $penjual->nama,
+            'penjual' => $penjual,
+            'iklanAktif' => $iklanAktif,
+            'ulasan' => $ulasan,
+            'rataRating' => $rataRating,
+        ]);
+    }
+
+    public function storeUlasanPenjual(Request $request, string $id_user)
+    {
+        $penjual = User::where('id_user', $id_user)->firstOrFail();
+        $pembeli = Auth::user();
+
+        if ($pembeli->id_user === $penjual->id_user) {
+            return redirect()->back()->with('error', 'Anda tidak dapat memberi ulasan untuk akun sendiri.');
+        }
+
+        $validated = $request->validate([
+            'rating' => 'required|integer|min:1|max:5',
+            'komentar' => 'required|string|max:1000',
+            'id_produk' => 'nullable|string|exists:produk,id_produk',
+        ]);
+
+        UlasanPenjual::create([
+            'penjual_id' => $penjual->id_user,
+            'pembeli_id' => $pembeli->id_user,
+            'id_produk' => $validated['id_produk'] ?? null,
+            'rating' => $validated['rating'],
+            'komentar' => $validated['komentar'],
+        ]);
+
+        return redirect()->route('penjual.profil', $penjual->id_user)
+            ->with('success', 'Ulasan Anda untuk penjual berhasil dikirim.');
+    }
+
+    // ---------- LAPORKAN IKLAN ATAU PENJUAL ----------
+    public function storeLaporan(Request $request)
+    {
+        $validated = $request->validate([
+            'target_tipe' => 'required|in:iklan,penjual',
+            'target_id' => 'required|string|max:20',
+            'alasan' => 'required|string|max:100',
+            'detail' => 'nullable|string|max:1000',
+        ]);
+
+        Laporan::create([
+            'pelapor_id' => Auth::user()->id_user,
+            'target_tipe' => $validated['target_tipe'],
+            'target_id' => $validated['target_id'],
+            'alasan' => $validated['alasan'],
+            'detail' => $validated['detail'] ?? null,
+            'status' => 'baru',
+        ]);
+
+        return redirect()->back()->with('success', 'Laporan Anda telah dikirim dan akan ditinjau oleh admin SIMORA.');
+    }
+
+    // ---------- MODERASI LAPORAN ADMIN ----------
+    public function adminLaporanIndex()
+    {
+        $laporans = Laporan::with('pelapor')
+            ->orderByDesc('created_at')
+            ->get();
+
+        return view('backend.v_laporan.index', [
+            'judul' => 'Laporan Iklan & Penjual',
+            'laporans' => $laporans,
+        ]);
+    }
+
+    public function adminLaporanStatus(Request $request, int $id)
+    {
+        $laporan = Laporan::findOrFail($id);
+
+        $validated = $request->validate([
+            'status' => 'required|in:baru,diproses,selesai',
+            'catatan_admin' => 'nullable|string|max:500',
+        ]);
+
+        $laporan->update([
+            'status' => $validated['status'],
+            'catatan_admin' => $validated['catatan_admin'] ?? $laporan->catatan_admin,
+            'ditangani_oleh' => Auth::user()->id_user,
+        ]);
+
+        return redirect()->route('backend.laporan_pengguna.index')
+            ->with('success', 'Status laporan #' . $laporan->id . ' berhasil diperbarui.');
+    }
+}

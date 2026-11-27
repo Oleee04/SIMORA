@@ -1274,6 +1274,14 @@
                 </li>
 
                 <li>
+                    <a href="{{ route('backend.laporan_pengguna.index') }}"
+                        class="{{ request()->routeIs('backend.laporan_pengguna.*') ? 'active' : '' }}">
+                        <i class="fas fa-flag"></i>
+                        <span>Laporan Pengguna</span>
+                    </a>
+                </li>
+
+                <li>
                     <a href="{{ route('backend.customer.index') }}"
                         class="{{ request()->routeIs('backend.customer.*') ? 'active' : '' }}">
                         <i class="fas fa-users"></i>
