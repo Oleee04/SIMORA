@@ -800,6 +800,17 @@
 
             setCameraGoal(new THREE.Vector3(0, 3.8, 12.2), new THREE.Vector3(0, 2.2, -5.5));
             setZoneText('Lobby Tirai Merk');
+
+            try {
+                const url = new URL(window.location.href);
+                url.searchParams.delete('menu');
+                window.history.replaceState({}, '', url.toString());
+            } catch (e) {}
+
+            document.querySelectorAll('#mainMenu li').forEach(function (li) {
+                const a = li.querySelector('a[data-vs-menu]');
+                if (a) li.classList.toggle('active', a.dataset.vsMenu === 'beranda');
+            });
         }
 
         function closeStationPanels() {
