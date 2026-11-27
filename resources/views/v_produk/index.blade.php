@@ -141,6 +141,23 @@
                 <i class="fa fa-spinner fa-spin" aria-hidden="true"></i>
                 <span>Memuat daftar motor sesuai filter Anda...</span>
             </div>
+
+            {{-- Simpan Pencarian Saat Ini --}}
+            @auth
+                <form action="{{ route('pencarian.simpan.store') }}" method="POST" style="margin-top:12px;padding-top:12px;border-top:1px dashed #e5e7eb;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                    @csrf
+                    @foreach (['q','merk','harga_min','harga_max','tahun_min','km_max','cc_min','kota','status_pajak','sort'] as $paramKey)
+                        @if (request()->filled($paramKey))
+                            <input type="hidden" name="{{ $paramKey }}" value="{{ request($paramKey) }}">
+                        @endif
+                    @endforeach
+                    <input type="text" name="nama" class="cf-input" style="max-width:260px;height:38px;" placeholder="Nama pencarian (mis. Vario Jakarta)" required>
+                    <button type="submit" class="btn-reset-katalog" style="min-height:38px;padding:6px 14px;font-size:13px;">
+                        <i class="fa fa-bookmark-o"></i> Simpan Pencarian Ini
+                    </button>
+                    <a href="{{ route('pencarian.simpan.index') }}" style="font-size:13px;font-weight:700;color:#dc2626;">Lihat Tersimpan</a>
+                </form>
+            @endauth
         </div>
 
         <p class="produk-result-text">

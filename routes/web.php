@@ -18,6 +18,7 @@ use App\Http\Controllers\IklanSayaController;
 use App\Http\Controllers\KasirController;
 use App\Http\Controllers\MarketplaceInteraksiController;
 use App\Http\Controllers\MerkController;
+use App\Http\Controllers\NotifikasiPencarianController;
 use App\Models\Order;
 
 Route::get('/', function () { 
@@ -225,6 +226,14 @@ Route::middleware('auth')->group(function () {
     Route::post('/favorit/{id_produk}', [MarketplaceInteraksiController::class, 'favoritToggle'])->name('favorit.toggle');
     Route::post('/penjual/{id_user}/ulasan', [MarketplaceInteraksiController::class, 'storeUlasanPenjual'])->name('penjual.ulasan.store');
     Route::post('/laporan', [MarketplaceInteraksiController::class, 'storeLaporan'])->name('laporan.store');
+
+    // Notifikasi & Simpan Pencarian
+    Route::get('/notifikasi', [NotifikasiPencarianController::class, 'notifikasiIndex'])->name('notifikasi.index');
+    Route::post('/notifikasi/{id}/baca', [NotifikasiPencarianController::class, 'markRead'])->name('notifikasi.read');
+    Route::post('/notifikasi/baca-semua', [NotifikasiPencarianController::class, 'markAllRead'])->name('notifikasi.readAll');
+    Route::get('/pencarian-tersimpan', [NotifikasiPencarianController::class, 'pencarianIndex'])->name('pencarian.simpan.index');
+    Route::post('/pencarian-tersimpan', [NotifikasiPencarianController::class, 'pencarianStore'])->name('pencarian.simpan.store');
+    Route::delete('/pencarian-tersimpan/{id}', [NotifikasiPencarianController::class, 'pencarianDestroy'])->name('pencarian.simpan.destroy');
 });
 
 // Bandingkan Motor & Profil Publik Penjual (dapat diakses tanpa login)

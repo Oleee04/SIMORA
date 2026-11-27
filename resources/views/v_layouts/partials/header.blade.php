@@ -128,7 +128,16 @@
                             @if ($authUser->isPembeliPenjual())
                                 <li><a href="{{ route('iklan.saya.index') }}"><i class="fa fa-motorcycle"></i> Iklan Saya</a></li>
                                 <li><a href="{{ route('chat.index') }}"><i class="fa fa-comments"></i> Chat &amp; Janji Cek</a></li>
+                                <li>
+                                    <a href="{{ route('notifikasi.index') }}">
+                                        <i class="fa fa-bell-o"></i> Notifikasi
+                                        @if (($headerUnreadNotifCount ?? 0) > 0)
+                                            <span style="background:#dc2626;color:#fff;padding:1px 7px;border-radius:999px;font-size:11px;margin-left:4px;">{{ $headerUnreadNotifCount }}</span>
+                                        @endif
+                                    </a>
+                                </li>
                                 <li><a href="{{ route('favorit.index') }}"><i class="fa fa-heart-o"></i> Favorit</a></li>
+                                <li><a href="{{ route('pencarian.simpan.index') }}"><i class="fa fa-bookmark-o"></i> Pencarian Tersimpan</a></li>
                                 <li><a href="{{ route('bandingkan.index') }}"><i class="fa fa-balance-scale"></i> Bandingkan</a></li>
                                 <li><a href="{{ route('customer.akun', ['id_user' => $authUser->id_user]) }}"><i class="fa fa-user-o"></i> Akun Saya</a></li>
                                 <li><a href="{{ route('order.history') }}"><i class="fa fa-history"></i> Pesanan Saya</a></li>

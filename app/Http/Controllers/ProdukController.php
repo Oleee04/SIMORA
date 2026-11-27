@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use App\Models\Merk;
+use App\Models\Notifikasi;
 use App\Models\Produk;
 use App\Helpers\ImageHelper;
 use App\Models\FotoProduk;
@@ -387,6 +388,16 @@ class ProdukController extends Controller
             'reviewed_at' => now(),
         ]);
 
+        if ($produk->id_user) {
+            Notifikasi::kirim(
+                $produk->id_user,
+                'status_iklan',
+                'Iklan Disetujui & Tayang',
+                'Iklan motor "' . $produk->nama_motor . '" telah disetujui admin dan sekarang tayang di SIMORA.',
+                route('produk.detail', $produk->id_produk)
+            );
+        }
+
         return redirect()->route('backend.produk.index')
             ->with('success', 'Iklan motor "' . $produk->nama_motor . '" berhasil disetujui dan sekarang tayang.');
     }
@@ -414,12 +425,23 @@ class ProdukController extends Controller
         ]);
 
         $produk = Produk::findOrFail($id);
+        $alasan = $validated['alasan_tolak'] ?? 'Data atau foto belum memenuhi syarat.';
         $produk->update([
             'status_iklan' => 'Ditolak',
-            'alasan_tolak' => $validated['alasan_tolak'] ?? 'Data atau foto belum memenuhi syarat.',
+            'alasan_tolak' => $alasan,
             'reviewed_by' => auth()->user()->id_user,
             'reviewed_at' => now(),
         ]);
+
+        if ($produk->id_user) {
+            Notifikasi::kirim(
+                $produk->id_user,
+                'status_iklan',
+                'Iklan Ditolak Admin',
+                'Iklan motor "' . $produk->nama_motor . '" ditolak. Alasan: ' . $alasan,
+                route('iklan.saya.index', ['status' => 'Ditolak'])
+            );
+        }
 
         return redirect()->route('backend.produk.index')
             ->with('success', 'Iklan motor "' . $produk->nama_motor . '" telah ditolak.');

@@ -3,7 +3,9 @@
 namespace App\Providers;
 
 use App\Http\Controllers\DisplayModeController;
+use App\Models\Notifikasi;
 use App\Models\Produk;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -45,9 +47,14 @@ class AppServiceProvider extends ServiceProvider
                 ? collect()
                 : Produk::whereIn('id_produk', $cartIds)->get(['id_produk', 'harga']);
 
+            $unreadNotif = Auth::check()
+                ? Notifikasi::where('id_user', Auth::user()->id_user)->whereNull('dibaca_at')->count()
+                : 0;
+
             $view->with([
                 'headerCartCount' => $cartProduk->count(),
                 'headerCartTotal' => (float) $cartProduk->sum('harga'),
+                'headerUnreadNotifCount' => $unreadNotif,
             ]);
         });
     }

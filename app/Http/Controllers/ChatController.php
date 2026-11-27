@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\JanjiCek;
+use App\Models\Notifikasi;
 use App\Models\Percakapan;
 use App\Models\Pesan;
 use App\Models\Produk;
@@ -125,6 +126,15 @@ class ChatController extends Controller
 
         $percakapan->update(['last_message_at' => now()]);
 
+        $penerimaId = $uid === $percakapan->pembeli_id ? $percakapan->penjual_id : $percakapan->pembeli_id;
+        Notifikasi::kirim(
+            $penerimaId,
+            $hargaTawaran !== null ? 'tawaran' : 'chat',
+            $hargaTawaran !== null ? 'Tawaran Harga Baru' : 'Pesan Baru dari ' . Auth::user()->nama,
+            $isi,
+            route('chat.show', $percakapan->id)
+        );
+
         return redirect()->route('chat.show', $percakapan->id)
             ->with('success', $hargaTawaran !== null ? 'Tawaran harga berhasil dikirim.' : 'Pesan terkirim.');
     }
@@ -147,6 +157,14 @@ class ChatController extends Controller
         ]);
 
         $pesan->update(['status_tawaran' => $validated['keputusan']]);
+
+        Notifikasi::kirim(
+            $percakapan->pembeli_id,
+            'tawaran',
+            'Tawaran Harga ' . ucfirst($validated['keputusan']),
+            'Penjual telah ' . $validated['keputusan'] . ' tawaran Rp ' . number_format($pesan->harga_tawaran, 0, ',', '.') . '.',
+            route('chat.show', $percakapan->id)
+        );
 
         return redirect()->route('chat.show', $percakapan->id)
             ->with('success', 'Tawaran harga telah ' . $validated['keputusan'] . '.');
@@ -178,6 +196,14 @@ class ChatController extends Controller
             'catatan' => $validated['catatan'] ?? null,
             'status' => 'menunggu',
         ]);
+
+        Notifikasi::kirim(
+            $produk->id_user,
+            'janji_cek',
+            'Permintaan Janji Cek Motor',
+            Auth::user()->nama . ' mengajukan janji cek ' . $produk->nama_motor . ' pada ' . $validated['tanggal_cek'] . ' pukul ' . $validated['jam_cek'] . '.',
+            route('chat.index')
+        );
 
         return redirect()->back()->with('success', 'Permintaan janji cek motor berhasil dikirim ke penjual.');
     }
