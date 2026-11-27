@@ -1,0 +1,1162 @@
+/* =========================================================================
+   SIMORA - Dual Display Mode (Modern 3D & Sederhana)
+   1. First-Visit Selection Modal & Settings Modal (Shared across both modes)
+   2. Tampilan Sederhana (body.ui-mode-simple) - Accessible, Minimalist, Low-Animation
+   ========================================================================= */
+
+/* ---------- Header Settings Trigger (Compatible with Modern Mode) ---------- */
+body.ui-mode-modern .header-wrap {
+    gap: 16px;
+}
+
+body.ui-mode-modern .nav-menu {
+    gap: 2px;
+}
+
+body.ui-mode-modern .nav-menu li a {
+    padding-left: 9px;
+    padding-right: 9px;
+}
+
+body.ui-mode-modern .header-actions {
+    gap: 14px;
+}
+
+.header-settings-btn {
+    background: transparent;
+    border: none;
+    padding: 0;
+    margin: 0;
+    font-family: inherit;
+    display: flex !important;
+    align-items: center;
+    gap: 9px;
+    color: #ffffff !important;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+/* Di Tampilan Modern, buat tombol pengaturan ringkas (ikon roda gigi) agar menu kanan tidak terpotong */
+body.ui-mode-modern .header-settings-btn strong {
+    display: none !important;
+}
+
+.header-settings-btn:hover .circle-btn {
+    background: var(--red, #e50914);
+    border-color: var(--red, #e50914);
+    color: #ffffff !important;
+    transform: translateY(-2px);
+}
+
+.header-settings-btn:hover strong {
+    color: var(--red, #e50914) !important;
+}
+
+/* ---------- Modal Overlay & Dialog (High-Contrast & Accessible) ---------- */
+body.ui-mode-modal-open {
+    overflow: hidden !important;
+}
+
+.ui-mode-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    background: rgba(15, 23, 42, 0.78);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    overflow-y: auto;
+}
+
+.ui-mode-overlay.ui-mode-overlay--open {
+    display: flex;
+}
+
+.ui-mode-dialog {
+    width: 100%;
+    max-width: 840px;
+    background: #ffffff;
+    color: #111827;
+    border-radius: 20px;
+    border: 2px solid #e2e8f0;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    padding: 32px;
+    margin: auto;
+    font-family: 'Inter', sans-serif;
+}
+
+.ui-mode-header {
+    text-align: center;
+    margin-bottom: 24px;
+}
+
+.ui-mode-settings-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 12px;
+}
+
+.ui-mode-pill {
+    display: inline-block;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: #fee2e2;
+    color: #b91c1c;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    margin-bottom: 10px;
+}
+
+.ui-mode-title {
+    margin: 0 0 10px;
+    font-family: 'Montserrat', 'Inter', sans-serif;
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1.3;
+    color: #0f172a;
+}
+
+.ui-mode-subtitle {
+    margin: 0 auto 22px;
+    max-width: 640px;
+    font-size: 16px;
+    line-height: 1.6;
+    color: #374151;
+}
+
+.ui-mode-dialog--settings .ui-mode-subtitle {
+    margin-left: 0;
+    max-width: none;
+}
+
+.ui-mode-close-btn {
+    width: 46px;
+    height: 46px;
+    flex: 0 0 46px;
+    border-radius: 12px;
+    border: 2px solid #cbd5e1;
+    background: #f8fafc;
+    color: #111827;
+    font-size: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.ui-mode-close-btn:hover {
+    background: #fee2e2;
+    border-color: #dc2626;
+    color: #b91c1c;
+}
+
+.ui-mode-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.ui-mode-card-form {
+    margin: 0;
+    display: flex;
+}
+
+.ui-mode-card {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: 24px;
+    border-radius: 16px;
+    border: 2px solid #cbd5e1;
+    background: #f8fafc;
+}
+
+.ui-mode-card--simple {
+    background: #ffffff;
+    border-color: #94a3b8;
+}
+
+.ui-mode-card.is-active {
+    border-color: #dc2626;
+    background: #fff5f5;
+}
+
+.ui-mode-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.ui-mode-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+}
+
+.ui-mode-icon--modern {
+    background: #111827;
+    color: #ffffff;
+}
+
+.ui-mode-icon--simple {
+    background: #dc2626;
+    color: #ffffff;
+}
+
+.ui-mode-tag {
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    color: #1e293b;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.ui-mode-tag--simple {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.ui-mode-active-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: #16a34a;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.ui-mode-card-title {
+    margin: 0 0 10px;
+    font-family: 'Montserrat', 'Inter', sans-serif;
+    font-size: 21px;
+    font-weight: 800;
+    color: #0f172a;
+}
+
+.ui-mode-card-desc {
+    margin: 0 0 16px;
+    font-size: 15px;
+    line-height: 1.6;
+    color: #334155;
+}
+
+.ui-mode-features {
+    list-style: none;
+    margin: 0 0 20px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.ui-mode-features li {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    font-size: 14px;
+    line-height: 1.45;
+    color: #1e293b;
+    font-weight: 600;
+}
+
+.ui-mode-features li i {
+    color: #16a34a;
+    margin-top: 3px;
+    flex-shrink: 0;
+}
+
+.ui-mode-btn {
+    margin-top: auto;
+    width: 100%;
+    min-height: 52px;
+    padding: 12px 18px;
+    border-radius: 12px;
+    border: 2px solid transparent;
+    font-size: 16px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    cursor: pointer;
+}
+
+.ui-mode-btn--modern {
+    background: #111827;
+    color: #ffffff;
+}
+
+.ui-mode-btn--modern:hover:not(:disabled) {
+    background: #1f2937;
+}
+
+.ui-mode-btn--simple {
+    background: #dc2626;
+    color: #ffffff;
+}
+
+.ui-mode-btn--simple:hover:not(:disabled) {
+    background: #b91c1c;
+}
+
+.ui-mode-btn:disabled {
+    background: #e2e8f0;
+    color: #475569;
+    border-color: #cbd5e1;
+    cursor: default;
+}
+
+.ui-mode-footnote {
+    margin: 22px 0 0;
+    text-align: center;
+    font-size: 14px;
+    line-height: 1.5;
+    color: #475569;
+}
+
+@media (max-width: 767px) {
+    .ui-mode-dialog {
+        padding: 22px 18px;
+    }
+
+    .ui-mode-title {
+        font-size: 21px;
+    }
+
+    .ui-mode-cards {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ---------- Account Page Settings Card (Works in Both Modes) ---------- */
+.ui-account-settings-card {
+    margin-top: 24px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 20px;
+    padding: 26px;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.05);
+}
+
+.ui-account-settings-head {
+    margin-bottom: 18px;
+}
+
+.ui-account-settings-head h3 {
+    margin: 0 0 6px;
+    font-size: 21px;
+    font-weight: 900;
+    color: #0f172a;
+}
+
+.ui-account-settings-head p {
+    margin: 0;
+    font-size: 14px;
+    color: #475569;
+    font-weight: 500;
+}
+
+/* =========================================================================
+   TAMPILAN SEDERHANA (body.ui-mode-simple)
+   Konsep: Neumorphism (Soft UI) — Ramah Mata, Tulisan Nyaman Dibaca,
+   Tombol Besar & Jelas, Navigasi 1 Baris Rapi, Minim Animasi
+   ========================================================================= */
+
+body.ui-mode-simple {
+    --neu-bg: #e8edf5;
+    --neu-bg-alt: #e2e8f2;
+    --neu-light: #ffffff;
+    --neu-dark: #c5cfdf;
+    --neu-out: 9px 9px 20px #c5cfdf, -9px -9px 20px #ffffff;
+    --neu-out-lg: 12px 12px 26px #c5cfdf, -12px -12px 26px #ffffff;
+    --neu-out-sm: 5px 5px 11px #c5cfdf, -5px -5px 11px #ffffff;
+    --neu-in: inset 5px 5px 10px #c5cfdf, inset -5px -5px 10px #ffffff;
+    --neu-in-sm: inset 3px 3px 7px #c5cfdf, inset -3px -3px 7px #ffffff;
+    --neu-text: #1e293b;
+    --neu-muted: #475569;
+    --neu-red: #d91e2a;
+    --neu-red-dark: #b91c1c;
+
+    font-size: 17px !important;
+    line-height: 1.7 !important;
+    color: var(--neu-text) !important;
+    background: var(--neu-bg) !important;
+    overflow-x: hidden;
+    height: auto !important;
+    overflow-y: auto !important;
+    display: block !important;
+}
+
+/* Minimalkan animasi & hilangkan efek loncat berat */
+body.ui-mode-simple *,
+body.ui-mode-simple *::before,
+body.ui-mode-simple *::after {
+    animation: none !important;
+    transition: background-color 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease, color 0.15s ease !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+body.ui-mode-simple :focus-visible {
+    outline: 3px solid var(--neu-red) !important;
+    outline-offset: 2px !important;
+}
+
+/* ---------- Topbar Soft UI ---------- */
+body.ui-mode-simple .topbar {
+    background: var(--neu-bg-alt) !important;
+    color: var(--neu-text) !important;
+    font-size: 14px !important;
+    padding: 9px 0 !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.75) !important;
+    box-shadow: inset 0 -1px 0 rgba(197, 207, 223, 0.7) !important;
+}
+
+body.ui-mode-simple .topbar a {
+    color: var(--neu-red-dark) !important;
+    font-weight: 700 !important;
+}
+
+body.ui-mode-simple .topbar i {
+    color: var(--neu-red) !important;
+}
+
+/* ---------- Header & Navigasi Soft UI (1 Baris Rapi di Desktop) ---------- */
+body.ui-mode-simple .site-header {
+    background: var(--neu-bg) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.65) !important;
+    box-shadow: 0 8px 22px rgba(163, 177, 198, 0.34) !important;
+}
+
+body.ui-mode-simple .header-wrap {
+    min-height: 82px !important;
+    gap: 12px !important;
+    padding: 12px 0 !important;
+    flex-wrap: nowrap;
+}
+
+body.ui-mode-simple .brand {
+    gap: 10px !important;
+}
+
+/* Logo putih SIMORA ditempatkan di wadah gelap Soft UI agar kontras & terlihat jelas */
+body.ui-mode-simple .brand img {
+    width: 46px !important;
+    height: 46px !important;
+    padding: 6px !important;
+    border-radius: 14px !important;
+    background: linear-gradient(145deg, #273449, #131b29) !important;
+    box-shadow: 4px 4px 10px #c5cfdf, -4px -4px 10px #ffffff !important;
+}
+
+body.ui-mode-simple .brand-title {
+    color: #0f172a !important;
+    font-size: 22px !important;
+    letter-spacing: -0.3px !important;
+}
+
+body.ui-mode-simple .brand-subtitle {
+    color: var(--neu-muted) !important;
+    font-size: 11px !important;
+    letter-spacing: 0.4px !important;
+}
+
+body.ui-mode-simple .mobile-toggle {
+    width: 46px !important;
+    height: 46px !important;
+    border: 1px solid rgba(255, 255, 255, 0.7) !important;
+    background: var(--neu-bg) !important;
+    color: #0f172a !important;
+    border-radius: 14px !important;
+    box-shadow: var(--neu-out-sm) !important;
+    font-size: 20px !important;
+}
+
+body.ui-mode-simple .nav-menu {
+    gap: 4px !important;
+    flex-wrap: nowrap;
+    justify-content: center;
+}
+
+body.ui-mode-simple .nav-menu li a {
+    padding: 10px 11px !important;
+    color: var(--neu-text) !important;
+    font-size: 14.5px !important;
+    font-weight: 700 !important;
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+    border-radius: 12px !important;
+    border: 1px solid transparent !important;
+    white-space: nowrap !important;
+}
+
+body.ui-mode-simple .nav-menu li a::after {
+    display: none !important;
+}
+
+body.ui-mode-simple .nav-menu li a:hover {
+    background: var(--neu-bg) !important;
+    border-color: rgba(255, 255, 255, 0.75) !important;
+    box-shadow: var(--neu-out-sm) !important;
+    color: var(--neu-red-dark) !important;
+}
+
+body.ui-mode-simple .nav-menu li.active a {
+    background: var(--neu-bg) !important;
+    border-color: rgba(255, 255, 255, 0.55) !important;
+    box-shadow: var(--neu-in-sm) !important;
+    color: var(--neu-red-dark) !important;
+}
+
+/* Header Action Buttons: Soft UI Extruded Pills */
+body.ui-mode-simple .header-actions {
+    gap: 8px !important;
+    flex-shrink: 0;
+}
+
+body.ui-mode-simple .header-actions a,
+body.ui-mode-simple .header-actions .dropdown-toggle,
+body.ui-mode-simple .header-action-link,
+body.ui-mode-simple .header-settings-btn {
+    min-height: 44px !important;
+    padding: 7px 12px !important;
+    border-radius: 14px !important;
+    border: 1px solid rgba(255, 255, 255, 0.75) !important;
+    background: var(--neu-bg) !important;
+    box-shadow: var(--neu-out-sm) !important;
+    color: var(--neu-text) !important;
+    font-size: 14px !important;
+    font-weight: 700 !important;
+    gap: 7px !important;
+}
+
+body.ui-mode-simple .header-actions a strong,
+body.ui-mode-simple .header-actions .dropdown-toggle strong,
+body.ui-mode-simple .header-action-link strong,
+body.ui-mode-simple .header-settings-btn strong {
+    display: inline !important;
+    color: var(--neu-text) !important;
+    font-size: 14px !important;
+}
+
+body.ui-mode-simple .header-action-link:hover,
+body.ui-mode-simple .header-settings-btn:hover,
+body.ui-mode-simple .header-actions .dropdown-toggle:hover {
+    background: var(--neu-bg) !important;
+    box-shadow: var(--neu-in-sm) !important;
+    color: var(--neu-red-dark) !important;
+}
+
+body.ui-mode-simple .header-action-link:hover strong,
+body.ui-mode-simple .header-settings-btn:hover strong {
+    color: var(--neu-red-dark) !important;
+}
+
+body.ui-mode-simple .circle-btn {
+    width: 28px !important;
+    height: 28px !important;
+    background: var(--neu-bg) !important;
+    border: 1px solid rgba(255, 255, 255, 0.6) !important;
+    box-shadow: var(--neu-in-sm) !important;
+    color: var(--neu-red) !important;
+    transform: none !important;
+}
+
+body.ui-mode-simple .circle-btn i {
+    color: var(--neu-red) !important;
+    font-size: 14px !important;
+}
+
+body.ui-mode-simple .header-profile-initial {
+    width: 30px !important;
+    height: 30px !important;
+    background: linear-gradient(145deg, #e52430, #c21420) !important;
+    border: none !important;
+    color: #ffffff !important;
+    transform: none !important;
+}
+
+body.ui-mode-simple .header-profile-photo {
+    width: 30px !important;
+    height: 30px !important;
+    transform: none !important;
+}
+
+body.ui-mode-simple .custom-menu {
+    min-width: 240px !important;
+    background: var(--neu-bg) !important;
+    border: 1px solid rgba(255, 255, 255, 0.75) !important;
+    border-radius: 18px !important;
+    box-shadow: var(--neu-out) !important;
+    padding: 10px !important;
+}
+
+body.ui-mode-simple .custom-menu li a,
+body.ui-mode-simple .custom-menu li button {
+    padding: 12px 14px !important;
+    font-size: 15px !important;
+    font-weight: 700 !important;
+    color: var(--neu-text) !important;
+    border-radius: 12px !important;
+}
+
+body.ui-mode-simple .custom-menu li a:hover {
+    background: var(--neu-bg) !important;
+    box-shadow: var(--neu-in-sm) !important;
+    color: var(--neu-red-dark) !important;
+}
+
+/* ---------- Simple Hero Banner (Neumorphism Soft UI) ---------- */
+.simple-hero {
+    padding: 36px 0 14px;
+    background: var(--neu-bg, #e8edf5);
+}
+
+.simple-hero-box {
+    background: var(--neu-bg, #e8edf5);
+    border: 1px solid rgba(255, 255, 255, 0.72);
+    border-radius: 28px;
+    box-shadow: var(--neu-out-lg, 12px 12px 26px #c5cfdf, -12px -12px 26px #ffffff);
+    padding: 40px;
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap: 34px;
+    align-items: center;
+}
+
+.simple-hero-label {
+    display: inline-block;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: var(--neu-bg, #e8edf5);
+    box-shadow: var(--neu-in-sm, inset 3px 3px 7px #c5cfdf, inset -3px -3px 7px #ffffff);
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    color: #c21420;
+    font-size: 14px;
+    font-weight: 800;
+    margin-bottom: 16px;
+}
+
+.simple-hero-title {
+    margin: 0 0 14px;
+    font-size: 38px;
+    font-weight: 800;
+    line-height: 1.24;
+    color: #0f172a;
+}
+
+.simple-hero-title span {
+    color: #d91e2a;
+}
+
+.simple-hero-desc {
+    margin: 0 0 26px;
+    font-size: 17.5px;
+    line-height: 1.72;
+    color: #334155;
+}
+
+.simple-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+}
+
+.simple-btn {
+    min-height: 52px;
+    padding: 12px 20px;
+    border-radius: 16px;
+    border: 1px solid transparent;
+    font-size: 16px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    text-decoration: none !important;
+    cursor: pointer;
+}
+
+.simple-btn-primary {
+    background: linear-gradient(145deg, #e52430, #c21420);
+    color: #ffffff !important;
+    box-shadow: 6px 6px 14px rgba(194, 20, 32, 0.28), -5px -5px 12px #ffffff;
+}
+
+.simple-btn-primary:hover {
+    background: linear-gradient(145deg, #d91e2a, #a8101a);
+    color: #ffffff !important;
+    box-shadow: 3px 3px 8px rgba(194, 20, 32, 0.34), -3px -3px 8px #ffffff;
+}
+
+.simple-btn-secondary {
+    background: linear-gradient(145deg, #243247, #111827);
+    color: #ffffff !important;
+    box-shadow: 6px 6px 14px rgba(15, 23, 42, 0.22), -5px -5px 12px #ffffff;
+}
+
+.simple-btn-secondary:hover {
+    background: linear-gradient(145deg, #1e293b, #0b1120);
+    color: #ffffff !important;
+    box-shadow: 3px 3px 8px rgba(15, 23, 42, 0.28), -3px -3px 8px #ffffff;
+}
+
+.simple-btn-outline {
+    background: var(--neu-bg, #e8edf5);
+    border-color: rgba(255, 255, 255, 0.75);
+    box-shadow: var(--neu-out-sm, 5px 5px 11px #c5cfdf, -5px -5px 11px #ffffff);
+    color: #1e293b !important;
+}
+
+.simple-btn-outline:hover {
+    box-shadow: var(--neu-in-sm, inset 3px 3px 7px #c5cfdf, inset -3px -3px 7px #ffffff);
+    color: #b91c1c !important;
+}
+
+.simple-hero-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.simple-summary-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 13px;
+    padding: 18px;
+    border-radius: 20px;
+    background: var(--neu-bg, #e8edf5);
+    border: 1px solid rgba(255, 255, 255, 0.72);
+    box-shadow: var(--neu-out-sm, 5px 5px 11px #c5cfdf, -5px -5px 11px #ffffff);
+}
+
+.simple-summary-icon {
+    width: 46px;
+    height: 46px;
+    flex: 0 0 46px;
+    border-radius: 14px;
+    background: var(--neu-bg, #e8edf5);
+    box-shadow: var(--neu-in-sm, inset 3px 3px 7px #c5cfdf, inset -3px -3px 7px #ffffff);
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    color: #d91e2a;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+}
+
+.simple-summary-item strong {
+    display: block;
+    font-size: 17.5px;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.3;
+}
+
+.simple-summary-item span {
+    display: block;
+    font-size: 13.5px;
+    color: #475569;
+    font-weight: 600;
+    margin-top: 3px;
+}
+
+/* ---------- Section & Typography Overrides (Neumorphism) ---------- */
+body.ui-mode-simple main.section {
+    padding: 28px 0 48px !important;
+    background: var(--neu-bg) !important;
+}
+
+body.ui-mode-simple p,
+body.ui-mode-simple li {
+    font-size: 17px;
+    line-height: 1.7;
+}
+
+body.ui-mode-simple .produk-title,
+body.ui-mode-simple .modern-heading,
+body.ui-mode-simple .account-title,
+body.ui-mode-simple .stats-title {
+    font-size: 32px !important;
+    letter-spacing: 0 !important;
+    color: #0f172a !important;
+}
+
+body.ui-mode-simple .produk-subtitle,
+body.ui-mode-simple .account-subtitle,
+body.ui-mode-simple .review-subtext {
+    font-size: 17px !important;
+    color: var(--neu-muted) !important;
+}
+
+body.ui-mode-simple .mini-label,
+body.ui-mode-simple .stats-label {
+    display: inline-block;
+    padding: 6px 14px !important;
+    border-radius: 999px !important;
+    background: var(--neu-bg) !important;
+    box-shadow: var(--neu-in-sm) !important;
+    color: var(--neu-red-dark) !important;
+    font-weight: 800 !important;
+}
+
+/* ---------- Motor Cards & Catalog (Neumorphism Soft UI) ---------- */
+body.ui-mode-simple .catalog-filter {
+    background: var(--neu-bg) !important;
+    border: 1px solid rgba(255, 255, 255, 0.72) !important;
+    border-radius: 22px !important;
+    box-shadow: var(--neu-out) !important;
+    padding: 22px !important;
+}
+
+body.ui-mode-simple .produk-grid {
+    gap: 26px !important;
+}
+
+body.ui-mode-simple .motor-card {
+    background: var(--neu-bg) !important;
+    border: 1px solid rgba(255, 255, 255, 0.72) !important;
+    border-radius: 24px !important;
+    box-shadow: var(--neu-out) !important;
+    transform: none !important;
+    overflow: hidden;
+}
+
+body.ui-mode-simple .motor-card:hover {
+    border-color: rgba(217, 30, 42, 0.35) !important;
+    transform: none !important;
+    box-shadow: 11px 11px 24px #c0cbdc, -11px -11px 24px #ffffff !important;
+}
+
+body.ui-mode-simple .motor-image {
+    margin: 12px 12px 0 !important;
+    border-radius: 18px !important;
+    background: var(--neu-bg) !important;
+    box-shadow: var(--neu-in-sm) !important;
+    overflow: hidden;
+}
+
+body.ui-mode-simple .motor-card:hover .motor-image img {
+    transform: none !important;
+}
+
+body.ui-mode-simple .motor-body {
+    padding: 18px 20px 22px !important;
+}
+
+body.ui-mode-simple .motor-name a {
+    font-size: 20px !important;
+    color: #0f172a !important;
+    line-height: 1.35 !important;
+}
+
+body.ui-mode-simple .motor-price {
+    font-size: 23px !important;
+    color: var(--neu-red-dark) !important;
+    margin: 8px 0 12px !important;
+}
+
+body.ui-mode-simple .motor-spec-line {
+    font-size: 15px !important;
+    color: var(--neu-text) !important;
+    gap: 10px !important;
+}
+
+body.ui-mode-simple .motor-condition {
+    font-size: 15px !important;
+    color: #166534 !important;
+    font-weight: 700 !important;
+}
+
+body.ui-mode-simple .motor-dealer-line {
+    font-size: 14px !important;
+    color: var(--neu-muted) !important;
+    border-top-color: rgba(148, 163, 184, 0.35) !important;
+}
+
+body.ui-mode-simple .motor-badge {
+    font-size: 13px !important;
+    padding: 6px 12px !important;
+    border-radius: 999px !important;
+}
+
+body.ui-mode-simple .motor-actions {
+    gap: 12px !important;
+    margin-top: 16px !important;
+}
+
+body.ui-mode-simple .btn-detail-motor {
+    min-height: 50px !important;
+    padding: 12px 16px !important;
+    font-size: 15.5px !important;
+    font-weight: 800 !important;
+    border-radius: 14px !important;
+    background: var(--neu-bg) !important;
+    border: 1px solid rgba(255, 255, 255, 0.75) !important;
+    box-shadow: var(--neu-out-sm) !important;
+    color: #0f172a !important;
+    transform: none !important;
+}
+
+body.ui-mode-simple .btn-detail-motor:hover {
+    box-shadow: var(--neu-in-sm) !important;
+    color: var(--neu-red-dark) !important;
+}
+
+body.ui-mode-simple .btn-pesan {
+    min-height: 50px !important;
+    padding: 12px 16px !important;
+    font-size: 15.5px !important;
+    font-weight: 800 !important;
+    border-radius: 14px !important;
+    background: linear-gradient(145deg, #e52430, #c21420) !important;
+    border: none !important;
+    box-shadow: 5px 5px 12px rgba(194, 20, 32, 0.28), -4px -4px 10px #ffffff !important;
+    color: #ffffff !important;
+    transform: none !important;
+}
+
+body.ui-mode-simple .btn-pesan:hover:not(:disabled) {
+    background: linear-gradient(145deg, #d91e2a, #a8101a) !important;
+    box-shadow: 3px 3px 8px rgba(194, 20, 32, 0.35), -3px -3px 8px #ffffff !important;
+}
+
+/* ---------- Forms, Inputs (Inset Soft UI), Buttons & Tables ---------- */
+body.ui-mode-simple input[type="text"],
+body.ui-mode-simple input[type="email"],
+body.ui-mode-simple input[type="password"],
+body.ui-mode-simple input[type="number"],
+body.ui-mode-simple input[type="tel"],
+body.ui-mode-simple input[type="search"],
+body.ui-mode-simple select,
+body.ui-mode-simple textarea,
+body.ui-mode-simple .form-control,
+body.ui-mode-simple .form-control-modern,
+body.ui-mode-simple .catalog-control,
+body.ui-mode-simple .custom-select-trigger {
+    min-height: 50px !important;
+    font-size: 16px !important;
+    color: #0f172a !important;
+    background: var(--neu-bg) !important;
+    border: 1px solid rgba(255, 255, 255, 0.6) !important;
+    border-radius: 14px !important;
+    box-shadow: var(--neu-in-sm) !important;
+}
+
+body.ui-mode-simple label,
+body.ui-mode-simple .form-label-modern,
+body.ui-mode-simple .catalog-filter-label {
+    font-size: 15px !important;
+    font-weight: 800 !important;
+    color: #0f172a !important;
+}
+
+body.ui-mode-simple .btn,
+body.ui-mode-simple button[type="submit"]:not(.ui-mode-btn):not(.ui-mode-close-btn):not(.btn-pesan),
+body.ui-mode-simple .btn-save-account,
+body.ui-mode-simple .btn-back-account,
+body.ui-mode-simple .maps-btn {
+    min-height: 48px !important;
+    font-size: 16px !important;
+    font-weight: 800 !important;
+    border-radius: 14px !important;
+    transform: none !important;
+}
+
+body.ui-mode-simple .btn-back-account {
+    background: var(--neu-bg) !important;
+    border: 1px solid rgba(255, 255, 255, 0.75) !important;
+    box-shadow: var(--neu-out-sm) !important;
+    color: var(--neu-red-dark) !important;
+}
+
+body.ui-mode-simple .btn-back-account:hover {
+    box-shadow: var(--neu-in-sm) !important;
+    background: var(--neu-bg) !important;
+    color: var(--neu-red-dark) !important;
+}
+
+body.ui-mode-simple table th,
+body.ui-mode-simple table td {
+    font-size: 16px !important;
+    padding: 14px 12px !important;
+    color: #0f172a !important;
+}
+
+/* ---------- Stats, Benefits, Reviews, Account Cards & Modals (Soft UI) ---------- */
+body.ui-mode-simple .stats-section,
+body.ui-mode-simple .benefit-section,
+body.ui-mode-simple .review-section {
+    padding: 36px 0 !important;
+    background: var(--neu-bg) !important;
+}
+
+body.ui-mode-simple .stats-strip {
+    background: var(--neu-bg) !important;
+    border: 1px solid rgba(255, 255, 255, 0.72) !important;
+    border-radius: 26px !important;
+    box-shadow: var(--neu-out) !important;
+}
+
+body.ui-mode-simple .stats-icon {
+    background: var(--neu-bg) !important;
+    box-shadow: var(--neu-in-sm) !important;
+    color: var(--neu-red) !important;
+    border-radius: 16px !important;
+}
+
+body.ui-mode-simple .stats-number {
+    color: var(--neu-red-dark) !important;
+    font-size: 30px !important;
+}
+
+body.ui-mode-simple .stats-text {
+    color: var(--neu-text) !important;
+    font-size: 16px !important;
+    font-weight: 700 !important;
+}
+
+body.ui-mode-simple .benefit-card,
+body.ui-mode-simple .review-card,
+body.ui-mode-simple .account-card,
+body.ui-mode-simple .ui-account-settings-card {
+    background: var(--neu-bg) !important;
+    border: 1px solid rgba(255, 255, 255, 0.72) !important;
+    border-radius: 22px !important;
+    box-shadow: var(--neu-out) !important;
+    transform: none !important;
+}
+
+body.ui-mode-simple .profile-section {
+    background: var(--neu-bg) !important;
+    border-bottom: 1px solid rgba(197, 207, 223, 0.7) !important;
+}
+
+body.ui-mode-simple .benefit-card i {
+    width: 54px;
+    height: 54px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 16px;
+    background: var(--neu-bg);
+    box-shadow: var(--neu-in-sm);
+    color: var(--neu-red);
+    margin-bottom: 12px;
+}
+
+body.ui-mode-simple .benefit-card h4,
+body.ui-mode-simple .review-name {
+    font-size: 19px !important;
+    color: #0f172a !important;
+}
+
+body.ui-mode-simple .benefit-card p,
+body.ui-mode-simple .review-comment {
+    font-size: 16px !important;
+    color: var(--neu-muted) !important;
+}
+
+body.ui-mode-simple .ui-mode-dialog {
+    background: var(--neu-bg) !important;
+    border: 1px solid rgba(255, 255, 255, 0.8) !important;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35) !important;
+}
+
+body.ui-mode-simple .ui-mode-card {
+    background: var(--neu-bg) !important;
+    border: 1px solid rgba(255, 255, 255, 0.75) !important;
+    box-shadow: var(--neu-out-sm) !important;
+}
+
+body.ui-mode-simple .ui-mode-card.is-active {
+    box-shadow: var(--neu-in) !important;
+    border-color: rgba(217, 30, 42, 0.45) !important;
+}
+
+body.ui-mode-simple #footer {
+    background: #182234 !important;
+    color: #f1f5f9 !important;
+    border-top: 4px solid #d91e2a !important;
+}
+
+body.ui-mode-simple #footer .footer-desc,
+body.ui-mode-simple #footer .footer-links a,
+body.ui-mode-simple #footer .footer-contact span,
+body.ui-mode-simple #footer .footer-bottom {
+    font-size: 16px !important;
+    color: #e2e8f0 !important;
+}
+
+body.ui-mode-simple #footer .footer-links li {
+    margin-bottom: 10px !important;
+}
+
+/* ---------- Responsive Simple Mode (Soft UI) ---------- */
+@media (max-width: 1199px) {
+    body.ui-mode-simple .header-wrap {
+        flex-wrap: wrap;
+        row-gap: 12px !important;
+    }
+
+    body.ui-mode-simple .nav-menu {
+        order: 3;
+        flex: 0 0 100%;
+        flex-wrap: wrap;
+        justify-content: center;
+        padding-top: 10px;
+        border-top: 1px solid rgba(197, 207, 223, 0.65);
+    }
+}
+
+@media (max-width: 991px) {
+    .simple-hero-box {
+        grid-template-columns: 1fr;
+        padding: 26px;
+    }
+
+    .simple-hero-title {
+        font-size: 30px;
+    }
+
+    body.ui-mode-simple .nav-menu {
+        background: var(--neu-bg) !important;
+        padding: 12px 0 !important;
+        border-top: none;
+    }
+
+    body.ui-mode-simple .nav-menu li a {
+        margin-bottom: 6px;
+        border-radius: 12px !important;
+    }
+}
+
+@media (max-width: 576px) {
+    .simple-hero-summary {
+        grid-template-columns: 1fr;
+    }
+
+    .simple-hero-actions {
+        flex-direction: column;
+    }
+
+    .simple-btn {
+        width: 100%;
+    }
+}
