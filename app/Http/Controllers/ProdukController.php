@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use App\Models\Merk;
 use App\Models\Produk;
 use App\Helpers\ImageHelper;
 use App\Models\FotoProduk;
@@ -38,7 +40,8 @@ class ProdukController extends Controller
     public function create()
     {
         return view('backend.v_produk.create', [
-            'judul' => 'Tambah Produk'
+            'judul' => 'Tambah Produk',
+            'merks' => Merk::aktif()->get(),
         ]);
     }
 
@@ -46,7 +49,7 @@ class ProdukController extends Controller
     {
         $validatedData = $request->validate([
             'nama_motor' => 'required|max:100',
-            'merk' => 'required|in:Yamaha,Honda,Suzuki,Kawasaki,Benelli,Yadea',
+            'merk' => ['required', 'string', 'max:60', Rule::exists('merks', 'nama')],
             'tipe' => 'required|max:50',
             'tahun' => 'required|integer',
             'kapasitas_mesin' => 'required|integer',
@@ -62,7 +65,7 @@ class ProdukController extends Controller
             
 
             'merk.required' => 'Merk harus diisi.',
-            'merk.in' => 'Merk yang dipilih tidak valid.',
+            'merk.exists' => 'Merk yang dipilih tidak valid.',
 
             'tipe.required' => 'Tipe harus diisi.',
             'tipe.max' => 'Tipe maksimal 50 karakter.',
@@ -104,8 +107,10 @@ class ProdukController extends Controller
         $newNumber = $lastNumber + 1;
         $newIdProduk = $prefix . str_pad($newNumber, 3, '0', STR_PAD_LEFT);
 
+        $merkRecord = Merk::where('nama', $validatedData['merk'])->first();
         $validatedData['id_produk'] = $newIdProduk;
         $validatedData['id_user'] = auth()->user()->id_user;
+        $validatedData['merk_id'] = $merkRecord ? $merkRecord->id : null;
         $validatedData['status_iklan'] = $validatedData['status'] === 'Terjual' ? 'Terjual' : 'Tayang';
 
         if ($request->hasFile('foto')) {
@@ -144,7 +149,8 @@ class ProdukController extends Controller
 
         return view('backend.v_produk.edit', [
             'judul' => 'Ubah Produk',
-            'edit' => $produk
+            'edit' => $produk,
+            'merks' => Merk::aktif()->get(),
         ]);
     }
 
@@ -154,7 +160,7 @@ class ProdukController extends Controller
 
         $validatedData = $request->validate([
             'nama_motor' => 'required|max:100',
-            'merk' => 'required|in:Yamaha,Honda,Suzuki,Kawasaki,Benelli,Yadea',
+            'merk' => ['required', 'string', 'max:60', Rule::exists('merks', 'nama')],
             'tipe' => 'required|max:50',
             'tahun' => 'required|integer',
             'kapasitas_mesin' => 'required|integer',
@@ -170,7 +176,7 @@ class ProdukController extends Controller
             'nama_motor.unique' => 'Nama motor sudah digunakan.',
 
             'merk.required' => 'Merk harus diisi.',
-            'merk.in' => 'Merk yang dipilih tidak valid.',
+            'merk.exists' => 'Merk yang dipilih tidak valid.',
 
             'tipe.required' => 'Tipe harus diisi.',
             'tipe.max' => 'Tipe maksimal 50 karakter.',
@@ -201,6 +207,8 @@ class ProdukController extends Controller
             
         ]);
 
+        $merkRecord = Merk::where('nama', $validatedData['merk'])->first();
+        $validatedData['merk_id'] = $merkRecord ? $merkRecord->id : $produk->merk_id;
         $validatedData['id_user'] = auth()->user()->id_user;
         if ($validatedData['status'] === 'Terjual') {
             $validatedData['status_iklan'] = 'Terjual';
@@ -427,33 +435,76 @@ class ProdukController extends Controller
     public function produkAll(Request $request)
     {
         $validated = $request->validate([
-            'merk' => 'nullable|in:Yamaha,Honda,Suzuki,Kawasaki,Benelli,Yadea',
-            'tahun' => 'nullable|integer|min:1900|max:' . (date('Y') + 1),
+            'q' => 'nullable|string|max:100',
+            'merk' => 'nullable|string|max:60',
+            'tahun' => 'nullable|integer|min:1980|max:' . (date('Y') + 1),
+            'tahun_min' => 'nullable|integer|min:1980|max:' . (date('Y') + 1),
+            'tahun_max' => 'nullable|integer|min:1980|max:' . (date('Y') + 1),
             'tipe' => 'nullable|string|max:50',
             'harga' => 'nullable|in:dibawah_10,10_15,15_20,20_25,diatas_25',
+            'harga_min' => 'nullable|numeric|min:0',
+            'harga_max' => 'nullable|numeric|min:0',
+            'km_max' => 'nullable|integer|min:0',
+            'cc_min' => 'nullable|integer|min:0',
+            'cc_max' => 'nullable|integer|min:0',
+            'kota' => 'nullable|string|max:80',
+            'jarak' => 'nullable|numeric|min:1|max:500',
+            'lat' => 'nullable|numeric|between:-90,90',
+            'lng' => 'nullable|numeric|between:-180,180',
+            'status_pajak' => 'nullable|in:Hidup,Mati',
+            'sort' => 'nullable|in:terbaru,termurah,termahal,terdekat',
         ], [
-            'merk.in' => 'Merk yang dipilih tidak valid.',
             'tahun.integer' => 'Tahun harus berupa angka.',
-            'tahun.min' => 'Tahun tidak valid.',
-            'tahun.max' => 'Tahun tidak boleh melebihi tahun sekarang.',
-            'tipe.max' => 'Tipe maksimal 50 karakter.',
-            'harga.in' => 'Rentang harga yang dipilih tidak valid.',
+            'harga_min.numeric' => 'Harga minimum harus berupa angka.',
+            'harga_max.numeric' => 'Harga maksimum harus berupa angka.',
+            'km_max.integer' => 'Kilometer maksimal harus berupa angka.',
+            'status_pajak.in' => 'Status pajak harus Hidup atau Mati.',
+            'sort.in' => 'Pilihan urutan tidak valid.',
         ]);
 
-        $query = Produk::with('user')->tayang();
+        $query = Produk::with(['user', 'merkRelasi'])->tayang();
 
-        if (!empty($validated['merk'])) {
-            $query->where('merk', $validated['merk']);
+        // Pencarian kata kunci
+        if (!empty($validated['q'])) {
+            $kw = '%' . trim($validated['q']) . '%';
+            $query->where(function ($sub) use ($kw) {
+                $sub->where('nama_motor', 'LIKE', $kw)
+                    ->orWhere('merk', 'LIKE', $kw)
+                    ->orWhere('tipe', 'LIKE', $kw)
+                    ->orWhere('kota_penjual', 'LIKE', $kw)
+                    ->orWhere('deskripsi', 'LIKE', $kw);
+            });
         }
 
+        // Filter merk (termasuk kelompok khusus "lainnya" = selain 5 merk utama)
+        if (!empty($validated['merk'])) {
+            if (strtolower($validated['merk']) === 'lainnya') {
+                $utamaNames = Merk::utama()->pluck('nama')->all();
+                if (!empty($utamaNames)) {
+                    $query->whereNotIn('merk', $utamaNames);
+                }
+            } else {
+                $query->where('merk', $validated['merk']);
+            }
+        }
+
+        // Filter tahun
         if (!empty($validated['tahun'])) {
             $query->where('tahun', $validated['tahun']);
         }
+        if (!empty($validated['tahun_min'])) {
+            $query->where('tahun', '>=', $validated['tahun_min']);
+        }
+        if (!empty($validated['tahun_max'])) {
+            $query->where('tahun', '<=', $validated['tahun_max']);
+        }
 
+        // Filter tipe
         if (!empty($validated['tipe'])) {
             $query->where('tipe', 'LIKE', '%' . $validated['tipe'] . '%');
         }
 
+        // Filter harga (rentang cepat maupun angka min/max)
         if (!empty($validated['harga'])) {
             if ($validated['harga'] == 'dibawah_10') {
                 $query->where('harga', '<', 10000000);
@@ -467,15 +518,80 @@ class ProdukController extends Controller
                 $query->where('harga', '>', 25000000);
             }
         }
+        if (isset($validated['harga_min']) && $validated['harga_min'] !== null && $validated['harga_min'] !== '') {
+            $query->where('harga', '>=', (float) $validated['harga_min']);
+        }
+        if (isset($validated['harga_max']) && $validated['harga_max'] !== null && $validated['harga_max'] !== '') {
+            $query->where('harga', '<=', (float) $validated['harga_max']);
+        }
+
+        // Filter KM, CC, Kota, Status Pajak
+        if (!empty($validated['km_max'])) {
+            $query->where('km', '<=', (int) $validated['km_max']);
+        }
+        if (!empty($validated['cc_min'])) {
+            $query->where('kapasitas_mesin', '>=', (int) $validated['cc_min']);
+        }
+        if (!empty($validated['cc_max'])) {
+            $query->where('kapasitas_mesin', '<=', (int) $validated['cc_max']);
+        }
+        if (!empty($validated['kota'])) {
+            $query->where('kota_penjual', 'LIKE', '%' . trim($validated['kota']) . '%');
+        }
+        if (!empty($validated['status_pajak'])) {
+            $query->where('status_pajak', $validated['status_pajak']);
+        }
+
+        // Filter jarak & pengurutan terdekat menggunakan rumus Haversine bila koordinat tersedia
+        $hasCoords = isset($validated['lat'], $validated['lng'])
+            && $validated['lat'] !== null && $validated['lng'] !== null;
+
+        if ($hasCoords) {
+            $lat = (float) $validated['lat'];
+            $lng = (float) $validated['lng'];
+            $haversine = '(6371 * acos(LEAST(1, GREATEST(-1, cos(radians(?)) * cos(radians(latitude)) * cos(radians(longitude) - radians(?)) + sin(radians(?)) * sin(radians(latitude))))))';
+
+            $query->select('produk.*')
+                ->selectRaw("CASE WHEN latitude IS NOT NULL AND longitude IS NOT NULL THEN {$haversine} ELSE NULL END AS jarak_km", [$lat, $lng, $lat]);
+
+            if (!empty($validated['jarak'])) {
+                $query->whereNotNull('latitude')
+                    ->whereNotNull('longitude')
+                    ->whereRaw("{$haversine} <= ?", [$lat, $lng, $lat, (float) $validated['jarak']]);
+            }
+        }
+
+        // Pengurutan
+        $sort = $validated['sort'] ?? 'terbaru';
+        if ($sort === 'termurah') {
+            $query->orderBy('harga', 'asc');
+        } elseif ($sort === 'termahal') {
+            $query->orderBy('harga', 'desc');
+        } elseif ($sort === 'terdekat' && $hasCoords) {
+            $query->orderByRaw('jarak_km IS NULL ASC')
+                ->orderBy('jarak_km', 'asc');
+        } else {
+            $query->orderBy('updated_at', 'desc');
+        }
 
         $produk = $query
-            ->orderBy('updated_at', 'desc')
-            ->paginate(6)
+            ->paginate(12)
             ->appends($request->query());
 
+        $merks = Merk::aktif()->get();
+        $kotaList = Produk::tayang()
+            ->whereNotNull('kota_penjual')
+            ->where('kota_penjual', '!=', '')
+            ->distinct()
+            ->orderBy('kota_penjual')
+            ->pluck('kota_penjual');
+
         return view('v_produk.index', [
-            'judul' => 'Semua Produk',
-            'produk' => $produk
+            'judul' => 'Daftar Motor Bekas',
+            'produk' => $produk,
+            'merks' => $merks,
+            'kotaList' => $kotaList,
+            'sortAktif' => $sort,
         ]);
     }
 
@@ -541,7 +657,8 @@ class ProdukController extends Controller
     {
         return view('v_produk.jual', [
             'judul' => 'Jual Motor di Marketplace SIMORA',
-            'sub'   => 'Titip jual motor bekas Anda di Marketplace & Virtual Showroom SIMORA'
+            'sub'   => 'Pasang iklan motor bekas Anda di Marketplace & Virtual Showroom SIMORA',
+            'merks' => Merk::aktif()->get(),
         ]);
     }
 
@@ -555,7 +672,7 @@ class ProdukController extends Controller
             'no_wa'        => 'required|string|max:20',
             'kota'         => 'required|string|max:50',
             'nama_motor'   => 'required|string|max:100',
-            'merk'         => 'required|in:Yamaha,Honda,Suzuki,Kawasaki,Benelli,Yadea',
+            'merk'         => ['required', 'string', 'max:60', Rule::exists('merks', 'nama')],
             'tahun'        => 'required|numeric|min:2000|max:2030',
             'harga'        => 'required|numeric|min:1000000',
             'kondisi'      => 'required|in:Sangat Baik,sangat baik,Baik,Cukup,Perlu Perhatian',
@@ -566,7 +683,7 @@ class ProdukController extends Controller
             'kota.required'         => 'Kota/Lokasi wajib diisi.',
             'nama_motor.required'   => 'Nama dan tipe motor wajib diisi.',
             'merk.required'         => 'Merk motor wajib dipilih.',
-            'merk.in'               => 'Merk motor yang dipilih tidak valid.',
+            'merk.exists'           => 'Merk motor yang dipilih tidak valid.',
             'tahun.required'        => 'Tahun pembuatan wajib diisi.',
             'harga.required'        => 'Ekspektasi harga jual wajib diisi.',
             'kondisi.required'      => 'Kondisi fisik & mesin wajib dipilih.',
@@ -590,11 +707,14 @@ class ProdukController extends Controller
             ? 'sangat baik'
             : $request->kondisi;
 
+        $merkRecord = Merk::where('nama', $request->merk)->first();
+
         // Simpan kontak penjual di kolom terpisah (bukan di deskripsi publik) dan masuk status Menunggu Review
         Produk::create([
             'id_produk'       => $idProduk,
             'nama_motor'      => $request->nama_motor,
             'merk'            => $request->merk,
+            'merk_id'         => $merkRecord ? $merkRecord->id : null,
             'tipe'            => $request->tipe ?? 'Matic',
             'tahun'           => $request->tahun,
             'kapasitas_mesin' => $request->kapasitas_mesin ?? 125,

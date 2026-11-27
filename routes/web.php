@@ -14,6 +14,7 @@ use App\Http\Controllers\ElectreController;
 use App\Http\Controllers\UlasanController;
 use App\Http\Controllers\DisplayModeController;
 use App\Http\Controllers\KasirController;
+use App\Http\Controllers\MerkController;
 use App\Models\Order;
 
 Route::get('/', function () { 
@@ -115,6 +116,12 @@ Route::middleware(['auth', 'role:admin,superadmin'])->group(function () {
         ->name('backend.produk.reject');
 
     Route::resource('backend/produk', ProdukController::class, ['as' => 'backend']);
+
+    // Route untuk Kelola Merk Motor (Admin)
+    Route::get('backend/merk', [MerkController::class, 'index'])->name('backend.merk.index');
+    Route::post('backend/merk', [MerkController::class, 'store'])->name('backend.merk.store');
+    Route::put('backend/merk/{id}', [MerkController::class, 'update'])->name('backend.merk.update');
+    Route::delete('backend/merk/{id}', [MerkController::class, 'destroy'])->name('backend.merk.destroy');
 
     // Route untuk menambahkan & menghapus foto produk
     Route::post('foto-produk/store', [ProdukController::class, 'storeFoto'])

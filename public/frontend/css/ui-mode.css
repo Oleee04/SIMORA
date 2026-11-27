@@ -1378,3 +1378,285 @@ body.ui-mode-simple #footer .footer-links li {
         width: 100%;
     }
 }
+
+
+/* =========================================================================
+   TAHAP 3: KATALOG PENCARIAN & REDESIGN MODE SEDERHANA (MERAH-HITAM-PUTIH)
+   Kontras tinggi, tanpa animasi, 1 kolom HP, 3-4 kolom desktop, huruf besar
+   ========================================================================= */
+
+.catalog-filter-v2 {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 16px;
+    padding: 18px;
+    margin-bottom: 18px;
+}
+
+.catalog-filter-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    align-items: end;
+}
+
+.cf-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.cf-field.cf-search {
+    grid-column: span 2;
+}
+
+.cf-field label {
+    font-size: 13px;
+    font-weight: 800;
+    color: #111827;
+    margin: 0;
+}
+
+.cf-input {
+    width: 100%;
+    height: 44px;
+    padding: 8px 12px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #111827;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.cf-input:focus {
+    outline: none;
+    border-color: #dc2626;
+}
+
+.cf-loc-btn {
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+    border-radius: 10px;
+    border: 1.5px solid #111827;
+    background: #ffffff;
+    color: #111827;
+    cursor: pointer;
+}
+
+.cf-loc-btn.is-active {
+    background: #dc2626;
+    border-color: #dc2626;
+    color: #ffffff;
+}
+
+.cf-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.simora-state-box {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 700;
+    margin: 12px 0;
+}
+
+.simora-state-error {
+    background: #fef2f2;
+    border: 2px solid #dc2626;
+    color: #991b1b;
+}
+
+.simora-state-loading {
+    background: #f8fafc;
+    border: 2px solid #111827;
+    color: #111827;
+    align-items: center;
+}
+
+.motor-dealer-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    color: #374151;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid #e5e7eb;
+}
+
+@media (max-width: 991px) {
+    .catalog-filter-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .cf-field.cf-search {
+        grid-column: span 2;
+    }
+}
+
+@media (max-width: 640px) {
+    .catalog-filter-grid {
+        grid-template-columns: 1fr;
+    }
+    .cf-field.cf-search {
+        grid-column: span 1;
+    }
+}
+
+/* ---------- Mode Sederhana: Identitas Merah, Hitam, Putih — Kontras Tinggi & Tanpa Animasi ---------- */
+body.ui-mode-simple {
+    background: #ffffff !important;
+    color: #111111 !important;
+    font-size: 17px !important;
+    line-height: 1.65 !important;
+}
+
+body.ui-mode-simple *,
+body.ui-mode-simple *::before,
+body.ui-mode-simple *::after {
+    animation: none !important;
+    transition: none !important;
+}
+
+body.ui-mode-simple .topbar {
+    background: #111111 !important;
+    color: #ffffff !important;
+    border-bottom: 1px solid #262626 !important;
+    box-shadow: none !important;
+}
+
+body.ui-mode-simple .topbar a {
+    color: #fecaca !important;
+}
+
+body.ui-mode-simple .site-header {
+    background: #ffffff !important;
+    border-bottom: 2px solid #111111 !important;
+    box-shadow: none !important;
+}
+
+body.ui-mode-simple .simple-hero,
+body.ui-mode-simple main.section {
+    background: #ffffff !important;
+}
+
+body.ui-mode-simple .simple-hero-box {
+    background: #ffffff !important;
+    border: 2px solid #111111 !important;
+    box-shadow: none !important;
+    border-radius: 16px !important;
+}
+
+body.ui-mode-simple .simple-summary-item {
+    background: #f9fafb !important;
+    border: 2px solid #e5e7eb !important;
+    box-shadow: none !important;
+    border-radius: 12px !important;
+}
+
+body.ui-mode-simple .simple-btn-primary,
+body.ui-mode-simple .btn-cari-katalog,
+body.ui-mode-simple .btn-detail-motor {
+    background: #dc2626 !important;
+    color: #ffffff !important;
+    border: 2px solid #dc2626 !important;
+    box-shadow: none !important;
+    font-size: 16px !important;
+    font-weight: 800 !important;
+    min-height: 46px !important;
+    padding: 10px 16px !important;
+    border-radius: 10px !important;
+}
+
+body.ui-mode-simple .btn-reset-katalog,
+body.ui-mode-simple .simple-btn-outline {
+    background: #ffffff !important;
+    color: #111111 !important;
+    border: 2px solid #111111 !important;
+    box-shadow: none !important;
+    font-size: 16px !important;
+    font-weight: 800 !important;
+    min-height: 46px !important;
+    padding: 10px 16px !important;
+    border-radius: 10px !important;
+}
+
+/* Grid Katalog Mode Sederhana: 1 kolom HP, 3 kolom desktop, 4 kolom layar lebar */
+body.ui-mode-simple .produk-grid {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 20px !important;
+}
+
+@media (min-width: 1280px) {
+    body.ui-mode-simple .produk-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    }
+}
+
+@media (max-width: 991px) {
+    body.ui-mode-simple .produk-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+}
+
+@media (max-width: 640px) {
+    body.ui-mode-simple .produk-grid {
+        grid-template-columns: 1fr !important;
+    }
+}
+
+body.ui-mode-simple .motor-card {
+    background: #ffffff !important;
+    border: 2px solid #111111 !important;
+    border-radius: 14px !important;
+    box-shadow: none !important;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+body.ui-mode-simple .motor-image {
+    background: #f3f4f6 !important;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+body.ui-mode-simple .motor-price {
+    color: #dc2626 !important;
+    font-size: 22px !important;
+    font-weight: 900 !important;
+    margin: 0 0 6px !important;
+}
+
+body.ui-mode-simple .motor-name,
+body.ui-mode-simple .motor-name a {
+    color: #111111 !important;
+    font-size: 18px !important;
+    font-weight: 800 !important;
+    line-height: 1.35 !important;
+}
+
+body.ui-mode-simple .motor-spec-line span,
+body.ui-mode-simple .motor-dealer-line {
+    font-size: 15px !important;
+    color: #1f2937 !important;
+    font-weight: 600 !important;
+}
+
+body.ui-mode-simple .motor-actions {
+    margin-top: 14px;
+    display: flex;
+}
+
+body.ui-mode-simple .motor-actions .btn-detail-motor {
+    width: 100%;
+    text-align: center;
+    justify-content: center;
+}

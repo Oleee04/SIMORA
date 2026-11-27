@@ -372,12 +372,9 @@
                     <label>Merk Motor <span style="color: #e50914;">*</span></label>
                     <select name="merk" class="form-input-control" required>
                         <option value="">-- Pilih Merk --</option>
-                        <option value="Honda" {{ old('merk') == 'Honda' ? 'selected' : '' }}>Honda</option>
-                        <option value="Yamaha" {{ old('merk') == 'Yamaha' ? 'selected' : '' }}>Yamaha</option>
-                        <option value="Suzuki" {{ old('merk') == 'Suzuki' ? 'selected' : '' }}>Suzuki</option>
-                        <option value="Kawasaki" {{ old('merk') == 'Kawasaki' ? 'selected' : '' }}>Kawasaki</option>
-                        <option value="Vespa" {{ old('merk') == 'Vespa' ? 'selected' : '' }}>Vespa</option>
-                        <option value="Lainnya" {{ old('merk') == 'Lainnya' ? 'selected' : '' }}>Lainnya</option>
+                        @foreach (($merks ?? \App\Models\Merk::aktif()->get()) as $m)
+                            <option value="{{ $m->nama }}" {{ old('merk') == $m->nama ? 'selected' : '' }}>{{ $m->nama }}</option>
+                        @endforeach
                     </select>
                 </div>
 

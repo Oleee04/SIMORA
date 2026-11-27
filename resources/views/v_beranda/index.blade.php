@@ -43,7 +43,7 @@
                                 $berandaImgSrc = asset('image/no-image.png');
                             }
                         @endphp
-                        <img src="{{ $berandaImgSrc }}" alt="{{ $row->nama_motor }}" onerror="this.onerror=null;this.src='{{ asset('image/no-image.png') }}';">
+                        <img src="{{ $berandaImgSrc }}" alt="{{ $row->nama_motor }}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='{{ asset('image/no-image.png') }}';">
                     </div>
 
                     <div class="motor-body">
@@ -94,8 +94,8 @@
                         </div>
 
                         <div class="motor-actions">
-                            <a href="{{ route('produk.detail', $row->id_produk) }}" class="btn-detail-motor" title="Detail Motor">
-                                Detail <i class="fa fa-arrow-right"></i>
+                            <a href="{{ route('produk.detail', $row->id_produk) }}" class="btn-detail-motor" title="Lihat Detail Motor">
+                                Lihat Detail <i class="fa fa-arrow-right" aria-hidden="true"></i>
                             </a>
 
                             @if ($row->status == 'Tersedia')

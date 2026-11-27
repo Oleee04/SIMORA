@@ -1266,6 +1266,14 @@
                 </li>
 
                 <li>
+                    <a href="{{ route('backend.merk.index') }}"
+                        class="{{ request()->routeIs('backend.merk.*') ? 'active' : '' }}">
+                        <i class="fas fa-tags"></i>
+                        <span>Merk Motor</span>
+                    </a>
+                </li>
+
+                <li>
                     <a href="{{ route('backend.customer.index') }}"
                         class="{{ request()->routeIs('backend.customer.*') ? 'active' : '' }}">
                         <i class="fas fa-users"></i>

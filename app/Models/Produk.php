@@ -19,10 +19,13 @@ class Produk extends Model
         'id_produk',
         'nama_motor',
         'merk',
+        'merk_id',
         'tipe',
+        'transmisi',
         'tahun',
         'kapasitas_mesin',
         'kondisi',
+        'status_pajak',
         'harga',
         'status',
         'status_iklan',
@@ -34,6 +37,8 @@ class Produk extends Model
         'id_user',
         'nama_penjual',
         'kota_penjual',
+        'latitude',
+        'longitude',
         'kontak_penjual',
         'km',
     ];
@@ -80,6 +85,11 @@ class Produk extends Model
     public function user() 
     { 
         return $this->belongsTo(User::class, 'id_user'); 
+    }
+
+    public function merkRelasi()
+    {
+        return $this->belongsTo(Merk::class, 'merk_id');
     }
 
     public function gambar()
