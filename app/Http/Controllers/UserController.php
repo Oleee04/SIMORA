@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use App\Models\Notifikasi;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash; 
 use App\Helpers\ImageHelper; 
@@ -186,6 +187,31 @@ class UserController extends Controller
         } 
         $user->delete(); 
         return redirect()->route('backend.user.index')->with('success', 'Data berhasil dihapus'); 
+    }
+
+    /**
+     * Admin menyetujui atau mencabut status Penjual Terverifikasi (user.is_verified).
+     */
+    public function toggleVerified(string $id)
+    {
+        $user = User::findOrFail($id);
+        $nextState = !$user->is_verified;
+        $user->update(['is_verified' => $nextState]);
+
+        Notifikasi::kirim(
+            $user->id_user,
+            'status_iklan',
+            $nextState ? 'Akun Penjual Terverifikasi' : 'Status Verifikasi Dicabut',
+            $nextState
+                ? 'Selamat! Akun Anda kini memiliki lencana Penjual Terverifikasi di SIMORA.'
+                : 'Status lencana Penjual Terverifikasi Anda telah dicabut oleh admin.',
+            route('penjual.profil', $user->id_user)
+        );
+
+        return redirect()->route('backend.user.index')
+            ->with('success', $nextState
+                ? 'User "' . $user->nama . '" berhasil diverifikasi.'
+                : 'Verifikasi user "' . $user->nama . '" telah dicabut.');
     }
 
     public function formUser() 

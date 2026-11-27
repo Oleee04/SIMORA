@@ -85,4 +85,19 @@ class KasirController extends Controller
         return redirect()->route('kasir.index')
             ->with('success', 'Transaksi ' . $order->id_order . ' berhasil diperbarui menjadi ' . ucfirst($nextStatus) . '.');
     }
+
+    /**
+     * Cetak struk / invoice transaksi oleh Kasir & Admin.
+     */
+    public function invoice(string $id)
+    {
+        $order = Order::with(['customer.user', 'payment', 'shipping', 'orderItems.produk'])
+            ->findOrFail($id);
+
+        return view('backend.v_pesanan.invoice', [
+            'judul' => 'Struk Kasir',
+            'subJudul' => 'Invoice Transaksi',
+            'order' => $order,
+        ]);
+    }
 }

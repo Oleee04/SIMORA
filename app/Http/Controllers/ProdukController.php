@@ -39,11 +39,21 @@ class ProdukController extends Controller
         return Excel::download(new ProdukExport($tanggalAwal, $tanggalAkhir), $namaFile);
     }
 
+    private function getAvailable3dModels(): array
+    {
+        $files = glob(public_path('frontend/models/*.glb')) ?: [];
+
+        return array_values(array_map(function ($absPath) {
+            return 'frontend/models/' . basename($absPath);
+        }, $files));
+    }
+
     public function create()
     {
         return view('backend.v_produk.create', [
             'judul' => 'Tambah Produk',
             'merks' => Merk::aktif()->get(),
+            'availableModels' => $this->getAvailable3dModels(),
         ]);
     }
 
@@ -60,6 +70,8 @@ class ProdukController extends Controller
             'status' => 'required|in:Tersedia,Terjual',
             'deskripsi' => 'required',
             'foto' => 'required|image|mimes:jpeg,jpg,png,gif|max:1024',
+            'model_3d' => 'nullable|string|max:255',
+            'model_3d_file' => 'nullable|file|max:15360',
             'km' => 'required|integer',
         ], [
             'nama_motor.required' => 'Nama motor harus diisi.',
@@ -129,6 +141,17 @@ class ProdukController extends Controller
             $validatedData['foto'] = $filename;
         }
 
+        if ($request->hasFile('model_3d_file')) {
+            $glb = $request->file('model_3d_file');
+            if (strtolower($glb->getClientOriginalExtension()) !== 'glb') {
+                return redirect()->back()->withErrors(['model_3d_file' => 'File model 3D harus berekstensi .glb.'])->withInput();
+            }
+            $glbName = 'model_' . date('YmdHis') . '_' . uniqid() . '.glb';
+            $glb->move(public_path('frontend/models'), $glbName);
+            $validatedData['model_3d'] = 'frontend/models/' . $glbName;
+        }
+        unset($validatedData['model_3d_file']);
+
         Produk::create($validatedData);
 
         return redirect()->route('backend.produk.index')
@@ -153,6 +176,7 @@ class ProdukController extends Controller
             'judul' => 'Ubah Produk',
             'edit' => $produk,
             'merks' => Merk::aktif()->get(),
+            'availableModels' => $this->getAvailable3dModels(),
         ]);
     }
 
@@ -171,6 +195,8 @@ class ProdukController extends Controller
             'status' => 'required|in:Tersedia,Terjual',
             'deskripsi' => 'required',
             'foto' => 'nullable|image|mimes:jpeg,jpg,png,gif|max:1024',
+            'model_3d' => 'nullable|string|max:255',
+            'model_3d_file' => 'nullable|file|max:15360',
             'km' => 'required|integer',
         ], [
             'nama_motor.required' => 'Nama motor harus diisi.',
@@ -248,6 +274,17 @@ class ProdukController extends Controller
 
             $validatedData['foto'] = $filename;
         }
+
+        if ($request->hasFile('model_3d_file')) {
+            $glb = $request->file('model_3d_file');
+            if (strtolower($glb->getClientOriginalExtension()) !== 'glb') {
+                return redirect()->back()->withErrors(['model_3d_file' => 'File model 3D harus berekstensi .glb.'])->withInput();
+            }
+            $glbName = 'model_' . date('YmdHis') . '_' . uniqid() . '.glb';
+            $glb->move(public_path('frontend/models'), $glbName);
+            $validatedData['model_3d'] = 'frontend/models/' . $glbName;
+        }
+        unset($validatedData['model_3d_file']);
 
         $produk->update($validatedData);
 
@@ -386,6 +423,7 @@ class ProdukController extends Controller
             'alasan_tolak' => null,
             'reviewed_by' => auth()->user()->id_user,
             'reviewed_at' => now(),
+            'kedaluwarsa_at' => now()->addDays(60),
         ]);
 
         if ($produk->id_user) {

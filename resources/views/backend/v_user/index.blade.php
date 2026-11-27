@@ -631,10 +631,31 @@
                                     @else
                                         <span class="badge-status badge-status-nonactive">Tidak diketahui</span>
                                     @endif
+                                    @if ($row->is_verified)
+                                        <span class="badge-status badge-status-active" style="margin-left:4px;">
+                                            <i class="fas fa-check-circle"></i> Verified
+                                        </span>
+                                    @endif
                                 </td>
 
                                 <td class="text-center">
                                     <div class="action-user">
+                                        <form
+                                            method="POST"
+                                            action="{{ route('backend.user.verify', $row->id_user) }}"
+                                            style="display: inline-block; margin: 0;"
+                                        >
+                                            @csrf
+                                            <button
+                                                type="submit"
+                                                class="btn-action-edit"
+                                                style="background:{{ $row->is_verified ? '#16a34a' : '#f3f4f6' }};color:{{ $row->is_verified ? '#fff' : '#111' }};"
+                                                title="{{ $row->is_verified ? 'Cabut Verifikasi Penjual' : 'Verifikasi Penjual' }}"
+                                            >
+                                                <i class="fas fa-user-check"></i>
+                                            </button>
+                                        </form>
+
                                         <a href="{{ route('backend.user.edit', $row->id_user) }}" title="Ubah Data">
                                             <button type="button" class="btn-action-edit">
                                                 <i class="far fa-edit"></i>

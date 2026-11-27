@@ -447,7 +447,7 @@
                 </div>
 
                 <div class="about-image-card">
-                    <img src="{{ asset('frontend/banner/banner.png') }}" alt="Showroom SIMORA" loading="lazy" decoding="async">
+                    <img src="{{ asset('frontend/banner/banner.jpg') }}" alt="Showroom SIMORA" loading="lazy" decoding="async">
                 </div>
             </section>
 

@@ -70,6 +70,9 @@
                             <td><span class="kasir-status {{ $order->status }}">{{ ucfirst($order->status) }}</span></td>
                             <td>
                                 <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                                    <a href="{{ route('kasir.invoice', $order->id_order) }}" target="_blank" class="kasir-btn" style="text-decoration:none;">
+                                        <i class="fa fa-print"></i> Struk
+                                    </a>
                                     @if ($order->status === 'pending')
                                         <form action="{{ route('kasir.proses', $order->id_order) }}" method="POST" style="margin:0;">
                                             @csrf

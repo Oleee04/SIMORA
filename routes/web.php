@@ -59,6 +59,8 @@ Route::middleware(['auth', 'role:admin,superadmin'])->group(function () {
         ->name('backend.beranda');
 
     // Route untuk User
+    Route::post('backend/user/{id}/verify', [UserController::class, 'toggleVerified'])
+        ->name('backend.user.verify');
     Route::resource('backend/user', UserController::class, ['as' => 'backend']);
 
     // Route untuk laporan user
@@ -221,7 +223,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/chat', [ChatController::class, 'index'])->name('chat.index');
     Route::post('/chat/mulai/{id_produk}', [ChatController::class, 'start'])->name('chat.start');
     Route::get('/chat/{id}', [ChatController::class, 'show'])->name('chat.show');
-    Route::post('/chat/{id}/pesan', [ChatController::class, 'send'])->name('chat.send');
+    Route::post('/chat/{id}/pesan', [ChatController::class, 'send'])->middleware('throttle:30,1')->name('chat.send');
     Route::post('/chat/tawaran/{pesanId}/respon', [ChatController::class, 'respondOffer'])->name('chat.offer.respond');
     Route::post('/janji-cek/{id_produk}', [ChatController::class, 'storeJanjiCek'])->name('janji.store');
     Route::post('/janji-cek/{id}/status', [ChatController::class, 'updateJanjiStatus'])->name('janji.status');
@@ -229,8 +231,8 @@ Route::middleware('auth')->group(function () {
     // Favorit, Ulasan Penjual, & Laporan
     Route::get('/favorit', [MarketplaceInteraksiController::class, 'favoritIndex'])->name('favorit.index');
     Route::post('/favorit/{id_produk}', [MarketplaceInteraksiController::class, 'favoritToggle'])->name('favorit.toggle');
-    Route::post('/penjual/{id_user}/ulasan', [MarketplaceInteraksiController::class, 'storeUlasanPenjual'])->name('penjual.ulasan.store');
-    Route::post('/laporan', [MarketplaceInteraksiController::class, 'storeLaporan'])->name('laporan.store');
+    Route::post('/penjual/{id_user}/ulasan', [MarketplaceInteraksiController::class, 'storeUlasanPenjual'])->middleware('throttle:20,1')->name('penjual.ulasan.store');
+    Route::post('/laporan', [MarketplaceInteraksiController::class, 'storeLaporan'])->middleware('throttle:20,1')->name('laporan.store');
 
     // Notifikasi & Simpan Pencarian
     Route::get('/notifikasi', [NotifikasiPencarianController::class, 'notifikasiIndex'])->name('notifikasi.index');
@@ -249,7 +251,7 @@ Route::get('/penjual/{id_user}', [MarketplaceInteraksiController::class, 'profil
 
 // Unified Login Routes (Admin & Customer satu pintu)
 Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
-Route::post('/login', [LoginController::class, 'authenticate'])->name('login.post');
+Route::post('/login', [LoginController::class, 'authenticate'])->middleware('throttle:15,1')->name('login.post');
 
 // Kompatibilitas alias rute
 Route::get('/customer-login', function () {
@@ -271,6 +273,7 @@ Route::get('/register', function () {
 })->name('customer.register.form');
 
 Route::post('/register', [CustomerController::class, 'register'])
+    ->middleware('throttle:10,1')
     ->name('customer.register');
 
 // Logout 
@@ -286,6 +289,7 @@ Route::match(['get', 'post'], '/cart/sync-showroom', [OrderController::class, 's
 Route::middleware(['auth', 'role:kasir,admin,superadmin'])->group(function () {
     Route::get('/kasir', [KasirController::class, 'index'])->name('kasir.index');
     Route::post('/kasir/transaksi/{id}/proses', [KasirController::class, 'proses'])->name('kasir.proses');
+    Route::get('/kasir/transaksi/{id}/struk', [KasirController::class, 'invoice'])->name('kasir.invoice');
 });
 
 // Group route untuk customer 

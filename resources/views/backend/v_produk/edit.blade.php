@@ -611,6 +611,21 @@
                                     @enderror
                                 </div>
 
+                                <div class="form-group">
+                                    <label class="form-label">Pilih Model 3D (.glb) Opsional</label>
+                                    <select name="model_3d" class="form-control">
+                                        <option value="">-- Gunakan Foto Studio (Tanpa Model 3D) --</option>
+                                        @foreach (($availableModels ?? []) as $mdl)
+                                            <option value="{{ $mdl }}" {{ old('model_3d', $edit->model_3d) == $mdl ? 'selected' : '' }}>{{ basename($mdl) }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">Atau Unggah Model 3D Baru (.glb, maks 15MB)</label>
+                                    <input type="file" name="model_3d_file" class="form-control" accept=".glb">
+                                </div>
+
                                 <div class="form-group full">
                                     <label class="form-label">Deskripsi</label>
                                     <textarea 
