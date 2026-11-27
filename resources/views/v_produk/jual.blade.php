@@ -340,10 +340,32 @@
 
         <div class="jual-form-card">
 
-            {{-- Bagian 1: Data Penjual / Mitra --}}
+            {{-- Bagian 1: Jenis Iklan & Data Penjual --}}
             <h3 class="jual-section-title">
-                <i class="fa fa-user-circle"></i> 1. Informasi Penjual / Mitra Showroom
+                <i class="fa fa-user-circle"></i> 1. Jenis Iklan &amp; Informasi Penjual
             </h3>
+
+            <div class="form-grid-2" style="margin-bottom: 16px;">
+                <div class="form-group-item">
+                    <label>Jenis Iklan <span style="color: #e50914;">*</span></label>
+                    <select name="jenis_iklan" class="form-input-control" required>
+                        <option value="Jual Sendiri" {{ old('jenis_iklan', 'Jual Sendiri') == 'Jual Sendiri' ? 'selected' : '' }}>
+                            Jual Sendiri (Pembeli transaksi langsung ke penjual, tanpa keranjang)
+                        </option>
+                        <option value="Titip Jual" {{ old('jenis_iklan') == 'Titip Jual' ? 'selected' : '' }}>
+                            Titip Jual Showroom (Memakai keranjang &amp; proses kasir SIMORA)
+                        </option>
+                    </select>
+                </div>
+
+                <div class="form-group-item">
+                    <label>Sifat Harga <span style="color: #e50914;">*</span></label>
+                    <select name="harga_nego" class="form-input-control">
+                        <option value="1" {{ old('harga_nego', '1') == '1' ? 'selected' : '' }}>Bisa Nego</option>
+                        <option value="0" {{ old('harga_nego') === '0' ? 'selected' : '' }}>Harga Pas (Nett)</option>
+                    </select>
+                </div>
+            </div>
 
             <div class="form-grid-3">
                 <div class="form-group-item">
@@ -428,31 +450,82 @@
                 </div>
             </div>
 
-            {{-- Bagian 3: Foto & Dokumen --}}
+            {{-- Bagian 3: Kelengkapan Surat & Dokumen Rahasia (Khusus Admin) --}}
             <h3 class="jual-section-title" style="margin-top: 24px;">
-                <i class="fa fa-camera"></i> 3. Foto & Deskripsi Unit
+                <i class="fa fa-file-text-o"></i> 3. Kelengkapan Surat &amp; Verifikasi Admin
+            </h3>
+
+            <div class="form-grid-3">
+                <div class="form-group-item">
+                    <label>Transmisi</label>
+                    <select name="transmisi" class="form-input-control">
+                        <option value="Otomatis" {{ old('transmisi') == 'Otomatis' ? 'selected' : '' }}>Otomatis (Matic)</option>
+                        <option value="Manual" {{ old('transmisi') == 'Manual' ? 'selected' : '' }}>Manual (Kopling)</option>
+                        <option value="Semi-Otomatis" {{ old('transmisi') == 'Semi-Otomatis' ? 'selected' : '' }}>Semi-Otomatis (Bebek)</option>
+                    </select>
+                </div>
+
+                <div class="form-group-item">
+                    <label>Status Pajak</label>
+                    <select name="status_pajak" class="form-input-control">
+                        <option value="Hidup" {{ old('status_pajak', 'Hidup') == 'Hidup' ? 'selected' : '' }}>Pajak Hidup</option>
+                        <option value="Mati" {{ old('status_pajak') == 'Mati' ? 'selected' : '' }}>Pajak Mati</option>
+                    </select>
+                </div>
+
+                <div class="form-group-item">
+                    <label>Kelengkapan Surat</label>
+                    <div style="display:flex;gap:14px;align-items:center;height:42px;font-size:13.5px;font-weight:700;">
+                        <label style="display:inline-flex;align-items:center;gap:5px;margin:0;"><input type="checkbox" name="ada_stnk" value="1" checked> STNK</label>
+                        <label style="display:inline-flex;align-items:center;gap:5px;margin:0;"><input type="checkbox" name="ada_bpkb" value="1" checked> BPKB</label>
+                        <label style="display:inline-flex;align-items:center;gap:5px;margin:0;"><input type="checkbox" name="ada_faktur" value="1"> Faktur</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-grid-2">
+                <div class="form-group-item">
+                    <label>Nomor Rangka <small style="color:#dc2626;">(Rahasia — hanya dilihat Admin)</small></label>
+                    <input type="text" name="nomor_rangka" class="form-input-control" placeholder="Contoh: MH1JM8110NK123456" value="{{ old('nomor_rangka') }}" maxlength="60">
+                </div>
+
+                <div class="form-group-item">
+                    <label>Upload Foto/PDF STNK/BPKB <small style="color:#dc2626;">(Privat — hanya dilihat Admin)</small></label>
+                    <input type="file" name="dokumen_surat" class="form-input-control" accept=".jpg,.jpeg,.png,.pdf">
+                </div>
+            </div>
+
+            {{-- Bagian 4: Foto & Deskripsi --}}
+            <h3 class="jual-section-title" style="margin-top: 24px;">
+                <i class="fa fa-camera"></i> 4. Foto &amp; Deskripsi Unit
             </h3>
 
             <div class="form-grid-2">
                 <div class="form-group-item">
-                    <label>Upload Foto Utama Motor (Format JPG/PNG, Maks. 5MB)</label>
+                    <label>Upload Foto Utama Motor (JPG/PNG, Maks. 5MB)</label>
                     <input type="file" name="foto" class="form-input-control" accept="image/jpeg,image/png,image/jpg">
-                    <small style="color: #64748b; font-size: 11.5px; margin-top: 4px;">Foto sudut samping atau depan yang jelas disarankan untuk tampilan terbaik di 3D Virtual Showroom.</small>
+                    <label style="margin-top:10px;">Foto Tambahan (Opsional, bisa pilih beberapa)</label>
+                    <input type="file" name="foto_tambahan[]" class="form-input-control" accept="image/jpeg,image/png,image/jpg" multiple>
                 </div>
 
                 <div class="form-group-item">
-                    <label>Catatan Kelengkapan & Pajak</label>
-                    <textarea name="deskripsi" class="form-input-control" rows="3" placeholder="Contoh: BPKB & STNK lengkap atas nama pribadi, pajak hidup s/d Nov 2026, kunci cadangan ada.">{{ old('deskripsi') }}</textarea>
+                    <label>Catatan Kondisi &amp; Deskripsi Unit</label>
+                    <textarea name="deskripsi" class="form-input-control" rows="5" placeholder="Jelaskan kondisi mesin, bodi, riwayat servis, dan catatan lainnya. Jangan tulis nomor HP pribadi di sini.">{{ old('deskripsi') }}</textarea>
                 </div>
             </div>
 
             <div class="form-submit-box">
-                <div style="font-size: 12.5px; color: #64748b;">
-                    <i class="fa fa-check-square-o" style="color: #16a34a;"></i> Dengan menerbitkan unit, Anda menyetujui syarat & ketentuan marketplace SIMORA.
+                <a href="{{ route('iklan.saya.index') }}" style="font-size:13.5px;font-weight:700;color:#111827;text-decoration:underline;">
+                    <i class="fa fa-list"></i> Lihat Iklan Saya
+                </a>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                    <button type="submit" name="aksi" value="draft" class="btn-submit-jual" style="background:#111827;box-shadow:none;">
+                        <i class="fa fa-save"></i> Simpan sebagai Draft
+                    </button>
+                    <button type="submit" name="aksi" value="review" class="btn-submit-jual">
+                        <i class="fa fa-paper-plane"></i> Kirim untuk Review Admin
+                    </button>
                 </div>
-                <button type="submit" class="btn-submit-jual">
-                    <i class="fa fa-paper-plane"></i> Terbitkan Motor ke Marketplace
-                </button>
             </div>
 
         </div>

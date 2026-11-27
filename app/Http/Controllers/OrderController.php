@@ -117,6 +117,11 @@ class OrderController extends Controller
                 ->with('error', 'Motor tidak tersedia atau tidak ditemukan.');
         }
 
+        if (!$produk->usesCart()) {
+            return redirect()->route('produk.detail', $produk->id_produk)
+                ->with('error', 'Motor Jual Sendiri dibeli langsung dari penjual tanpa keranjang.');
+        }
+
         $cart = session()->get('cart', []);
 
         // Motor bekas hanya 1 unit, jadi quantity tetap 1.
@@ -152,7 +157,7 @@ class OrderController extends Controller
                     ->where('id_produk', $id)
                     ->first();
 
-                if ($produk) {
+                if ($produk && $produk->usesCart()) {
                     $cart[$id] = 1;
                 }
             }

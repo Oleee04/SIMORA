@@ -15,6 +15,28 @@ class Produk extends Model
     public $incrementing = false;
     protected $keyType = 'string';
 
+    public const STATUS_IKLAN_LIST = [
+        'Draft',
+        'Menunggu Review',
+        'Tayang',
+        'Dipesan',
+        'Terjual',
+        'Ditolak',
+        'Kedaluwarsa',
+    ];
+
+    public const JENIS_IKLAN_LIST = [
+        'Jual Sendiri',
+        'Titip Jual',
+        'Showroom',
+    ];
+
+    protected $hidden = [
+        'nomor_rangka',
+        'dokumen_surat',
+        'kontak_penjual',
+    ];
+
     protected $fillable = [
         'id_produk',
         'nama_motor',
@@ -26,16 +48,24 @@ class Produk extends Model
         'kapasitas_mesin',
         'kondisi',
         'status_pajak',
+        'ada_stnk',
+        'ada_bpkb',
+        'ada_faktur',
+        'nomor_rangka',
+        'dokumen_surat',
         'harga',
+        'harga_nego',
         'status',
         'status_iklan',
         'alasan_tolak',
         'reviewed_by',
         'reviewed_at',
+        'kedaluwarsa_at',
         'deskripsi',
         'foto',
         'model_3d',
         'id_user',
+        'jenis_iklan',
         'nama_penjual',
         'kota_penjual',
         'latitude',
@@ -46,7 +76,20 @@ class Produk extends Model
 
     protected $casts = [
         'reviewed_at' => 'datetime',
+        'kedaluwarsa_at' => 'datetime',
+        'harga_nego' => 'boolean',
+        'ada_stnk' => 'boolean',
+        'ada_bpkb' => 'boolean',
+        'ada_faktur' => 'boolean',
     ];
+
+    /**
+     * Apakah unit ini memakai keranjang & kasir (Titip Jual / Showroom) atau langsung ke penjual (Jual Sendiri).
+     */
+    public function usesCart(): bool
+    {
+        return ($this->jenis_iklan ?? 'Showroom') !== 'Jual Sendiri';
+    }
 
     /**
      * Scope hanya produk yang lolos review dan tayang ke publik.

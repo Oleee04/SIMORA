@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use App\Models\Merk;
 use App\Models\Produk;
@@ -391,6 +392,19 @@ class ProdukController extends Controller
     }
 
     /**
+     * Admin mengunduh / melihat dokumen surat rahasia (STNK/BPKB) dari storage privat.
+     */
+    public function downloadDokumen(string $id)
+    {
+        $produk = Produk::findOrFail($id);
+        if (empty($produk->dokumen_surat) || !Storage::disk('local')->exists($produk->dokumen_surat)) {
+            abort(404, 'Dokumen surat tidak ditemukan.');
+        }
+
+        return Storage::disk('local')->response($produk->dokumen_surat);
+    }
+
+    /**
      * Admin menolak iklan yang menunggu review.
      */
     public function reject(Request $request, string $id)
@@ -744,15 +758,26 @@ class ProdukController extends Controller
     public function prosesJualMotor(Request $request)
     {
         $request->validate([
-            'nama_penjual' => 'required|string|max:100',
-            'no_wa'        => 'required|string|max:20',
-            'kota'         => 'required|string|max:50',
-            'nama_motor'   => 'required|string|max:100',
-            'merk'         => ['required', 'string', 'max:60', Rule::exists('merks', 'nama')],
-            'tahun'        => 'required|numeric|min:2000|max:2030',
-            'harga'        => 'required|numeric|min:1000000',
-            'kondisi'      => 'required|in:Sangat Baik,sangat baik,Baik,Cukup,Perlu Perhatian',
-            'foto'         => 'nullable|image|mimes:jpeg,png,jpg|max:5120',
+            'jenis_iklan'     => 'nullable|in:Jual Sendiri,Titip Jual',
+            'nama_penjual'    => 'required|string|max:100',
+            'no_wa'           => 'required|string|max:20',
+            'kota'            => 'required|string|max:50',
+            'nama_motor'      => 'required|string|max:100',
+            'merk'            => ['required', 'string', 'max:60', Rule::exists('merks', 'nama')],
+            'tipe'            => 'nullable|string|max:50',
+            'transmisi'       => 'nullable|in:Otomatis,Manual,Semi-Otomatis',
+            'tahun'           => 'required|numeric|min:1980|max:' . (date('Y') + 1),
+            'kapasitas_mesin' => 'nullable|integer|min:50|max:2500',
+            'km'              => 'nullable|integer|min:0',
+            'harga'           => 'required|numeric|min:1000000',
+            'harga_nego'      => 'nullable|boolean',
+            'kondisi'         => 'required|in:Sangat Baik,sangat baik,Baik,Cukup,Perlu Perhatian',
+            'status_pajak'    => 'nullable|in:Hidup,Mati',
+            'nomor_rangka'    => 'nullable|string|max:60',
+            'dokumen_surat'   => 'nullable|file|mimes:jpeg,jpg,png,pdf|max:4096',
+            'foto'            => 'nullable|image|mimes:jpeg,png,jpg|max:5120',
+            'foto_tambahan.*' => 'nullable|image|mimes:jpeg,png,jpg|max:5120',
+            'aksi'            => 'nullable|in:draft,review',
         ], [
             'nama_penjual.required' => 'Nama pemilik/mitra wajib diisi.',
             'no_wa.required'        => 'Nomor WhatsApp wajib diisi.',
@@ -761,9 +786,10 @@ class ProdukController extends Controller
             'merk.required'         => 'Merk motor wajib dipilih.',
             'merk.exists'           => 'Merk motor yang dipilih tidak valid.',
             'tahun.required'        => 'Tahun pembuatan wajib diisi.',
-            'harga.required'        => 'Ekspektasi harga jual wajib diisi.',
+            'harga.required'        => 'Harga jual wajib diisi.',
             'kondisi.required'      => 'Kondisi fisik & mesin wajib dipilih.',
             'kondisi.in'            => 'Kondisi fisik & mesin tidak valid.',
+            'dokumen_surat.mimes'   => 'Dokumen surat harus berformat JPG, PNG, atau PDF.',
         ]);
 
         $fotoName = null;
@@ -771,6 +797,12 @@ class ProdukController extends Controller
             $file = $request->file('foto');
             $fotoName = 'jual_' . time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
             $file->move(public_path('storage/img-produk'), $fotoName);
+        }
+
+        // Dokumen surat disimpan di storage privat (tidak dapat diakses lewat URL publik)
+        $dokumenPath = null;
+        if ($request->hasFile('dokumen_surat')) {
+            $dokumenPath = $request->file('dokumen_surat')->store('private/dokumen-iklan', 'local');
         }
 
         // Generate id_produk unik
@@ -784,21 +816,31 @@ class ProdukController extends Controller
             : $request->kondisi;
 
         $merkRecord = Merk::where('nama', $request->merk)->first();
+        $statusIklan = $request->input('aksi') === 'draft' ? 'Draft' : 'Menunggu Review';
+        $jenisIklan = $request->input('jenis_iklan') ?: 'Jual Sendiri';
 
-        // Simpan kontak penjual di kolom terpisah (bukan di deskripsi publik) dan masuk status Menunggu Review
         Produk::create([
             'id_produk'       => $idProduk,
+            'jenis_iklan'     => $jenisIklan,
             'nama_motor'      => $request->nama_motor,
             'merk'            => $request->merk,
             'merk_id'         => $merkRecord ? $merkRecord->id : null,
             'tipe'            => $request->tipe ?? 'Matic',
+            'transmisi'       => $request->transmisi ?? 'Otomatis',
             'tahun'           => $request->tahun,
             'kapasitas_mesin' => $request->kapasitas_mesin ?? 125,
             'km'              => $request->km ?? 10000,
             'kondisi'         => $kondisiNormalized,
+            'status_pajak'    => $request->status_pajak ?? 'Hidup',
+            'ada_stnk'        => $request->has('ada_stnk') ? $request->boolean('ada_stnk') : true,
+            'ada_bpkb'        => $request->has('ada_bpkb') ? $request->boolean('ada_bpkb') : true,
+            'ada_faktur'      => $request->boolean('ada_faktur'),
+            'nomor_rangka'    => $request->nomor_rangka,
+            'dokumen_surat'   => $dokumenPath,
             'harga'           => $request->harga,
+            'harga_nego'      => $request->has('harga_nego') ? $request->boolean('harga_nego') : true,
             'status'          => 'Tersedia',
-            'status_iklan'    => 'Menunggu Review',
+            'status_iklan'    => $statusIklan,
             'deskripsi'       => $request->deskripsi ?: 'Motor bekas yang diajukan penjual melalui SIMORA.',
             'foto'            => $fotoName,
             'id_user'         => auth()->user()->id_user,
@@ -807,12 +849,25 @@ class ProdukController extends Controller
             'kontak_penjual'  => $request->no_wa,
         ]);
 
+        // Simpan multi-foto tambahan bila ada
+        if ($request->hasFile('foto_tambahan')) {
+            foreach ($request->file('foto_tambahan') as $extraFile) {
+                $extraName = 'jual_ext_' . time() . '_' . uniqid() . '.' . $extraFile->getClientOriginalExtension();
+                $extraFile->move(public_path('storage/img-produk'), $extraName);
+                FotoProduk::create([
+                    'id_produk' => $idProduk,
+                    'foto' => $extraName,
+                ]);
+            }
+        }
+
         return redirect()->route('jual.motor')->with('success_submission', [
             'nama_motor'   => $request->nama_motor,
             'nama_penjual' => $request->nama_penjual,
             'harga'        => $request->harga,
             'id_produk'    => $idProduk,
-            'status_iklan' => 'Menunggu Review',
+            'status_iklan' => $statusIklan,
+            'jenis_iklan'  => $jenisIklan,
         ]);
     }
 }

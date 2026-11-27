@@ -126,6 +126,7 @@
                             @endif
 
                             @if ($authUser->isPembeliPenjual())
+                                <li><a href="{{ route('iklan.saya.index') }}"><i class="fa fa-motorcycle"></i> Iklan Saya</a></li>
                                 <li><a href="{{ route('customer.akun', ['id_user' => $authUser->id_user]) }}"><i class="fa fa-user-o"></i> Akun Saya</a></li>
                                 <li><a href="{{ route('order.history') }}"><i class="fa fa-history"></i> Pesanan Saya</a></li>
                             @endif

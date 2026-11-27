@@ -927,11 +927,20 @@
 
                                     <div class="produk-code">
                                         ID: {{ $row->id_produk }}
+                                        &bull; {{ $row->jenis_iklan ?? 'Showroom' }}
                                         @if ($row->nama_penjual)
                                             &bull; Penjual: {{ $row->nama_penjual }}
                                         @endif
                                         @if ($row->kontak_penjual)
                                             &bull; WA: {{ $row->kontak_penjual }}
+                                        @endif
+                                        @if ($row->nomor_rangka)
+                                            <br><span style="color:#b91c1c;font-weight:700;">No. Rangka (Khusus Admin): {{ $row->nomor_rangka }}</span>
+                                        @endif
+                                        @if ($row->dokumen_surat)
+                                            <br><a href="{{ route('backend.produk.dokumen', $row->id_produk) }}" target="_blank" style="color:#dc2626;font-weight:700;">
+                                                <i class="fas fa-file-shield"></i> Lihat Dokumen Surat (Privat)
+                                            </a>
                                         @endif
                                     </div>
                                 </td>

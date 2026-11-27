@@ -504,6 +504,9 @@
 
             <h3 class="detail-price">
                 Rp {{ number_format($row->harga, 0, ',', '.') }}
+                <span style="font-size: 13px; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: #f3f4f6; color: #111827; vertical-align: middle; margin-left: 8px;">
+                    {{ ($row->harga_nego ?? true) ? 'Bisa Nego' : 'Harga Pas' }}
+                </span>
             </h3>
 
             <div class="detail-meta-line">
@@ -575,12 +578,18 @@
 
             <div class="detail-actions">
                 @if ($row->status == 'Tersedia')
-                    <form action="{{ route('order.addToCart', $row->id_produk) }}" method="post" class="form-pesan-detail">
-                        @csrf
-                        <button type="submit" class="btn-pesan-detail">
-                            <i class="fa fa-shopping-cart"></i> Pesan Motor
-                        </button>
-                    </form>
+                    @if ($row->usesCart())
+                        <form action="{{ route('order.addToCart', $row->id_produk) }}" method="post" class="form-pesan-detail">
+                            @csrf
+                            <button type="submit" class="btn-pesan-detail">
+                                <i class="fa fa-shopping-cart"></i> Pesan Motor (Keranjang)
+                            </button>
+                        </form>
+                    @else
+                        <div style="grid-column: 1 / -1; background: #fff7ed; border: 1.5px solid #fdba74; color: #7c2d12; padding: 12px 14px; border-radius: 12px; font-size: 13px; font-weight: 700;">
+                            <i class="fa fa-handshake-o"></i> Iklan <strong>Jual Sendiri</strong> — transaksi langsung dengan penjual tanpa keranjang.
+                        </div>
+                    @endif
                 @else
                     <button type="button" class="btn-pesan-detail" disabled>
                         <i class="fa fa-ban"></i> Motor Terjual

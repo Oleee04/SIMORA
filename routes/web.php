@@ -13,6 +13,7 @@ use App\Http\Controllers\TopsisController;
 use App\Http\Controllers\ElectreController;
 use App\Http\Controllers\UlasanController;
 use App\Http\Controllers\DisplayModeController;
+use App\Http\Controllers\IklanSayaController;
 use App\Http\Controllers\KasirController;
 use App\Http\Controllers\MerkController;
 use App\Models\Order;
@@ -115,6 +116,9 @@ Route::middleware(['auth', 'role:admin,superadmin'])->group(function () {
     Route::post('backend/produk/{id}/reject', [ProdukController::class, 'reject'])
         ->name('backend.produk.reject');
 
+    Route::get('backend/produk/{id}/dokumen', [ProdukController::class, 'downloadDokumen'])
+        ->name('backend.produk.dokumen');
+
     Route::resource('backend/produk', ProdukController::class, ['as' => 'backend']);
 
     // Route untuk Kelola Merk Motor (Admin)
@@ -181,12 +185,23 @@ Route::get('/api/showroom-brands', [ProdukController::class, 'apiShowroomBrands'
 Route::get('/api/showroom-motors', [ProdukController::class, 'apiShowroomMotors'])
     ->name('api.showroom.motors');
 
-// Marketplace Routes: Jual / Titip Jual Motor (Wajib Login)
+// Marketplace Routes: Jual / Titip Jual Motor & Iklan Saya (Wajib Login)
 Route::middleware('auth')->group(function () {
     Route::get('/jual-motor', [ProdukController::class, 'jualMotor'])
         ->name('jual.motor');
     Route::post('/jual-motor', [ProdukController::class, 'prosesJualMotor'])
         ->name('jual.motor.proses');
+
+    Route::get('/iklan-saya', [IklanSayaController::class, 'index'])
+        ->name('iklan.saya.index');
+    Route::get('/iklan-saya/{id}/edit', [IklanSayaController::class, 'edit'])
+        ->name('iklan.saya.edit');
+    Route::put('/iklan-saya/{id}', [IklanSayaController::class, 'update'])
+        ->name('iklan.saya.update');
+    Route::post('/iklan-saya/{id}/status', [IklanSayaController::class, 'updateStatus'])
+        ->name('iklan.saya.status');
+    Route::post('/iklan-saya/bulk', [IklanSayaController::class, 'bulkAction'])
+        ->name('iklan.saya.bulk');
 });
 
 // Unified Login Routes (Admin & Customer satu pintu)
