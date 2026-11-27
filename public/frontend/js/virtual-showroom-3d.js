@@ -682,9 +682,9 @@
             return bike;
         }
 
-        // Bangun Meja Kasir Modern di Tengah (dengan Logo SIMORA menyala) + 2 Podium Display Berputar
+        // Bangun Meja Kasir Modern di Tengah (dengan Logo SIMORA menyala) + 1 Podium Motor Unggulan
         function buildCenterCashierAndDisplays() {
-            displayPodiums.length = 0;
+            heroDisplayRef = null;
 
             // --- MEJA KASIR TENGAH (Tepat di antara 3 tirai kiri & 3 tirai kanan) ---
             const cashier = new THREE.Group();
