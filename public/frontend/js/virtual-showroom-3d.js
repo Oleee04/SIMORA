@@ -258,7 +258,163 @@
             return tex;
         }
 
-        // Bangun 6 Tirai Merk melengkung lembut di Lobby (bebas pilar, semua terlihat utuh)
+        // Helper tekstur kain tirai luar (karamel/emas hangat + lis cokelat tua di ujung bawah)
+        function createOuterDrapeTexture(hasUnits) {
+            const c = document.createElement('canvas');
+            c.width = 128;
+            c.height = 256;
+            const ctx = c.getContext('2d');
+
+            const baseHex = hasUnits ? '#b67d3d' : '#7d6e5d';
+            const shadeHex = hasUnits ? '#966128' : '#635648';
+            const trimHex = hasUnits ? '#4e2c18' : '#332c25';
+
+            ctx.fillStyle = baseHex;
+            ctx.fillRect(0, 0, 128, 256);
+
+            // Garis lipatan kain vertikal halus agar efek drape makin realistis
+            for (let i = 0; i < 128; i += 8) {
+                const grad = ctx.createLinearGradient(i, 0, i + 8, 0);
+                grad.addColorStop(0, shadeHex);
+                grad.addColorStop(0.5, baseHex);
+                grad.addColorStop(1, shadeHex);
+                ctx.fillStyle = grad;
+                ctx.globalAlpha = 0.28;
+                ctx.fillRect(i, 0, 8, 256);
+            }
+            ctx.globalAlpha = 1;
+
+            // Lis tepi bawah gelap (matching referensi gorden)
+            ctx.fillStyle = trimHex;
+            ctx.fillRect(0, 232, 128, 24);
+
+            const tex = new THREE.CanvasTexture(c);
+            tex.encoding = THREE.sRGBEncoding;
+            return tex;
+        }
+
+        // Helper tirai dalam krem berlipat vertikal (pivot di sisi luar agar saat dibuka mengerut alami)
+        function createPleatedInnerCurtain(halfWidth, height, side) {
+            const segX = 24;
+            const segY = 18;
+            const geo = new THREE.PlaneGeometry(halfWidth, height, segX, segY);
+            const pos = geo.attributes.position;
+
+            for (let i = 0; i < pos.count; i++) {
+                const px = pos.getX(i); // -halfWidth/2 .. +halfWidth/2
+                const py = pos.getY(i); // -height/2 .. +height/2
+
+                // u = 0 di sisi luar (pivot), u = 1 di tengah pertemuan tirai
+                const u = side < 0
+                    ? (px + halfWidth / 2) / halfWidth
+                    : (halfWidth / 2 - px) / halfWidth;
+                // v = 0 di bawah (lantai), v = 1 di atas (rel)
+                const v = (py + height / 2) / height;
+
+                // Geser X sehingga pivot x=0 berada di sisi luar
+                const localX = side < 0 ? (u * halfWidth) : (-u * halfWidth);
+                const localY = v * height;
+
+                // Lipatan vertikal bergelombang + sedikit efek mengembang di lantai
+                const primaryFold = Math.sin(u * Math.PI * 11) * (0.075 + (1 - v) * 0.025);
+                const secondaryFold = Math.sin(u * Math.PI * 22 + 0.6) * 0.02;
+                const floorPool = Math.pow(1 - v, 3.2) * (0.075 + 0.035 * Math.sin(u * Math.PI * 8));
+                const localZ = primaryFold + secondaryFold + floorPool;
+
+                // Sedikit gelombang ujung bawah menyentuh lantai
+                const hemRipple = (1 - v) < 0.08 ? Math.sin(u * Math.PI * 11) * 0.025 * (1 - v / 0.08) : 0;
+
+                pos.setXYZ(i, localX, localY + hemRipple, localZ);
+            }
+
+            geo.computeVertexNormals();
+            return geo;
+        }
+
+        // Helper gorden luar tie-back (diikat di sisi luar pada ketinggian tengah, ekor menjuntai dengan lis bawah)
+        function createTiedBackOuterDrape(side, height) {
+            const segX = 20;
+            const segY = 26;
+            const geo = new THREE.PlaneGeometry(1, 1, segX, segY);
+            const pos = geo.attributes.position;
+
+            const outerEdgeX = side * 1.56;
+            const topWidth = 1.24;    // lebar atas (menyisakan tirai krem di tengah)
+            const pinchWidth = 0.16;  // lebar saat diikat di pinggir
+            const bottomWidth = 0.52; // lebar ekor bawah yang menjuntai
+            const tieV = 0.50;        // tinggi titik ikatan (~50% tinggi gorden)
+
+            for (let i = 0; i < pos.count; i++) {
+                // u = 0 di sisi luar, u = 1 di tepi dalam gorden
+                const rawU = pos.getX(i) + 0.5;
+                const u = side < 0 ? rawU : (1 - rawU);
+                // v = 0 di bawah, v = 1 di atas
+                const v = pos.getY(i) + 0.5;
+
+                let widthAtV;
+                let yOffset = 0;
+                let zDepth = 0.10;
+
+                if (v >= tieV) {
+                    // Bagian atas: melengkung lembut dari rel menuju titik ikatan di samping
+                    const s = (v - tieV) / (1 - tieV); // 0 di ikatan .. 1 di rel atas
+                    const curve = Math.pow(s, 0.68);
+                    widthAtV = pinchWidth + (topWidth - pinchWidth) * curve;
+
+                    // Efek lengkungan swag/juntai kain di bagian dalam atas ikatan
+                    yOffset = -Math.sin(s * Math.PI) * Math.pow(u, 1.15) * 0.28;
+
+                    // Volume lipatan menggembung di sekitar ikatan
+                    const pleat = Math.sin(u * Math.PI * 8) * (0.045 + 0.03 * s);
+                    const swell = Math.sin((1 - s) * Math.PI * 0.85) * Math.sin(u * Math.PI) * 0.13;
+                    zDepth = 0.09 + pleat + swell;
+                } else {
+                    // Bagian bawah: ekor gorden menjuntai & melebar lembut dengan tepi diagonal bertingkat
+                    const t = (tieV - v) / tieV; // 0 di ikatan .. 1 di lantai
+                    const flare = Math.pow(t, 0.82);
+                    widthAtV = pinchWidth + (bottomWidth - pinchWidth) * flare;
+
+                    // Tepi dalam ekor lebih tinggi (membentuk siluet diagonal khas gorden tie-back)
+                    yOffset = Math.pow(u, 1.1) * 0.88 * t;
+
+                    const pleat = Math.sin(u * Math.PI * 6 + t * 1.4) * (0.04 + 0.035 * t);
+                    const forwardCascade = 0.08 + 0.06 * Math.sin(u * Math.PI) * (1 - 0.35 * t);
+                    zDepth = forwardCascade + pleat;
+                }
+
+                // Posisi X bergerak ke arah dalam (menuju 0) dari outerEdgeX
+                const inwardDir = -side;
+                const px = outerEdgeX + inwardDir * (u * widthAtV);
+                const py = Math.max(0.02, v * height + yOffset);
+
+                pos.setXYZ(i, px, py, zDepth);
+            }
+
+            geo.computeVertexNormals();
+            return geo;
+        }
+
+        function resetCurtainPose(ref) {
+            if (!ref) return;
+            if (ref.leftPanel) {
+                ref.leftPanel.scale.x = 1;
+                ref.leftPanel.position.x = -1.54;
+            }
+            if (ref.rightPanel) {
+                ref.rightPanel.scale.x = 1;
+                ref.rightPanel.position.x = 1.54;
+            }
+            if (ref.leftOuter) {
+                ref.leftOuter.position.x = 0;
+                ref.leftOuter.rotation.y = 0;
+            }
+            if (ref.rightOuter) {
+                ref.rightOuter.position.x = 0;
+                ref.rightOuter.rotation.y = 0;
+            }
+        }
+
+        // Bangun 6 Tirai Merk melengkung lembut di Lobby (gorden 2 lapis berlipat dengan tie-back)
         function buildLobbyCurtains() {
             disposeObject3D(lobbyGroup);
             lobbyGroup.clear();
@@ -276,55 +432,129 @@
             const count = list.length;
             const radius = 11.2;
             const spreadAngle = Math.min(Math.PI * 0.68, count * 0.24);
+            const curtainHeight = 3.92;
+            const rodY = 4.10;
 
             list.forEach(function (item, idx) {
                 const t = count > 1 ? (idx / (count - 1)) - 0.5 : 0;
                 const angle = t * spreadAngle;
                 const x = Math.sin(angle) * radius;
                 const z = -Math.cos(angle) * radius + 3.2;
+                const hasUnits = item.unit_count > 0;
 
                 const booth = new THREE.Group();
                 booth.position.set(x, 0, z);
                 booth.rotation.y = -angle;
 
-                // Bingkai gawang tirai (tipis, hitam elegan, tidak menghalangi pandangan)
-                const frameMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.6 });
-                const topBeam = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.22, 0.26), frameMat);
-                topBeam.position.set(0, 4.15, 0);
-                topBeam.castShadow = true;
-                booth.add(topBeam);
+                // Rel gorden metalik ganda (depan & belakang) + ujung finial + cincin gantung
+                const rodMat = new THREE.MeshStandardMaterial({
+                    color: 0xd1d5db,
+                    roughness: 0.25,
+                    metalness: 0.85
+                });
+                const frontRod = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 3.36, 14), rodMat);
+                frontRod.rotation.z = Math.PI / 2;
+                frontRod.position.set(0, rodY, 0.11);
+                booth.add(frontRod);
 
-                // Papan nama merk + jumlah unit di atas tirai
+                const backRod = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 3.28, 12), rodMat);
+                backRod.rotation.z = Math.PI / 2;
+                backRod.position.set(0, rodY - 0.02, -0.04);
+                booth.add(backRod);
+
+                // Finial bulat di kiri & kanan rel
+                [-1.70, 1.70].forEach(function (fx) {
+                    const finial = new THREE.Mesh(new THREE.SphereGeometry(0.052, 12, 10), rodMat);
+                    finial.position.set(fx, rodY, 0.11);
+                    booth.add(finial);
+                });
+
+                // Cincin gorden kecil berjejer di sepanjang rel
+                const ringGeo = new THREE.TorusGeometry(0.042, 0.008, 6, 12);
+                for (let r = -1.48; r <= 1.49; r += 0.24) {
+                    const ring = new THREE.Mesh(ringGeo, rodMat);
+                    ring.rotation.y = Math.PI / 2;
+                    ring.position.set(r, rodY - 0.03, 0.11);
+                    booth.add(ring);
+                }
+
+                // Papan nama merk + jumlah unit di atas rel gorden
                 const sign = new THREE.Mesh(
                     new THREE.PlaneGeometry(3.0, 1.05),
                     new THREE.MeshBasicMaterial({ map: createCurtainSignTexture(item.label, item.unit_count) })
                 );
-                sign.position.set(0, 4.82, 0.14);
+                sign.position.set(0, 4.78, 0.14);
                 booth.add(sign);
 
-                // 2 Daun Tirai (kiri & kanan) yang akan bergeser membuka saat diklik
-                const curtainColor = item.unit_count > 0 ? 0xb91c1c : 0x334155;
-                const curtainMat = new THREE.MeshStandardMaterial({
-                    color: curtainColor,
-                    roughness: 0.78,
-                    metalness: 0.05
+                // Lapis 1 (Dalam): Tirai krem/putih gading berlipat vertikal (kiri & kanan, mengerut saat dibuka)
+                const innerMat = new THREE.MeshStandardMaterial({
+                    color: hasUnits ? 0xf5efe6 : 0xe5e7eb,
+                    roughness: 0.88,
+                    metalness: 0.02,
+                    side: THREE.DoubleSide
                 });
 
-                const leftPanel = new THREE.Mesh(new THREE.BoxGeometry(1.48, 3.9, 0.12), curtainMat);
-                leftPanel.position.set(-0.74, 2.0, 0);
-                leftPanel.castShadow = true;
-                leftPanel.receiveShadow = true;
+                const leftPanel = new THREE.Group();
+                leftPanel.position.set(-1.54, 0.14, -0.04);
+                const leftInnerMesh = new THREE.Mesh(createPleatedInnerCurtain(1.55, curtainHeight, -1), innerMat);
+                leftInnerMesh.castShadow = true;
+                leftInnerMesh.receiveShadow = true;
+                leftPanel.add(leftInnerMesh);
                 booth.add(leftPanel);
 
-                const rightPanel = new THREE.Mesh(new THREE.BoxGeometry(1.48, 3.9, 0.12), curtainMat.clone());
-                rightPanel.position.set(0.74, 2.0, 0);
-                rightPanel.castShadow = true;
-                rightPanel.receiveShadow = true;
+                const rightPanel = new THREE.Group();
+                rightPanel.position.set(1.54, 0.14, -0.04);
+                const rightInnerMesh = new THREE.Mesh(createPleatedInnerCurtain(1.55, curtainHeight, 1), innerMat);
+                rightInnerMesh.castShadow = true;
+                rightInnerMesh.receiveShadow = true;
+                rightPanel.add(rightInnerMesh);
                 booth.add(rightPanel);
+
+                // Lapis 2 (Luar): Gorden luar tie-back karamel/emas hangat dengan lis cokelat tua di ujung bawah
+                const outerTex = createOuterDrapeTexture(hasUnits);
+                const outerMat = new THREE.MeshStandardMaterial({
+                    map: outerTex,
+                    roughness: 0.78,
+                    metalness: 0.05,
+                    side: THREE.DoubleSide
+                });
+                const tieBandMat = new THREE.MeshStandardMaterial({
+                    color: hasUnits ? 0x5c361d : 0x3b332b,
+                    roughness: 0.7,
+                    metalness: 0.08
+                });
+
+                const leftOuter = new THREE.Group();
+                leftOuter.position.set(0, 0.14, 0);
+                const leftDrapeMesh = new THREE.Mesh(createTiedBackOuterDrape(-1, curtainHeight), outerMat);
+                leftDrapeMesh.castShadow = true;
+                leftDrapeMesh.receiveShadow = true;
+                leftOuter.add(leftDrapeMesh);
+
+                // Tali ikatan (tie-back) di sisi kiri
+                const leftTie = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.022, 8, 16, Math.PI * 1.15), tieBandMat);
+                leftTie.position.set(-1.46, curtainHeight * 0.50, 0.14);
+                leftTie.rotation.set(Math.PI / 2, 0.25, -0.35);
+                leftOuter.add(leftTie);
+                booth.add(leftOuter);
+
+                const rightOuter = new THREE.Group();
+                rightOuter.position.set(0, 0.14, 0);
+                const rightDrapeMesh = new THREE.Mesh(createTiedBackOuterDrape(1, curtainHeight), outerMat);
+                rightDrapeMesh.castShadow = true;
+                rightDrapeMesh.receiveShadow = true;
+                rightOuter.add(rightDrapeMesh);
+
+                // Tali ikatan (tie-back) di sisi kanan
+                const rightTie = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.022, 8, 16, Math.PI * 1.15), tieBandMat);
+                rightTie.position.set(1.46, curtainHeight * 0.50, 0.14);
+                rightTie.rotation.set(Math.PI / 2, -0.25, Math.PI + 0.35);
+                rightOuter.add(rightTie);
+                booth.add(rightOuter);
 
                 // Alas kecil di bawah tirai
                 const base = new THREE.Mesh(
-                    new THREE.BoxGeometry(3.3, 0.14, 1.0),
+                    new THREE.BoxGeometry(3.35, 0.14, 1.0),
                     new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 })
                 );
                 base.position.set(0, 0.07, 0);
@@ -333,15 +563,15 @@
 
                 // Hitbox transparan untuk memudahkan klik
                 const hit = new THREE.Mesh(
-                    new THREE.BoxGeometry(3.2, 5.2, 0.6),
+                    new THREE.BoxGeometry(3.3, 5.2, 0.65),
                     new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
                 );
-                hit.position.set(0, 2.6, 0.1);
+                hit.position.set(0, 2.6, 0.12);
                 hit.userData = { type: 'curtain', brand: item };
                 booth.add(hit);
                 clickableCurtains.push(hit);
 
-                curtainRefs[item.key] = { booth, leftPanel, rightPanel, item };
+                curtainRefs[item.key] = { booth, leftPanel, rightPanel, leftOuter, rightOuter, item };
                 lobbyGroup.add(booth);
             });
         }
@@ -768,8 +998,7 @@
             const ref = curtainAnim.ref;
             curtainAnim = null;
             if (ref) {
-                ref.leftPanel.position.x = -0.74;
-                ref.rightPanel.position.x = 0.74;
+                resetCurtainPose(ref);
             }
             enterBrandRoom(brand, 'all');
         }
@@ -784,8 +1013,7 @@
             if (inspectDrawer) inspectDrawer.classList.remove('open');
 
             Object.values(curtainRefs).forEach(function (r) {
-                r.leftPanel.position.x = -0.74;
-                r.rightPanel.position.x = 0.74;
+                resetCurtainPose(r);
             });
 
             lobbyGroup.visible = true;
@@ -1093,13 +1321,22 @@
         function animate(now) {
             requestAnimationFrame(animate);
 
-            // Animasi buka tirai ~1 detik
+            // Animasi buka tirai ~1 detik (tirai dalam krem mengerut ke samping, gorden luar menyibak lembut)
             if (curtainAnim) {
                 const elapsed = now - curtainAnim.startTime;
                 const progress = Math.min(1, elapsed / curtainAnim.duration);
                 const ease = 1 - Math.pow(1 - progress, 3);
-                curtainAnim.ref.leftPanel.position.x = -0.74 - ease * 1.45;
-                curtainAnim.ref.rightPanel.position.x = 0.74 + ease * 1.45;
+                const ref = curtainAnim.ref;
+                if (ref.leftPanel) ref.leftPanel.scale.x = Math.max(0.14, 1 - ease * 0.86);
+                if (ref.rightPanel) ref.rightPanel.scale.x = Math.max(0.14, 1 - ease * 0.86);
+                if (ref.leftOuter) {
+                    ref.leftOuter.position.x = -ease * 0.22;
+                    ref.leftOuter.rotation.y = ease * 0.16;
+                }
+                if (ref.rightOuter) {
+                    ref.rightOuter.position.x = ease * 0.22;
+                    ref.rightOuter.rotation.y = -ease * 0.16;
+                }
                 if (progress >= 1) {
                     finishCurtainAnimationImmediately();
                 }
