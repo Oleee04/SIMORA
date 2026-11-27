@@ -283,9 +283,10 @@ Route::match(['get', 'post'], '/cart/sync-showroom', [OrderController::class, 's
     ->name('order.syncShowroom');
 
 // Menu Kasir: hanya Kasir, Admin, dan SuperAdmin (dibatasi di server)
-Route::get('/kasir', [KasirController::class, 'index'])
-    ->name('kasir.index')
-    ->middleware(['auth', 'role:kasir,admin,superadmin']);
+Route::middleware(['auth', 'role:kasir,admin,superadmin'])->group(function () {
+    Route::get('/kasir', [KasirController::class, 'index'])->name('kasir.index');
+    Route::post('/kasir/transaksi/{id}/proses', [KasirController::class, 'proses'])->name('kasir.proses');
+});
 
 // Group route untuk customer 
 Route::middleware('is.customer')->group(function () { 

@@ -3,13 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
+use App\Models\Payment;
 use Illuminate\Http\Request;
 
 class KasirController extends Controller
 {
     /**
      * Halaman Kasir (hanya Kasir, Admin, SuperAdmin — dibatasi middleware role di server).
-     * Tahap ini hanya menampilkan daftar transaksi; proses transaksi kasir dibuat di tahap berikutnya.
      */
     public function index(Request $request)
     {
@@ -29,5 +29,60 @@ class KasirController extends Controller
             'orders' => $query->paginate(15)->appends($request->query()),
             'statusAktif' => $validated['status'] ?? '',
         ]);
+    }
+
+    /**
+     * Proses transaksi showroom oleh Kasir / Admin: Lunas (paid), Selesai (completed), atau Batal (canceled).
+     */
+    public function proses(Request $request, string $id)
+    {
+        $validated = $request->validate([
+            'status' => 'required|in:paid,completed,canceled',
+            'metode' => 'nullable|in:tunai,transfer,midtrans',
+        ]);
+
+        $order = Order::with(['payment', 'orderItems.produk'])->findOrFail($id);
+        $nextStatus = $validated['status'];
+
+        $order->update(['status' => $nextStatus]);
+
+        if (in_array($nextStatus, ['paid', 'completed'], true)) {
+            if ($order->payment) {
+                $order->payment->update([
+                    'status' => 'paid',
+                    'metode' => $validated['metode'] ?? ($order->payment->metode ?: 'tunai'),
+                    'paid_at' => $order->payment->paid_at ?? now(),
+                ]);
+            } else {
+                Payment::create([
+                    'id_order' => $order->id_order,
+                    'metode' => $validated['metode'] ?? 'tunai',
+                    'status' => 'paid',
+                    'no_invoice' => $order->id_order,
+                    'paid_at' => now(),
+                ]);
+            }
+
+            foreach ($order->orderItems as $item) {
+                if ($item->produk) {
+                    $item->produk->update([
+                        'status' => 'Terjual',
+                        'status_iklan' => 'Terjual',
+                    ]);
+                }
+            }
+        } elseif ($nextStatus === 'canceled') {
+            foreach ($order->orderItems as $item) {
+                if ($item->produk && $item->produk->status === 'Terjual') {
+                    $item->produk->update([
+                        'status' => 'Tersedia',
+                        'status_iklan' => 'Tayang',
+                    ]);
+                }
+            }
+        }
+
+        return redirect()->route('kasir.index')
+            ->with('success', 'Transaksi ' . $order->id_order . ' berhasil diperbarui menjadi ' . ucfirst($nextStatus) . '.');
     }
 }

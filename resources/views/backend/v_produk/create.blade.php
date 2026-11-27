@@ -470,12 +470,9 @@
                                     <label class="form-label">Merk</label>
                                     <select name="merk" class="form-control @error('merk') is-invalid @enderror" required>
                                         <option value="">Pilih merk motor</option>
-                                        <option value="Yamaha" {{ old('merk') == 'Yamaha' ? 'selected' : '' }}>Yamaha</option>
-                                        <option value="Honda" {{ old('merk') == 'Honda' ? 'selected' : '' }}>Honda</option>
-                                        <option value="Suzuki" {{ old('merk') == 'Suzuki' ? 'selected' : '' }}>Suzuki</option>
-                                        <option value="Kawasaki" {{ old('merk') == 'Kawasaki' ? 'selected' : '' }}>Kawasaki</option>
-                                        <option value="Benelli" {{ old('merk') == 'Benelli' ? 'selected' : '' }}>Benelli</option>
-                                        <option value="Yadea" {{ old('merk') == 'Yadea' ? 'selected' : '' }}>Yadea</option>
+                                        @foreach (($merks ?? \App\Models\Merk::aktif()->get()) as $m)
+                                            <option value="{{ $m->nama }}" {{ old('merk') == $m->nama ? 'selected' : '' }}>{{ $m->nama }}</option>
+                                        @endforeach
                                     </select>
                                     @error('merk')
                                         <span class="invalid-feedback d-block" role="alert">
