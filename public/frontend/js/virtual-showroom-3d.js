@@ -82,11 +82,6 @@
         let inspectedMotor = null;
         let autoRotateInspected = true;
         let curtainAnim = null;
-        let curtainSide = 'left'; // 'left' | 'right' (bisa dipindah kiri / kanan)
-        try {
-            const savedSide = localStorage.getItem('simora_curtain_side');
-            if (savedSide === 'left' || savedSide === 'right') curtainSide = savedSide;
-        } catch (e) {}
 
         // Three.js Scene (Interior Workshop/Showroom cerah & bersih sesuai referensi + bayangan realistis)
         const scene = new THREE.Scene();
@@ -678,12 +673,12 @@
         const curtainRefs = {};
         let projectedLabels = []; // { worldPos, motor, el }
 
-        // Bangun Meja Kasir & Resepsionis + Area Bengkel Aktif di sisi berlawanan dari tirai
-        function buildWorkshopAndCashier(oppSign) {
-            // 1. Meja Kasir & Resepsionis di sisi depan berlawanan dari tirai
+        // Bangun Meja Kasir & Resepsionis di pojok tengah belakang + Area Bengkel Motor simetris
+        function buildWorkshopAndCashier() {
+            // 1. Meja Kasir & Resepsionis di pojok tengah belakang (menghadap lurus ke pengunjung)
             const cashier = new THREE.Group();
-            cashier.position.set(oppSign * 6.5, 0, 3.0);
-            cashier.rotation.y = -oppSign * 0.72;
+            cashier.position.set(0, 0, -10.2);
+            cashier.rotation.y = 0;
 
             const blueMat = new THREE.MeshStandardMaterial({ color: 0x243c7e, roughness: 0.48, metalness: 0.15 });
             const greenMat = new THREE.MeshStandardMaterial({ color: 0x4c8b6f, roughness: 0.52, metalness: 0.12 });
@@ -798,43 +793,37 @@
             clickableCurtains.push(hit);
             lobbyGroup.add(cashier);
 
-            // 2. Area Servis Bengkel Nyata (di belakang & samping meja kasir, berlawanan dengan sisi tirai)
-            // Dua meja hidrolik angkat motor (Bay Servis 1 & Bay Servis 2)
-            [-2.2, -7.2].forEach(function (bz) {
+            // 2. Area Servis Bengkel Nyata mengapit Meja Kasir di pojok tengah & area tengah bengkel
+            // Dua meja hidrolik angkat motor simetris (kiri & kanan lorong tengah)
+            [-3.6, 3.6].forEach(function (bx) {
                 const liftTable = createMotorcycleLiftTable();
-                liftTable.position.set(oppSign * 5.8, 0, bz);
-                liftTable.rotation.y = -oppSign * (Math.PI * 0.42);
+                liftTable.position.set(bx, 0, -4.0);
+                liftTable.rotation.y = bx < 0 ? 0.25 : -0.25;
                 lobbyGroup.add(liftTable);
             });
 
-            // Tiang lift hidrolik biru berdiri di area bay servis
-            const bayLift = createHydraulicLiftPost();
-            bayLift.position.set(oppSign * 9.8, 0, -4.8);
-            bayLift.rotation.y = oppSign > 0 ? Math.PI : 0;
-            lobbyGroup.add(bayLift);
-
-            // Meja kerja mekanik + papan kunci perkakas (pegboard)
+            // Meja kerja mekanik + papan kunci perkakas (pegboard) di pojok belakang kiri
             const bench = createMechanicWorkbench();
-            bench.position.set(oppSign * 10.6, 0, -1.6);
-            bench.rotation.y = -oppSign * (Math.PI / 2);
+            bench.position.set(-5.8, 0, -11.5);
+            bench.rotation.y = 0.18;
             lobbyGroup.add(bench);
 
-            // Rak ban motor & deretan botol oli
+            // Rak ban motor & deretan botol oli di pojok belakang kanan
             const tireRack = createTireAndOilRack();
-            tireRack.position.set(oppSign * 10.6, 0, -8.2);
-            tireRack.rotation.y = -oppSign * (Math.PI / 2);
+            tireRack.position.set(5.8, 0, -11.5);
+            tireRack.rotation.y = -0.18;
             lobbyGroup.add(tireRack);
 
-            // Kompresor angin bengkel warna merah
+            // Kompresor angin bengkel warna merah di sisi kiri kasir
             const compressor = createAirCompressor();
-            compressor.position.set(oppSign * 8.4, 0, -10.4);
-            compressor.rotation.y = oppSign * 0.4;
+            compressor.position.set(-3.1, 0, -10.8);
+            compressor.rotation.y = 0.35;
             lobbyGroup.add(compressor);
 
-            // Troli perkakas mekanik hijau di dekat bay servis
+            // Troli perkakas mekanik hijau di sisi kanan kasir
             const trolley = createToolTrolley();
-            trolley.position.set(oppSign * 3.8, 0, -0.4);
-            trolley.rotation.y = -oppSign * 0.45;
+            trolley.position.set(3.2, 0, -10.6);
+            trolley.rotation.y = -0.35;
             lobbyGroup.add(trolley);
         }
 
@@ -1022,7 +1011,7 @@
             }
         }
 
-        // Bangun 6 Tirai Merk berjajar di Sisi Kiri atau Kanan Bengkel + Area Bengkel & Kasir di sisi sebaliknya
+        // Bangun Tirai Merk terpisah di Sisi Kiri & Kanan Bengkel + Meja Kasir di Pojok Tengah Belakang
         function buildLobbyCurtains() {
             disposeObject3D(lobbyGroup);
             lobbyGroup.clear();
@@ -1038,22 +1027,27 @@
             ];
 
             const count = list.length;
-            const sideSign = curtainSide === 'right' ? 1 : -1; // -1 = Kiri, +1 = Kanan
-            const oppSign = -sideSign;
+            const leftCount = Math.ceil(count / 2);
+            const rightCount = count - leftCount;
             const curtainHeight = 3.92;
             const rodY = 4.10;
 
             list.forEach(function (item, idx) {
-                const t = count > 1 ? (idx / (count - 1)) : 0.5;
-                // Berjajar rapi dari belakang (-10.4) ke depan (+2.6) di sisi kiri/kanan, sedikit miring menghadap pengunjung
-                const z = -10.4 + t * 13.0;
-                const x = sideSign * (6.2 + t * 2.8);
+                const isLeft = idx < leftCount;
+                const sideSign = isLeft ? -1 : 1;
+                const localIdx = isLeft ? idx : (idx - leftCount);
+                const sideTotal = isLeft ? leftCount : Math.max(1, rightCount);
+                const t = sideTotal > 1 ? (localIdx / (sideTotal - 1)) : 0.5;
+
+                // Terpisah rapi di Kiri (3 tirai) & Kanan (3 tirai) dari belakang (-6.8) ke depan (+2.0)
+                const z = -6.8 + t * 8.8;
+                const x = sideSign * (7.6 + t * 1.6);
                 const hasUnits = item.unit_count > 0;
 
                 const booth = new THREE.Group();
                 booth.position.set(x, 0, z);
                 booth.rotation.y = -sideSign * (Math.PI * 0.36);
-                booth.scale.setScalar(0.76);
+                booth.scale.setScalar(0.84);
 
                 // Rel gorden metalik ganda (depan & belakang) + ujung finial + cincin gantung
                 const rodMat = new THREE.MeshStandardMaterial({
@@ -1184,8 +1178,8 @@
                 lobbyGroup.add(booth);
             });
 
-            // Tambahkan Meja Kasir & Area Bengkel Nyata di sisi berlawanan dari tirai
-            buildWorkshopAndCashier(oppSign);
+            // Tambahkan Meja Kasir di pojok tengah belakang & Area Bengkel Motor simetris
+            buildWorkshopAndCashier();
         }
 
         // Pengaturan kamera halus + orbit drag/scroll
@@ -1824,26 +1818,6 @@
                     setCameraGoal(new THREE.Vector3(0, 3.8, 12.2), new THREE.Vector3(0, 2.2, -5.5));
                 } else if (currentMode === 'brand') {
                     setCameraGoal(new THREE.Vector3(0, 4.6, 11.4), new THREE.Vector3(0, 1.1, -0.4));
-                }
-            });
-        }
-
-        const curtainSideBtn = document.getElementById('vsCurtainSideBtn');
-        const curtainSideLabel = document.getElementById('vsCurtainSideLabel');
-        function syncCurtainSideLabel() {
-            if (curtainSideLabel) {
-                curtainSideLabel.textContent = curtainSide === 'right' ? 'Tirai: Kanan' : 'Tirai: Kiri';
-            }
-        }
-        syncCurtainSideLabel();
-        if (curtainSideBtn) {
-            curtainSideBtn.addEventListener('click', function () {
-                curtainSide = curtainSide === 'left' ? 'right' : 'left';
-                try { localStorage.setItem('simora_curtain_side', curtainSide); } catch (e) {}
-                syncCurtainSideLabel();
-                buildLobbyCurtains();
-                if (currentMode !== 'lobby') {
-                    returnToLobby();
                 }
             });
         }
