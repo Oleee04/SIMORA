@@ -36,6 +36,19 @@
         'unit_count' => $lainnyaTotal,
         'sub_merks' => $lainnyaSubMerks,
     ]);
+    $displayModelCandidates = [
+        'models/display.glb',
+        'frontend/models/bike-model.glb',
+        'frontend/models/motorcycle_opt.glb',
+        'frontend/models/scooter_clean.glb',
+    ];
+    $displayModelUrl = null;
+    foreach ($displayModelCandidates as $candidate) {
+        if (file_exists(public_path($candidate))) {
+            $displayModelUrl = asset($candidate);
+            break;
+        }
+    }
 @endphp
 
 <script id="vsCurtainsData" type="application/json">{!! $showroomCurtains->toJson() !!}</script>
@@ -46,6 +59,7 @@
     'cart' => route('order.cart'),
     'catalog' => route('produk.all'),
     'noImage' => asset('image/no-image.png'),
+    'displayModel' => $displayModelUrl,
 ]) !!}</script>
 
 <section class="hero hero-3d-showroom vs-v2-showroom" id="vsHeroSection">

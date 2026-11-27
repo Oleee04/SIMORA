@@ -85,7 +85,7 @@
         const ROOM_HALF_W = 18.0;
         const CEILING_Y = 8.4;
 
-        let currentMode = 'lobby'; // 'lobby' | 'curtain_opening' | 'brand' | 'inspect'
+        let currentMode = 'lobby'; // 'lobby' | 'hero_inspect' | 'curtain_opening' | 'brand' | 'inspect'
         let activeBrand = null;
         let activeSubMerk = 'all';
         let brandMotors = [];
@@ -95,7 +95,11 @@
         let curtainAnim = null;
         let hoveredCurtainKey = null;
         let hoveredCashier = false;
-        const displayPodiums = [];
+        let hoveredHeroMotor = false;
+        let introAnim = null;
+        const HERO_CENTER = new THREE.Vector3(0, 0.95, -3.8);
+        const heroOrbit = { yaw: 0.48, pitch: 0.24, radius: 3.7 };
+        let heroDisplayRef = null; // { podium, modelHolder, spotLight, ringMat, hoverAmount }
 
         // =========================================================================
         // 1. SCENE, CAMERA, RENDERER (ACES Filmic + sRGB + Soft Shadow)
@@ -119,6 +123,35 @@
         renderer.physicallyCorrectLights = false;
         container.innerHTML = '';
         container.appendChild(renderer.domElement);
+
+        // Environment Map prosedural studio gelap (pantulan cat & krom PBR tanpa file HDR eksternal)
+        try {
+            const pmremGenerator = new THREE.PMREMGenerator(renderer);
+            pmremGenerator.compileEquirectangularShader();
+            const envScene = new THREE.Scene();
+            envScene.background = new THREE.Color(0x0b0e15);
+            const envStripMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+            const envRedMat = new THREE.MeshBasicMaterial({ color: 0xdc2626 });
+            [-4, 4].forEach(function (ex) {
+                const strip = new THREE.Mesh(new THREE.PlaneGeometry(10, 1.4), envStripMat);
+                strip.position.set(ex, 6, 0);
+                strip.rotation.x = Math.PI / 2;
+                envScene.add(strip);
+            });
+            const sideLightL = new THREE.Mesh(new THREE.PlaneGeometry(12, 2.5), envStripMat);
+            sideLightL.position.set(-8, 2.5, 0);
+            sideLightL.rotation.y = Math.PI / 2;
+            envScene.add(sideLightL);
+
+            const sideLightR = new THREE.Mesh(new THREE.PlaneGeometry(12, 1.8), envRedMat);
+            sideLightR.position.set(8, 2.5, 0);
+            sideLightR.rotation.y = -Math.PI / 2;
+            envScene.add(sideLightR);
+
+            const envRT = pmremGenerator.fromScene(envScene, 0.04);
+            scene.environment = envRT.texture;
+            pmremGenerator.dispose();
+        } catch (e) {}
 
         // Hitung posisi kamera lobby adaptif (6 tirai utuh di desktop, menyesuaikan di HP)
         function getLobbyCameraPreset() {
@@ -746,51 +779,170 @@
             clickableCurtains.push(hit);
             lobbyGroup.add(cashier);
 
-            // --- 2 MOTOR DISPLAY DI PODIUM BERPUTAR (Tengah Ruangan, Tidak Menghalangi Tirai) ---
-            const sharedPodiumGeo = new THREE.CylinderGeometry(1.55, 1.72, 0.24, 40);
-            const sharedRingGeo = new THREE.TorusGeometry(1.56, 0.032, 10, 48);
-            const podiumMat = new THREE.MeshStandardMaterial({ color: 0x12161f, roughness: 0.28, metalness: 0.65 });
+            // --- SATU MOTOR UNGGULAN DI PODIUM BUNDAR TENGAH (Di Depan Meja Kasir) ---
+            const PODIUM_TOP_Y = 0.22;
+            const heroGroup = new THREE.Group();
+            heroGroup.position.set(HERO_CENTER.x, 0, HERO_CENTER.z);
 
-            const displays = [
-                { x: -4.4, z: -3.2, color: 0xdc2626, rotSpeed: 0.0045 },
-                { x: 4.4,  z: -3.2, color: 0xf1f5f9, rotSpeed: -0.0045 }
-            ];
-
-            displays.forEach(function (cfg) {
-                const pod = new THREE.Group();
-                pod.position.set(cfg.x, 0, cfg.z);
-
-                const base = new THREE.Mesh(sharedPodiumGeo, podiumMat);
-                base.position.y = 0.12;
-                base.castShadow = true;
-                base.receiveShadow = true;
-                pod.add(base);
-
-                const ring = new THREE.Mesh(sharedRingGeo, floorLedRedMat);
-                ring.rotation.x = Math.PI / 2;
-                ring.position.y = 0.245;
-                pod.add(ring);
-
-                const podBloom = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 3.8), floorBloomRedMat);
-                podBloom.rotation.x = -Math.PI / 2;
-                podBloom.position.y = 0.01;
-                pod.add(podBloom);
-
-                const bike = createShowroomDisplayBike(cfg.color);
-                bike.position.y = 0.24; // Roda menempel presisi di permukaan atas podium
-                pod.add(bike);
-
-                // Spotlight fokus ke podium display (non-shadow)
-                const dSpot = new THREE.SpotLight(0xffffff, 1.15, 12, Math.PI / 5.5, 0.6, 1.3);
-                dSpot.position.set(cfg.x, 6.8, cfg.z + 1.4);
-                dSpot.target.position.set(cfg.x, 0.7, cfg.z);
-                lobbyGroup.add(dSpot);
-                lobbyGroup.add(dSpot.target);
-
-                pod.userData.rotSpeed = cfg.rotSpeed;
-                displayPodiums.push(pod);
-                lobbyGroup.add(pod);
+            const podiumMat = new THREE.MeshStandardMaterial({
+                color: 0x0a0d14,
+                roughness: 0.14,
+                metalness: 0.78,
+                envMapIntensity: 1.4
             });
+            const podiumBase = new THREE.Mesh(new THREE.CylinderGeometry(1.65, 1.82, PODIUM_TOP_Y, 48), podiumMat);
+            podiumBase.position.y = PODIUM_TOP_Y / 2;
+            podiumBase.castShadow = true;
+            podiumBase.receiveShadow = true;
+            heroGroup.add(podiumBase);
+
+            const heroRingMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+            const heroRing = new THREE.Mesh(new THREE.TorusGeometry(1.66, 0.032, 12, 56), heroRingMat);
+            heroRing.rotation.x = Math.PI / 2;
+            heroRing.position.y = PODIUM_TOP_Y + 0.005;
+            heroGroup.add(heroRing);
+
+            // Pantulan & glow merah halus di lantai sekitar podium
+            const heroFloorGlow = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 4.4), floorBloomRedMat);
+            heroFloorGlow.rotation.x = -Math.PI / 2;
+            heroFloorGlow.position.y = 0.01;
+            heroGroup.add(heroFloorGlow);
+
+            // Holder berputar untuk motor unggulan (placeholder tampil instan, lalu diganti GLB saat selesai muat)
+            const modelHolder = new THREE.Group();
+            const placeholderBike = createShowroomDisplayBike(0xdc2626);
+            placeholderBike.position.y = PODIUM_TOP_Y;
+            modelHolder.add(placeholderBike);
+            heroGroup.add(modelHolder);
+
+            // Papan kecil di depan podium: "UNIT UNGGULAN SIMORA"
+            const plaqueCanvas = document.createElement('canvas');
+            plaqueCanvas.width = 512;
+            plaqueCanvas.height = 144;
+            const pctx = plaqueCanvas.getContext('2d');
+            pctx.fillStyle = '#0c1018';
+            pctx.fillRect(0, 0, 512, 144);
+            pctx.fillStyle = '#dc2626';
+            pctx.fillRect(0, 0, 512, 10);
+            pctx.strokeStyle = 'rgba(255,255,255,0.4)';
+            pctx.lineWidth = 4;
+            pctx.strokeRect(6, 14, 500, 124);
+            pctx.textAlign = 'center';
+            pctx.textBaseline = 'middle';
+            pctx.fillStyle = '#ffffff';
+            pctx.font = '900 34px Montserrat, Arial, sans-serif';
+            pctx.fillText('UNIT UNGGULAN SIMORA', 256, 62);
+            pctx.fillStyle = '#fca5a5';
+            pctx.font = '700 20px Inter, Arial, sans-serif';
+            pctx.fillText('KLIK UNTUK PUTAR 360°', 256, 108);
+            const plaqueTex = new THREE.CanvasTexture(plaqueCanvas);
+            plaqueTex.encoding = THREE.sRGBEncoding;
+
+            const plaqueStand = new THREE.Group();
+            plaqueStand.position.set(0, 0, 2.02);
+            const standLeg = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.03, 0.045, 0.44, 10),
+                new THREE.MeshStandardMaterial({ color: 0x1e2430, roughness: 0.3, metalness: 0.8 })
+            );
+            standLeg.position.y = 0.22;
+            plaqueStand.add(standLeg);
+            const standBase = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.20, 0.22, 0.03, 16),
+                podiumMat
+            );
+            standBase.position.y = 0.015;
+            plaqueStand.add(standBase);
+            const plaqueBoard = new THREE.Mesh(
+                new THREE.BoxGeometry(1.42, 0.42, 0.04),
+                [
+                    podiumMat, podiumMat, podiumMat, podiumMat,
+                    new THREE.MeshBasicMaterial({ map: plaqueTex }),
+                    podiumMat
+                ]
+            );
+            plaqueBoard.position.set(0, 0.50, 0.04);
+            plaqueBoard.rotation.x = -0.38;
+            plaqueStand.add(plaqueBoard);
+            heroGroup.add(plaqueStand);
+
+            // Spotlight dari atas khusus motor unggulan (makin terang saat di-hover)
+            const heroSpot = new THREE.SpotLight(0xfffaf0, 1.85, 14, Math.PI / 5.2, 0.55, 1.2);
+            heroSpot.position.set(HERO_CENTER.x, 7.2, HERO_CENTER.z + 1.2);
+            heroSpot.target.position.set(HERO_CENTER.x, 0.75, HERO_CENTER.z);
+            lobbyGroup.add(heroSpot);
+            lobbyGroup.add(heroSpot.target);
+
+            // Hitbox klik & hover motor unggulan
+            const heroHit = new THREE.Mesh(
+                new THREE.CylinderGeometry(1.75, 1.75, 1.85, 18),
+                new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+            );
+            heroHit.position.y = 0.95;
+            heroHit.userData = { type: 'hero_motor' };
+            heroGroup.add(heroHit);
+            clickableCurtains.push(heroHit);
+
+            lobbyGroup.add(heroGroup);
+
+            heroDisplayRef = {
+                podium: heroGroup,
+                modelHolder: modelHolder,
+                spotLight: heroSpot,
+                ringMat: heroRingMat,
+                hoverAmount: 0
+            };
+
+            // Muat model 3D GLB motor unggulan (public/models/display.glb atau fallback model merk tersedia)
+            if (gltfLoader && endpoints.displayModel) {
+                showLoading('Memuat motor unggulan 3D...', false);
+                gltfLoader.load(
+                    endpoints.displayModel,
+                    function (gltf) {
+                        if (!heroDisplayRef || heroDisplayRef.modelHolder !== modelHolder) {
+                            hideLoading();
+                            return;
+                        }
+                        const model = gltf.scene;
+                        // Skala otomatis pakai bounding box agar proporsional & roda menapak pas di podium
+                        const rawBox = new THREE.Box3().setFromObject(model);
+                        const rawSize = rawBox.getSize(new THREE.Vector3());
+                        const maxDim = Math.max(rawSize.x, rawSize.y, rawSize.z) || 1;
+                        const targetDim = 2.25;
+                        model.scale.setScalar(targetDim / maxDim);
+
+                        const scaledBox = new THREE.Box3().setFromObject(model);
+                        const center = scaledBox.getCenter(new THREE.Vector3());
+                        model.position.x -= center.x;
+                        model.position.z -= center.z;
+                        model.position.y += (PODIUM_TOP_Y - scaledBox.min.y);
+
+                        model.traverse(function (n) {
+                            if (n.isMesh) {
+                                n.castShadow = true;
+                                n.receiveShadow = true;
+                                if (n.material) {
+                                    const mats = Array.isArray(n.material) ? n.material : [n.material];
+                                    mats.forEach(function (m) {
+                                        if (m && typeof m.envMapIntensity !== 'undefined') {
+                                            m.envMapIntensity = 1.35;
+                                        }
+                                    });
+                                }
+                            }
+                        });
+
+                        disposeObject3D(modelHolder);
+                        modelHolder.clear();
+                        modelHolder.add(model);
+                        hideLoading();
+                    },
+                    undefined,
+                    function () {
+                        // Gagal muat -> tetap pakai placeholder sederhana tanpa error
+                        hideLoading();
+                    }
+                );
+            }
         }
 
         function resetCurtainPose(ref) {
@@ -1381,8 +1533,39 @@
                 });
         }
 
+        function skipIntroAnim() {
+            if (!introAnim) return;
+            introAnim = null;
+            if (currentMode === 'lobby') {
+                const preset = getLobbyCameraPreset();
+                setCameraGoal(preset.pos, preset.look);
+            }
+        }
+
+        function updateHeroOrbitCamera() {
+            const x = HERO_CENTER.x + Math.sin(heroOrbit.yaw) * Math.cos(heroOrbit.pitch) * heroOrbit.radius;
+            const y = Math.max(1.05, HERO_CENTER.y + Math.sin(heroOrbit.pitch) * heroOrbit.radius);
+            const z = HERO_CENTER.z + Math.cos(heroOrbit.yaw) * Math.cos(heroOrbit.pitch) * heroOrbit.radius;
+            camState.targetPos.set(x, y, z);
+            camState.targetLook.copy(HERO_CENTER);
+        }
+
+        function enterHeroInspect() {
+            skipIntroAnim();
+            currentMode = 'hero_inspect';
+            hoveredCurtainKey = null;
+            hoveredHeroMotor = false;
+            if (welcomeCard) welcomeCard.classList.add('vs-minimized');
+            heroOrbit.yaw = 0.52;
+            heroOrbit.pitch = 0.24;
+            heroOrbit.radius = 3.6;
+            updateHeroOrbitCamera();
+            setZoneText('Unit Unggulan SIMORA (Geser 360°)');
+        }
+
         function openBrandCurtain(brandItem) {
             if (!brandItem) return;
+            skipIntroAnim();
             closeStationPanels();
             clearBrandStage();
             if (inspectDrawer) inspectDrawer.classList.remove('open');
@@ -1395,6 +1578,7 @@
 
             currentMode = 'curtain_opening';
             hoveredCurtainKey = null;
+            hoveredHeroMotor = false;
             if (welcomeCard) welcomeCard.classList.add('vs-minimized');
             showLoading('Membuka tirai ' + brandItem.label + '...', true);
 
@@ -1423,8 +1607,10 @@
         }
 
         function returnToLobby() {
+            skipIntroAnim();
             curtainAnim = null;
             hoveredCurtainKey = null;
+            hoveredHeroMotor = false;
             hideLoading();
             clearBrandStage();
             closeStationPanels();
@@ -1626,9 +1812,15 @@
         const resetCamBtn = document.getElementById('vsResetCamBtn');
         if (resetCamBtn) {
             resetCamBtn.addEventListener('click', function () {
+                skipIntroAnim();
                 if (currentMode === 'lobby') {
                     const preset = getLobbyCameraPreset();
                     setCameraGoal(preset.pos, preset.look);
+                } else if (currentMode === 'hero_inspect') {
+                    heroOrbit.yaw = 0.52;
+                    heroOrbit.pitch = 0.24;
+                    heroOrbit.radius = 3.6;
+                    updateHeroOrbitCamera();
                 } else if (currentMode === 'brand') {
                     setCameraGoal(new THREE.Vector3(0, 4.4, 11.2), new THREE.Vector3(0, 1.1, -0.5));
                 } else if (currentMode === 'inspect' && inspectedMotor) {
@@ -1670,6 +1862,7 @@
         }
 
         renderer.domElement.addEventListener('pointerdown', function (e) {
+            skipIntroAnim();
             isDragging = true;
             dragMoved = false;
             prevPointer = { x: e.clientX, y: e.clientY };
@@ -1687,11 +1880,15 @@
                     const ud = hits[0].object.userData || {};
                     hoveredCurtainKey = ud.brand ? ud.brand.key : null;
                     hoveredCashier = ud.type === 'cashier';
+                    hoveredHeroMotor = ud.type === 'hero_motor';
                     renderer.domElement.style.cursor = 'pointer';
                     return;
                 }
                 hoveredCurtainKey = null;
                 hoveredCashier = false;
+                hoveredHeroMotor = false;
+                renderer.domElement.style.cursor = 'grab';
+            } else if (currentMode === 'hero_inspect') {
                 renderer.domElement.style.cursor = 'grab';
             } else if (currentMode === 'brand' || currentMode === 'inspect') {
                 const hits = raycaster.intersectObjects(clickablePodiums, false);
@@ -1702,6 +1899,7 @@
         renderer.domElement.addEventListener('pointerleave', function () {
             hoveredCurtainKey = null;
             hoveredCashier = false;
+            hoveredHeroMotor = false;
         });
 
         window.addEventListener('pointermove', function (e) {
@@ -1711,15 +1909,21 @@
             if (Math.abs(dx) > 4 || Math.abs(dy) > 4) dragMoved = true;
             prevPointer = { x: e.clientX, y: e.clientY };
 
-            camState.targetPos.x -= dx * 0.018;
-            camState.targetPos.y += dy * 0.012;
-            clampCameraTarget();
+            if (currentMode === 'hero_inspect') {
+                heroOrbit.yaw -= dx * 0.011;
+                heroOrbit.pitch = Math.max(0.08, Math.min(0.82, heroOrbit.pitch + dy * 0.008));
+                updateHeroOrbitCamera();
+            } else {
+                camState.targetPos.x -= dx * 0.018;
+                camState.targetPos.y += dy * 0.012;
+                clampCameraTarget();
+            }
         });
 
         window.addEventListener('pointerup', function (e) {
             if (!isDragging) return;
             isDragging = false;
-            renderer.domElement.style.cursor = (hoveredCurtainKey || hoveredCashier) ? 'pointer' : 'grab';
+            renderer.domElement.style.cursor = (hoveredCurtainKey || hoveredCashier || hoveredHeroMotor) ? 'pointer' : 'grab';
             if (dragMoved) return;
 
             updateMouseCoords(e);
@@ -1729,7 +1933,9 @@
                 const hits = raycaster.intersectObjects(clickableCurtains, false);
                 if (hits.length > 0) {
                     const ud = hits[0].object.userData || {};
-                    if (ud.type === 'cashier') {
+                    if (ud.type === 'hero_motor') {
+                        enterHeroInspect();
+                    } else if (ud.type === 'cashier') {
                         window.location.href = endpoints.cart || '/cart';
                     } else if (ud.brand) {
                         openBrandCurtain(ud.brand);
@@ -1745,8 +1951,14 @@
 
         renderer.domElement.addEventListener('wheel', function (e) {
             e.preventDefault();
-            camState.targetPos.z += e.deltaY * 0.008;
-            clampCameraTarget();
+            skipIntroAnim();
+            if (currentMode === 'hero_inspect') {
+                heroOrbit.radius = Math.max(2.4, Math.min(5.8, heroOrbit.radius + e.deltaY * 0.0035));
+                updateHeroOrbitCamera();
+            } else {
+                camState.targetPos.z += e.deltaY * 0.008;
+                clampCameraTarget();
+            }
         }, { passive: false });
 
         // =========================================================================
@@ -1790,33 +2002,60 @@
         function animate(now) {
             requestAnimationFrame(animate);
 
-            // Animasi hover tirai (sedikit terbuka + kusen menyala) saat di Lobby
-            if (currentMode === 'lobby') {
-                Object.keys(curtainRefs).forEach(function (key) {
-                    const ref = curtainRefs[key];
-                    const targetHover = (hoveredCurtainKey === key) ? 1 : 0;
-                    ref.hoverAmount += (targetHover - ref.hoverAmount) * 0.14;
+            // Animasi intro kamera (~3 detik): mulai dekat motor unggulan lalu mundur hingga seluruh lobby terlihat
+            if (introAnim && currentMode === 'lobby') {
+                const elapsed = now - introAnim.startTime;
+                const progress = Math.min(1, elapsed / introAnim.duration);
+                const ease = progress < 0.5
+                    ? 4 * progress * progress * progress
+                    : 1 - Math.pow(-2 * progress + 2, 3) / 2;
+                const goal = getLobbyCameraPreset();
+                camState.targetPos.lerpVectors(introAnim.fromPos, goal.pos, ease);
+                camState.targetLook.lerpVectors(introAnim.fromLook, goal.look, ease);
+                if (progress >= 1) {
+                    introAnim = null;
+                }
+            }
 
-                    const partScale = 1 - ref.hoverAmount * 0.14;
-                    if (ref.leftPanel) ref.leftPanel.scale.x = partScale;
-                    if (ref.rightPanel) ref.rightPanel.scale.x = partScale;
+            // Animasi hover tirai & motor unggulan saat di Lobby
+            if (currentMode === 'lobby' || currentMode === 'hero_inspect') {
+                if (currentMode === 'lobby') {
+                    Object.keys(curtainRefs).forEach(function (key) {
+                        const ref = curtainRefs[key];
+                        const targetHover = (hoveredCurtainKey === key) ? 1 : 0;
+                        ref.hoverAmount += (targetHover - ref.hoverAmount) * 0.14;
 
-                    if (ref.frameLedMat) {
-                        if (ref.hoverAmount > 0.08) {
-                            ref.frameLedMat.color.setHex(ref.hasUnits ? 0xff4d4d : 0x64748b);
-                        } else {
-                            ref.frameLedMat.color.setHex(ref.hasUnits ? 0x991b1b : 0x262c38);
+                        const partScale = 1 - ref.hoverAmount * 0.14;
+                        if (ref.leftPanel) ref.leftPanel.scale.x = partScale;
+                        if (ref.rightPanel) ref.rightPanel.scale.x = partScale;
+
+                        if (ref.frameLedMat) {
+                            if (ref.hoverAmount > 0.08) {
+                                ref.frameLedMat.color.setHex(ref.hasUnits ? 0xff4d4d : 0x64748b);
+                            } else {
+                                ref.frameLedMat.color.setHex(ref.hasUnits ? 0x991b1b : 0x262c38);
+                            }
                         }
-                    }
-                    if (ref.warmGlowMat) {
-                        const baseOp = ref.hasUnits ? 0.55 : 0.12;
-                        ref.warmGlowMat.opacity = baseOp + ref.hoverAmount * (ref.hasUnits ? 0.35 : 0.12);
-                    }
-                });
+                        if (ref.warmGlowMat) {
+                            const baseOp = ref.hasUnits ? 0.55 : 0.12;
+                            ref.warmGlowMat.opacity = baseOp + ref.hoverAmount * (ref.hasUnits ? 0.35 : 0.12);
+                        }
+                    });
+                }
 
-                // Putar perlahan 2 podium display di tengah ruangan
-                for (let i = 0; i < displayPodiums.length; i++) {
-                    displayPodiums[i].rotation.y += displayPodiums[i].userData.rotSpeed || 0.004;
+                // Podium motor unggulan berputar pelan + efek hover spotlight makin terang
+                if (heroDisplayRef) {
+                    if (currentMode === 'lobby') {
+                        heroDisplayRef.modelHolder.rotation.y += 0.0045;
+                    }
+                    const targetHeroHover = (hoveredHeroMotor || currentMode === 'hero_inspect') ? 1 : 0;
+                    heroDisplayRef.hoverAmount += (targetHeroHover - heroDisplayRef.hoverAmount) * 0.12;
+                    if (heroDisplayRef.spotLight) {
+                        heroDisplayRef.spotLight.intensity = 1.85 + heroDisplayRef.hoverAmount * 1.15;
+                    }
+                    if (heroDisplayRef.ringMat) {
+                        heroDisplayRef.ringMat.color.setHex(heroDisplayRef.hoverAmount > 0.2 ? 0xff5a5a : 0xef4444);
+                    }
                 }
             }
 
@@ -1869,12 +2108,26 @@
 
         buildLobbyCurtains();
         brandStageGroup.visible = false;
-        animate(performance.now());
 
         const initMenu = new URLSearchParams(window.location.search).get('menu');
         if (initMenu) {
             window.vsNavigateMenu(initMenu);
+        } else {
+            // Animasi intro ~3 detik: kamera mulai dekat motor unggulan lalu mundur hingga seluruh lobby terlihat
+            const introFromPos = new THREE.Vector3(2.15, 1.55, -0.35);
+            const introFromLook = HERO_CENTER.clone();
+            camState.pos.copy(introFromPos);
+            camState.targetPos.copy(introFromPos);
+            camState.look.copy(introFromLook);
+            camState.targetLook.copy(introFromLook);
+            introAnim = {
+                startTime: performance.now(),
+                duration: 3000,
+                fromPos: introFromPos,
+                fromLook: introFromLook
+            };
         }
+        animate(performance.now());
     }
 
     if (document.readyState === 'loading') {
