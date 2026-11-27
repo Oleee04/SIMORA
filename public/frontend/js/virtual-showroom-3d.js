@@ -662,91 +662,360 @@
             return geo;
         }
 
-        // Helper motor display bergaya showroom (duduk presisi di atas podium, tidak melayang)
-        function createShowroomDisplayBike(bodyColorHex) {
+        // Tekstur stiker samping Honda BeAT (Hitam Doff + grafis merah-silver + tulisan BEAT)
+        function createBeatSideDecalTexture(isRight) {
+            const c = document.createElement('canvas');
+            c.width = 512;
+            c.height = 256;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#14171d';
+            ctx.fillRect(0, 0, 512, 256);
+
+            ctx.save();
+            if (!isRight) {
+                ctx.translate(512, 0);
+                ctx.scale(-1, 1);
+            }
+            // Strip grafis silver metalik
+            ctx.fillStyle = '#64748b';
+            ctx.beginPath();
+            ctx.moveTo(40, 48);
+            ctx.lineTo(395, 165);
+            ctx.lineTo(340, 205);
+            ctx.lineTo(25, 86);
+            ctx.closePath();
+            ctx.fill();
+
+            // Strip tajam merah Honda
+            ctx.fillStyle = '#dc2626';
+            ctx.beginPath();
+            ctx.moveTo(55, 36);
+            ctx.lineTo(360, 148);
+            ctx.lineTo(310, 178);
+            ctx.lineTo(42, 66);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+
+            // Tulisan BEAT putih miring tajam
+            ctx.save();
+            ctx.translate(215, 108);
+            ctx.rotate(isRight ? 0.34 : -0.34);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'italic 900 54px Montserrat, Arial, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('BEAT', 0, 0);
+            ctx.restore();
+
+            const tex = new THREE.CanvasTexture(c);
+            tex.encoding = THREE.sRGBEncoding;
+            return tex;
+        }
+
+        // Tekstur stiker tameng depan Honda (Hitam Doff + grafis merah-silver + HONDA)
+        function createBeatFrontDecalTexture() {
+            const c = document.createElement('canvas');
+            c.width = 256;
+            c.height = 256;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#14171d';
+            ctx.fillRect(0, 0, 256, 256);
+
+            ctx.fillStyle = '#475569';
+            ctx.beginPath();
+            ctx.moveTo(18, 95);
+            ctx.lineTo(225, 155);
+            ctx.lineTo(180, 195);
+            ctx.lineTo(12, 138);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#dc2626';
+            ctx.beginPath();
+            ctx.moveTo(30, 82);
+            ctx.lineTo(215, 135);
+            ctx.lineTo(175, 158);
+            ctx.lineTo(24, 106);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '900 28px Montserrat, Arial, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('HONDA', 128, 72);
+
+            const tex = new THREE.CanvasTexture(c);
+            tex.encoding = THREE.sRGBEncoding;
+            return tex;
+        }
+
+        // Helper motor matic Honda BeAT 3D Hitam Doff + Grafis Merah-Silver (presisi sesuai foto referensi)
+        function createShowroomDisplayBike() {
             const bike = new THREE.Group();
-            const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColorHex, roughness: 0.22, metalness: 0.65 });
-            const darkMat = new THREE.MeshStandardMaterial({ color: 0x11151c, roughness: 0.5, metalness: 0.55 });
-            const chromeMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.2, metalness: 0.9 });
-            const tireMat = new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 0.85, metalness: 0.08 });
 
-            // Roda depan & belakang (radius luar = 0.26 + 0.07 = 0.33 -> posisi y = 0.33 tepat menyentuh permukaan podium!)
-            const wheelGeo = new THREE.TorusGeometry(0.26, 0.07, 12, 24);
-            const rimGeo = new THREE.CylinderGeometry(0.21, 0.21, 0.06, 16);
-            [-0.64, 0.64].forEach(function (wx) {
-                const tire = new THREE.Mesh(wheelGeo, tireMat);
-                tire.position.set(wx, 0.33, 0);
+            // Material PBR realistis sesuai Honda BeAT Matte Black
+            const matteBlackMat = new THREE.MeshStandardMaterial({ color: 0x161920, roughness: 0.44, metalness: 0.25, envMapIntensity: 0.75 });
+            const glossBlackMat = new THREE.MeshStandardMaterial({ color: 0x0d1016, roughness: 0.18, metalness: 0.55, envMapIntensity: 1.0 });
+            const darkPlasticMat = new THREE.MeshStandardMaterial({ color: 0x1e222b, roughness: 0.78, metalness: 0.08, envMapIntensity: 0.3 });
+            const seatMat = new THREE.MeshStandardMaterial({ color: 0x1b1e24, roughness: 0.85, metalness: 0.05 });
+            const tireMat = new THREE.MeshStandardMaterial({ color: 0x121418, roughness: 0.88, metalness: 0.06 });
+            const chromeMat = new THREE.MeshStandardMaterial({ color: 0xd8dee9, roughness: 0.18, metalness: 0.92, envMapIntensity: 1.15 });
+            const alloyDarkMat = new THREE.MeshStandardMaterial({ color: 0x1b2029, roughness: 0.30, metalness: 0.68, envMapIntensity: 0.85 });
+            const redAccentMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35, metalness: 0.35 });
+
+            // 1. RODA DEPAN & BELAKANG (Velg palang 5 hitam + cakram depan perak, menyentuh y = 0)
+            const tireGeo = new THREE.TorusGeometry(0.185, 0.055, 14, 30);
+            const rimLipGeo = new THREE.TorusGeometry(0.145, 0.016, 8, 24);
+            const hubGeo = new THREE.CylinderGeometry(0.045, 0.045, 0.09, 14);
+            const spokeGeo = new THREE.BoxGeometry(0.022, 0.14, 0.024);
+
+            [-0.60, 0.62].forEach(function (wx, idx) {
+                const wheel = new THREE.Group();
+                wheel.position.set(wx, 0.24, 0);
+
+                const tire = new THREE.Mesh(tireGeo, tireMat);
                 tire.castShadow = true;
-                bike.add(tire);
+                wheel.add(tire);
 
-                const rim = new THREE.Mesh(rimGeo, chromeMat);
-                rim.rotation.x = Math.PI / 2;
-                rim.position.set(wx, 0.33, 0);
-                bike.add(rim);
+                const rimLip = new THREE.Mesh(rimLipGeo, alloyDarkMat);
+                wheel.add(rimLip);
+
+                const hub = new THREE.Mesh(hubGeo, alloyDarkMat);
+                hub.rotation.x = Math.PI / 2;
+                wheel.add(hub);
+
+                // 5 palang velg sporty
+                for (let s = 0; s < 5; s++) {
+                    const ang = (s / 5) * Math.PI * 2;
+                    const spoke = new THREE.Mesh(spokeGeo, alloyDarkMat);
+                    spoke.position.set(Math.sin(ang) * 0.075, Math.cos(ang) * 0.075, 0);
+                    spoke.rotation.z = -ang;
+                    wheel.add(spoke);
+                }
+
+                // Rem cakram perak di roda depan
+                if (idx === 1) {
+                    const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 0.010, 22), chromeMat);
+                    disc.rotation.x = Math.PI / 2;
+                    disc.position.z = 0.048;
+                    wheel.add(disc);
+                    const caliper = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.075, 0.036), alloyDarkMat);
+                    caliper.position.set(-0.075, 0.05, 0.048);
+                    wheel.add(caliper);
+                }
+                bike.add(wheel);
             });
 
-            // Blok mesin & rangka tengah
-            const engine = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.38, 0.28), darkMat);
-            engine.position.set(0, 0.44, 0);
-            engine.castShadow = true;
-            bike.add(engine);
+            // 2. FORK TELESKOPIK DEPAN & SPAKBOR DEPAN TAJAM
+            [-0.075, 0.075].forEach(function (fz) {
+                const lowerFork = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.34, 10), alloyDarkMat);
+                lowerFork.position.set(0.56, 0.39, fz);
+                lowerFork.rotation.z = 0.34;
+                lowerFork.castShadow = true;
+                bike.add(lowerFork);
 
-            // Tangki & bodi fairing aerodinamis
-            const tank = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.28, 0.36), bodyMat);
-            tank.position.set(0.08, 0.78, 0);
-            tank.rotation.z = -0.14;
-            tank.castShadow = true;
-            bike.add(tank);
+                const innerTube = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.26, 10), chromeMat);
+                innerTube.position.set(0.47, 0.62, fz);
+                innerTube.rotation.z = 0.34;
+                bike.add(innerTube);
+            });
 
-            const frontFairing = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.44, 0.34), bodyMat);
-            frontFairing.position.set(0.48, 0.78, 0);
-            frontFairing.rotation.z = -0.35;
-            frontFairing.castShadow = true;
-            bike.add(frontFairing);
+            // Spakbor depan lancip khas BeAT
+            const fenderShape = new THREE.Shape();
+            fenderShape.moveTo(-0.18, 0.0);
+            fenderShape.quadraticCurveTo(0.05, 0.10, 0.28, 0.01);
+            fenderShape.lineTo(0.24, -0.02);
+            fenderShape.quadraticCurveTo(0.04, 0.06, -0.16, -0.03);
+            fenderShape.closePath();
+            const fenderGeo = new THREE.ExtrudeGeometry(fenderShape, { depth: 0.14, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012 });
+            fenderGeo.center();
+            const frontFender = new THREE.Mesh(fenderGeo, matteBlackMat);
+            frontFender.position.set(0.65, 0.50, 0);
+            frontFender.rotation.z = -0.14;
+            frontFender.castShadow = true;
+            bike.add(frontFender);
 
-            // Jok & buntut sport
-            const seat = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.12, 0.28), darkMat);
-            seat.position.set(-0.34, 0.74, 0);
-            seat.rotation.z = 0.08;
-            bike.add(seat);
+            // 3. DEK KAKI RATA (STEP-THROUGH FLOORBOARD) & BAWAH MESIN
+            const footboard = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.06, 0.34), darkPlasticMat);
+            footboard.position.set(0.06, 0.25, 0);
+            footboard.castShadow = true;
+            footboard.receiveShadow = true;
+            bike.add(footboard);
 
-            const tail = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.16, 0.24), bodyMat);
-            tail.position.set(-0.62, 0.84, 0);
-            tail.rotation.z = 0.25;
-            bike.add(tail);
+            const underBelly = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.10, 0.28), matteBlackMat);
+            underBelly.position.set(0.04, 0.19, 0);
+            bike.add(underBelly);
 
-            // Fork depan & setang
-            const fork = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.72, 10), chromeMat);
-            fork.position.set(0.54, 0.64, 0);
-            fork.rotation.z = 0.34;
-            bike.add(fork);
+            // 4. TAMENG DEPAN (FRONT SHIELD) + LAMPU LED V-SHAPE + STIKER HONDA
+            const shieldMain = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.54, 0.32), matteBlackMat);
+            shieldMain.position.set(0.42, 0.62, 0);
+            shieldMain.rotation.z = 0.30;
+            shieldMain.castShadow = true;
+            bike.add(shieldMain);
 
-            const handlebar = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.62, 10), darkMat);
-            handlebar.rotation.x = Math.PI / 2;
-            handlebar.position.set(0.40, 0.98, 0);
-            bike.add(handlebar);
+            const shieldNose = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.36, 0.26), glossBlackMat);
+            shieldNose.position.set(0.50, 0.72, 0);
+            shieldNose.rotation.z = 0.44;
+            shieldNose.castShadow = true;
+            bike.add(shieldNose);
 
-            // Knalpot krom
-            const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.04, 0.72, 12), chromeMat);
-            exhaust.rotation.z = Math.PI / 2 + 0.16;
-            exhaust.position.set(-0.42, 0.34, 0.20);
-            bike.add(exhaust);
+            // Stiker HONDA kiri & kanan di tameng depan
+            const frontDecalMat = new THREE.MeshStandardMaterial({ map: createBeatFrontDecalTexture(), roughness: 0.42, metalness: 0.2 });
+            [-0.165, 0.165].forEach(function (sz) {
+                const panel = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.24), frontDecalMat);
+                panel.position.set(0.42, 0.60, sz);
+                panel.rotation.y = sz > 0 ? 0 : Math.PI;
+                panel.rotation.z = sz > 0 ? 0.28 : -0.28;
+                bike.add(panel);
+            });
 
-            // Lampu depan LED putih & lampu belakang LED merah menyala
-            const headlight = new THREE.Mesh(
-                new THREE.BoxGeometry(0.06, 0.14, 0.22),
-                new THREE.MeshBasicMaterial({ color: 0xffffff })
+            // Lampu depan LED V-shape bening menyala + aksen sein oranye
+            const headlightMain = new THREE.Mesh(
+                new THREE.BoxGeometry(0.08, 0.16, 0.24),
+                new THREE.MeshBasicMaterial({ color: 0xf8fafc })
             );
-            headlight.position.set(0.68, 0.82, 0);
-            bike.add(headlight);
+            headlightMain.position.set(0.57, 0.68, 0);
+            headlightMain.rotation.z = 0.40;
+            bike.add(headlightMain);
 
+            [-0.125, 0.125].forEach(function (tz) {
+                const blinker = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.05, 0.07, 0.04),
+                    new THREE.MeshBasicMaterial({ color: 0xf59e0b })
+                );
+                blinker.position.set(0.55, 0.74, tz);
+                blinker.rotation.z = 0.40;
+                bike.add(blinker);
+            });
+
+            // 5. KEPALA SETANG, GRIP, TUAS REM PERAK, & SPION KEMBAR BERSUDUT
+            const headCowl = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.13, 0.30), glossBlackMat);
+            headCowl.position.set(0.37, 0.96, 0);
+            headCowl.rotation.z = 0.15;
+            headCowl.castShadow = true;
+            bike.add(headCowl);
+
+            const visor = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.18), matteBlackMat);
+            visor.position.set(0.42, 1.02, 0);
+            visor.rotation.z = 0.45;
+            bike.add(visor);
+
+            // Setang & grip kiri-kanan + tuas rem krom
+            const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.64, 10), darkPlasticMat);
+            bar.rotation.x = Math.PI / 2;
+            bar.position.set(0.33, 0.94, 0);
+            bike.add(bar);
+
+            [-0.28, 0.28].forEach(function (gz) {
+                const lever = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.016, 0.13), chromeMat);
+                lever.position.set(0.39, 0.93, gz * 0.85);
+                lever.rotation.y = gz > 0 ? -0.22 : 0.22;
+                bike.add(lever);
+
+                // Tangkai & kaca spion bersudut khas Honda BeAT
+                const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.18, 8), darkPlasticMat);
+                stalk.position.set(0.35, 1.06, gz * 0.68);
+                stalk.rotation.x = gz > 0 ? -0.35 : 0.35;
+                bike.add(stalk);
+
+                const mirrorHead = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.085, 0.13), matteBlackMat);
+                mirrorHead.position.set(0.35, 1.15, gz * 0.85);
+                mirrorHead.rotation.y = gz > 0 ? -0.25 : 0.25;
+                bike.add(mirrorHead);
+            });
+
+            // 6. BODI BELAKANG RAMPING & STIKER "BEAT" MERAH-SILVER
+            const rearBodyShape = new THREE.Shape();
+            rearBodyShape.moveTo(0.02, 0.28);
+            rearBodyShape.lineTo(-0.18, 0.56);
+            rearBodyShape.lineTo(-0.78, 0.72);
+            rearBodyShape.lineTo(-0.84, 0.62);
+            rearBodyShape.lineTo(-0.42, 0.34);
+            rearBodyShape.lineTo(-0.08, 0.24);
+            rearBodyShape.closePath();
+
+            const rearBodyGeo = new THREE.ExtrudeGeometry(rearBodyShape, { depth: 0.30, bevelEnabled: true, bevelSize: 0.025, bevelThickness: 0.025 });
+            rearBodyGeo.translate(0, 0, -0.15);
+            const rearBody = new THREE.Mesh(rearBodyGeo, matteBlackMat);
+            rearBody.castShadow = true;
+            rearBody.receiveShadow = true;
+            bike.add(rearBody);
+
+            // Panel stiker BEAT kiri & kanan
+            const decalRightMat = new THREE.MeshStandardMaterial({ map: createBeatSideDecalTexture(true), roughness: 0.4, metalness: 0.22 });
+            const decalLeftMat = new THREE.MeshStandardMaterial({ map: createBeatSideDecalTexture(false), roughness: 0.4, metalness: 0.22 });
+
+            const sidePanelR = new THREE.Mesh(new THREE.PlaneGeometry(0.54, 0.22), decalRightMat);
+            sidePanelR.position.set(-0.42, 0.54, 0.178);
+            sidePanelR.rotation.z = -0.22;
+            bike.add(sidePanelR);
+
+            const sidePanelL = new THREE.Mesh(new THREE.PlaneGeometry(0.54, 0.22), decalLeftMat);
+            sidePanelL.position.set(-0.42, 0.54, -0.178);
+            sidePanelL.rotation.y = Math.PI;
+            sidePanelL.rotation.z = 0.22;
+            bike.add(sidePanelL);
+
+            // 7. JOK HITAM BERTINGKAT & BEHEL BELAKANG
+            const seatFront = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.12, 0.28), seatMat);
+            seatFront.position.set(-0.18, 0.66, 0);
+            seatFront.rotation.z = -0.06;
+            seatFront.castShadow = true;
+            bike.add(seatFront);
+
+            const seatRear = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.13, 0.30), seatMat);
+            seatRear.position.set(-0.52, 0.72, 0);
+            seatRear.rotation.z = -0.14;
+            seatRear.castShadow = true;
+            bike.add(seatRear);
+
+            // Behel pegangan belakang
+            const grabRail = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.018, 8, 18, Math.PI), alloyDarkMat);
+            grabRail.rotation.x = Math.PI / 2;
+            grabRail.rotation.z = Math.PI / 2;
+            grabRail.position.set(-0.72, 0.76, 0);
+            bike.add(grabRail);
+
+            // 8. LAMPU BELAKANG MERAH, SPAKBOR BELAKANG, KNALPOT, & SHOCKBREAKER
             const taillight = new THREE.Mesh(
-                new THREE.BoxGeometry(0.05, 0.08, 0.18),
+                new THREE.BoxGeometry(0.06, 0.09, 0.17),
                 new THREE.MeshBasicMaterial({ color: 0xef4444 })
             );
-            taillight.position.set(-0.85, 0.88, 0);
+            taillight.position.set(-0.84, 0.68, 0);
             bike.add(taillight);
 
+            const rearFender = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.30, 0.16), darkPlasticMat);
+            rearFender.position.set(-0.88, 0.50, 0);
+            rearFender.rotation.z = -0.45;
+            bike.add(rearFender);
+
+            // Mesin CVT & cover kipas
+            const cvtCase = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.16, 0.24), alloyDarkMat);
+            cvtCase.position.set(-0.42, 0.26, -0.04);
+            bike.add(cvtCase);
+
+            // Shockbreaker belakang (ulir hitam)
+            const shock = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.30, 10), darkPlasticMat);
+            shock.position.set(-0.56, 0.42, -0.13);
+            shock.rotation.z = -0.22;
+            bike.add(shock);
+
+            // Knalpot hitam miring ke atas dengan pelindung panas (sisi kanan)
+            const muffler = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.062, 0.48, 14), matteBlackMat);
+            muffler.rotation.z = Math.PI / 2 - 0.30;
+            muffler.position.set(-0.56, 0.34, 0.175);
+            muffler.castShadow = true;
+            bike.add(muffler);
+
+            const exhaustPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.38, 10), darkPlasticMat);
+            exhaustPipe.rotation.z = Math.PI / 2 - 0.08;
+            exhaustPipe.position.set(-0.24, 0.20, 0.14);
+            bike.add(exhaustPipe);
+
+            // Skala proporsional di podium (~1.25x agar tampil gagah di tengah showroom)
+            bike.scale.setScalar(1.22);
             return bike;
         }
 
@@ -891,10 +1160,10 @@
             heroFloorGlow.position.y = 0.009;
             heroGroup.add(heroFloorGlow);
 
-            // Holder berputar untuk motor unggulan (sudut awal 3/4 dramatis)
+            // Holder berputar untuk motor unggulan Honda BeAT (sudut awal 3/4 dramatis)
             const modelHolder = new THREE.Group();
             modelHolder.rotation.y = Math.PI * 0.22;
-            const placeholderBike = createShowroomDisplayBike(0xdc2626);
+            const placeholderBike = createShowroomDisplayBike();
             placeholderBike.position.y = PODIUM_TOP_Y;
             modelHolder.add(placeholderBike);
             heroGroup.add(modelHolder);

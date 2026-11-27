@@ -36,19 +36,9 @@
         'unit_count' => $lainnyaTotal,
         'sub_merks' => $lainnyaSubMerks,
     ]);
-    $displayModelCandidates = [
-        'models/display.glb',
-        'frontend/models/motorcycle_opt.glb',
-        'frontend/models/motorcycle_std.glb',
-        'frontend/models/scooter_clean.glb',
-    ];
-    $displayModelUrl = null;
-    foreach ($displayModelCandidates as $candidate) {
-        if (file_exists(public_path($candidate))) {
-            $displayModelUrl = asset($candidate);
-            break;
-        }
-    }
+    $displayModelUrl = file_exists(public_path('models/display.glb'))
+        ? asset('models/display.glb')
+        : null;
 @endphp
 
 <script id="vsCurtainsData" type="application/json">{!! $showroomCurtains->toJson() !!}</script>
