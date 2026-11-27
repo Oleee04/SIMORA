@@ -13,11 +13,8 @@
         <div class="header-wrap">
 
             <a href="{{ route('beranda') }}" class="brand" aria-label="SIMORA - ke Beranda">
-                <img src="{{ asset('image/smm.png') }}" alt="Logo SIMORA">
-                <div>
-                    <span class="brand-title">SIMO<span>RA</span></span>
-                    <span class="brand-subtitle">Marketplace Motor Bekas</span>
-                </div>
+                <img src="{{ asset($isSimpleNav ? 'image/simora-logo-light.svg' : 'image/simora-logo-dark.svg') }}"
+                    alt="Logo SIMORA" class="simora-brand-logo">
             </a>
 
             <button type="button" class="mobile-toggle" id="mobileMenuBtn" aria-label="Buka menu navigasi" aria-expanded="false" aria-controls="mainMenu">

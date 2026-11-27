@@ -4,7 +4,7 @@
 
             <div class="footer-about">
                 <div class="footer-brand">
-                    <img src="{{ asset('image/mm.png') }}" alt="SIMORA Logo">
+                    <img src="{{ asset('image/simora-logo-dark.svg') }}" alt="SIMORA Logo" style="width:auto;height:44px;padding:0;background:transparent;">
                     <div>
                         <h3>SIMO<span>RA</span></h3>
                         <small>Showroom Motor Bekas</small>

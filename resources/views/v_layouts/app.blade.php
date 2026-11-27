@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('image/mm2.png') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ asset('image/simora-icon.svg') }}">
     <title>SIMORA - Showroom Motor Bekas Berkualitas</title>
 
     <!-- Google Fonts with Preconnect -->

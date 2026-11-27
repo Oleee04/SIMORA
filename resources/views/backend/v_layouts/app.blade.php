@@ -7,7 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>SIMORA</title>
-    <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('image/mm2.png') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ asset('image/simora-icon.svg') }}">
 
     <link rel="stylesheet" type="text/css" href="{{ asset('backend/extra-libs/multicheck/multicheck.css') }}">
     <link href="{{ asset('backend/libs/datatables.net-bs4/css/dataTables.bootstrap4.css') }}" rel="stylesheet">
@@ -1231,7 +1231,7 @@
 
             <div class="admin-brand-full">
                 <div class="admin-brand-logo">
-                    <img src="{{ asset('image/mm2.png') }}" alt="SIMORA">
+                    <img src="{{ asset('image/simora-icon.svg') }}" alt="SIMORA" style="filter:none;width:42px;height:42px;border-radius:10px;">
                 </div>
 
                 <div class="admin-brand-text">

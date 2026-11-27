@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 165" role="img" aria-label="SIMORA">
+  <defs>
+    <linearGradient id="redGradL" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ef233c"/>
+      <stop offset="100%" stop-color="#b91c1c"/>
+    </linearGradient>
+  </defs>
+  <!-- Top red motorcycle swoosh -->
+  <path d="M135 58 C185 45, 222 46, 250 38 C264 34, 272 20, 290 20 C306 20, 318 38, 326 58 C312 45, 298 36, 282 36 C264 36, 248 54, 220 58 C192 62, 165 55, 135 58 Z" fill="url(#redGradL)"/>
+  <path d="M210 38 C236 16, 266 10, 288 12 C270 20, 250 30, 232 42 Z" fill="url(#redGradL)"/>
+  <path d="M174 52 C202 36, 232 32, 260 32 C238 42, 214 52, 174 52 Z" fill="#dc2626"/>
+
+  <!-- SIM (Black bold italic) -->
+  <g transform="skewX(-12)">
+    <text x="26" y="132" font-family="Montserrat, Arial Black, sans-serif" font-weight="900" font-size="94" letter-spacing="-2" fill="#171717">SIM</text>
+  </g>
+
+  <!-- O Magnifying glass with motorcycle inside -->
+  <g transform="translate(262, 95)">
+    <circle cx="0" cy="0" r="46" fill="none" stroke="url(#redGradL)" stroke-width="11"/>
+    <!-- Handle -->
+    <path d="M32 34 L54 58" stroke="url(#redGradL)" stroke-width="14" stroke-linecap="round"/>
+    <!-- Motorcycle silhouette inside O -->
+    <g transform="translate(-31, -20) scale(0.95)">
+      <!-- Wheels -->
+      <circle cx="14" cy="36" r="10.5" fill="none" stroke="#171717" stroke-width="5.5"/>
+      <circle cx="52" cy="36" r="10.5" fill="none" stroke="#171717" stroke-width="5.5"/>
+      <!-- Body black -->
+      <path d="M12 24 L25 24 L34 15 L47 16 L54 24 L44 26 L38 35 L25 35 L20 27 Z" fill="#171717"/>
+      <!-- Red fairing / upper flame -->
+      <path d="M9 18 C20 14, 28 19, 36 11 C42 6, 49 7, 55 15 C47 11, 41 12, 36 17 C28 24, 18 22, 9 18 Z" fill="url(#redGradL)"/>
+    </g>
+  </g>
+
+  <!-- RA (Red bold italic) -->
+  <g transform="skewX(-12)">
+    <text x="342" y="132" font-family="Montserrat, Arial Black, sans-serif" font-weight="900" font-size="94" letter-spacing="-2" fill="url(#redGradL)">RA</text>
+  </g>
+</svg>

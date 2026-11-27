@@ -1988,3 +1988,26 @@ body.ui-mode-simple .motor-actions .btn-detail-motor {
         display: none;
     }
 }
+
+
+/* Logo SIMORA Vektor Baru di Header (Mode Modern & Mode Sederhana) */
+.brand img.simora-brand-logo,
+body.ui-mode-simple .brand img.simora-brand-logo {
+    width: auto !important;
+    height: 44px !important;
+    max-width: 170px !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    object-fit: contain !important;
+    display: block;
+}
+
+@media (max-width: 767px) {
+    .brand img.simora-brand-logo,
+    body.ui-mode-simple .brand img.simora-brand-logo {
+        height: 34px !important;
+        max-width: 130px !important;
+    }
+}

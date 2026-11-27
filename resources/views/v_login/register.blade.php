@@ -240,7 +240,7 @@
     <div class="register-card">
 
         <div class="brand">
-            <img src="{{ asset('image/mm2.png') }}" alt="SIMORA" class="brand-logo">
+            <img src="{{ asset('image/simora-logo-light.svg') }}" alt="SIMORA" class="brand-logo" style="width:auto;height:54px;">
             <h1>SIMO<span>RA</span></h1>
             <p>Create your customer account</p>
         </div>
