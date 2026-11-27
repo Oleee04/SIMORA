@@ -596,46 +596,121 @@ class ProdukController extends Controller
     }
 
     /**
-     * API Real-Time Showroom Motors untuk 3D Showroom & Live Sync
+     * API Daftar Merk & Jumlah Unit Realtime untuk Tirai Lobby Showroom 3D.
      */
-    public function apiShowroomMotors()
+    public function apiShowroomBrands()
     {
-        $fallbackPhotos = [
-            asset('frontend/cutouts/motor_vario.png'),
-            asset('frontend/cutouts/motor_beat_black.png'),
-            asset('frontend/cutouts/motor_aerox.png'),
-            asset('frontend/cutouts/motor_beat_red.png'),
-        ];
+        $utama = Merk::utama()->get();
+        $utamaNames = $utama->pluck('nama')->all();
 
-        // Ambil hanya unit motor yang sudah lolos review (Tayang) atau Terjual (tidak menampilkan Menunggu Review/Ditolak)
-        $motors = Produk::where(function ($q) {
-                $q->whereIn('status_iklan', ['Tayang', 'Terjual'])
-                    ->orWhereNull('status_iklan');
-            })
-            ->orderByRaw("CASE WHEN status = 'Tersedia' THEN 0 ELSE 1 END")
+        $countsByMerk = Produk::tayang()
+            ->selectRaw('merk, COUNT(*) as total')
+            ->groupBy('merk')
+            ->pluck('total', 'merk');
+
+        $curtains = $utama->map(function ($m) use ($countsByMerk) {
+            return [
+                'key' => $m->nama,
+                'label' => $m->nama,
+                'slug' => $m->slug,
+                'is_lainnya' => false,
+                'unit_count' => (int) ($countsByMerk[$m->nama] ?? 0),
+            ];
+        })->values();
+
+        // Hitung sub-merk di luar merk utama untuk tirai "Merk Lainnya"
+        $lainnyaMerks = Merk::lainnya()->get()->map(function ($m) use ($countsByMerk) {
+            return [
+                'nama' => $m->nama,
+                'slug' => $m->slug,
+                'unit_count' => (int) ($countsByMerk[$m->nama] ?? 0),
+            ];
+        })->values();
+
+        $lainnyaTotal = (int) Produk::tayang()
+            ->when(!empty($utamaNames), fn ($q) => $q->whereNotIn('merk', $utamaNames))
+            ->count();
+
+        $curtains->push([
+            'key' => 'lainnya',
+            'label' => 'Merk Lainnya',
+            'slug' => 'merk-lainnya',
+            'is_lainnya' => true,
+            'unit_count' => $lainnyaTotal,
+            'sub_merks' => $lainnyaMerks,
+        ]);
+
+        return response()->json([
+            'status' => 'success',
+            'server_time' => now()->toIso8601String(),
+            'curtains' => $curtains,
+        ]);
+    }
+
+    /**
+     * API Real-Time Showroom Motors untuk 3D Showroom & Live Sync (mendukung filter per merk & sub_merk).
+     */
+    public function apiShowroomMotors(Request $request)
+    {
+        $merkParam = trim((string) $request->query('merk', ''));
+        $subMerkParam = trim((string) $request->query('sub_merk', ''));
+
+        $query = Produk::with('user')->tayang();
+
+        if ($merkParam !== '') {
+            if (strtolower($merkParam) === 'lainnya') {
+                $utamaNames = Merk::utama()->pluck('nama')->all();
+                if (!empty($utamaNames)) {
+                    $query->whereNotIn('merk', $utamaNames);
+                }
+                if ($subMerkParam !== '' && strtolower($subMerkParam) !== 'all') {
+                    $query->where('merk', $subMerkParam);
+                }
+            } else {
+                $query->where('merk', $merkParam);
+            }
+        }
+
+        $motors = $query
             ->orderBy('updated_at', 'desc')
-            ->take(12)
             ->get()
             ->values()
-            ->map(function ($item, $idx) use ($fallbackPhotos) {
-                $fotoPath = $item->foto ? public_path('storage/img-produk/thumb_md_' . $item->foto) : null;
-                $fotoUrl = ($fotoPath && file_exists($fotoPath))
-                    ? asset('storage/img-produk/thumb_md_' . $item->foto)
-                    : $fallbackPhotos[$idx % count($fallbackPhotos)];
+            ->map(function ($item) {
+                $fotoThumb = $item->foto ? public_path('storage/img-produk/thumb_md_' . $item->foto) : null;
+                $fotoOrig = $item->foto ? public_path('storage/img-produk/' . $item->foto) : null;
+
+                if ($fotoThumb && file_exists($fotoThumb)) {
+                    $fotoUrl = asset('storage/img-produk/thumb_md_' . $item->foto);
+                } elseif ($fotoOrig && file_exists($fotoOrig)) {
+                    $fotoUrl = asset('storage/img-produk/' . $item->foto);
+                } else {
+                    $fotoUrl = asset('image/no-image.png');
+                }
+
+                $model3dUrl = null;
+                if (!empty($item->model_3d)) {
+                    $candidate = public_path(ltrim($item->model_3d, '/'));
+                    if (file_exists($candidate)) {
+                        $model3dUrl = asset(ltrim($item->model_3d, '/'));
+                    }
+                }
 
                 return [
                     'id_produk'       => $item->id_produk,
                     'nama_motor'      => $item->nama_motor,
-                    'merk'            => $item->merk ?? 'Honda',
+                    'merk'            => $item->merk ?? '-',
                     'tipe'            => $item->tipe ?? 'Matic',
                     'tahun'           => (int) ($item->tahun ?? 2022),
                     'kapasitas_mesin' => (int) ($item->kapasitas_mesin ?? 125),
-                    'km'              => (int) ($item->km ?? 5000),
-                    'kondisi'         => ucfirst($item->kondisi ?? 'Sangat Baik'),
-                    'harga'           => (float) ($item->harga ?? 16000000),
-                    'harga_formatted' => 'Rp ' . number_format($item->harga, 0, ',', '.'),
+                    'km'              => (int) ($item->km ?? 0),
+                    'kondisi'         => ucfirst($item->kondisi ?? 'Baik'),
+                    'kota'            => $item->kota_penjual ?: 'Lokasi belum diisi',
+                    'harga'           => (float) ($item->harga ?? 0),
+                    'harga_formatted' => 'Rp ' . number_format((float) $item->harga, 0, ',', '.'),
                     'status'          => $item->status ?? 'Tersedia',
                     'foto_url'        => $fotoUrl,
+                    'has_3d_model'    => $model3dUrl !== null,
+                    'model_3d_url'    => $model3dUrl,
                     'detail_url'      => route('produk.detail', $item->id_produk),
                     'cart_url'        => route('order.addToCart', $item->id_produk),
                     'updated_at'      => $item->updated_at ? $item->updated_at->toIso8601String() : now()->toIso8601String(),
@@ -644,9 +719,10 @@ class ProdukController extends Controller
 
         return response()->json([
             'status'      => 'success',
+            'merk'        => $merkParam ?: 'all',
             'count'       => $motors->count(),
             'server_time' => now()->toIso8601String(),
-            'motors'      => $motors
+            'motors'      => $motors,
         ]);
     }
 

@@ -174,7 +174,10 @@ Route::get('/produk/kategori/{id}', [ProdukController::class, 'produkKategori'])
 Route::get('/produk/all', [ProdukController::class, 'produkAll'])
     ->name('produk.all');
 
-// Realtime Showroom Motors API
+// Realtime Showroom Brands & Motors API (untuk Showroom 3D Tirai per Merk)
+Route::get('/api/showroom-brands', [ProdukController::class, 'apiShowroomBrands'])
+    ->name('api.showroom.brands');
+
 Route::get('/api/showroom-motors', [ProdukController::class, 'apiShowroomMotors'])
     ->name('api.showroom.motors');
 

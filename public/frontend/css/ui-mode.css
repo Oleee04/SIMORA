@@ -1660,3 +1660,331 @@ body.ui-mode-simple .motor-actions .btn-detail-motor {
     text-align: center;
     justify-content: center;
 }
+
+
+/* =========================================================================
+   TAHAP 4: SHOWROOM 3D TIRAI PER MERK — HUD, MENU MERK 2D, ANTI-TUMPUK
+   ========================================================================= */
+
+.vs-v2-showroom {
+    height: calc(100vh - 68px) !important;
+    min-height: 540px;
+}
+
+.vs-v2-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    flex-wrap: wrap;
+}
+
+.vs-v2-top-left,
+.vs-v2-top-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.vs-lobby-btn {
+    background: #dc2626;
+    color: #ffffff;
+    border: none;
+    border-radius: 10px;
+    padding: 8px 13px;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.vs-lobby-btn:hover {
+    background: #b91c1c;
+}
+
+.vs-brand-menu {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    max-width: 100%;
+    padding: 2px 0;
+    scrollbar-width: none;
+}
+
+.vs-brand-menu::-webkit-scrollbar {
+    display: none;
+}
+
+.vs-brand-pill {
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+    border-radius: 10px;
+    padding: 6px 11px;
+    cursor: pointer;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    line-height: 1.15;
+    white-space: nowrap;
+}
+
+.vs-brand-pill span {
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.vs-brand-pill small {
+    font-size: 10px;
+    color: #86efac;
+    font-weight: 700;
+}
+
+.vs-brand-pill.is-empty small {
+    color: #fca5a5;
+}
+
+.vs-brand-pill.active,
+.vs-brand-pill:hover {
+    background: #dc2626;
+    border-color: #ffffff;
+}
+
+.vs-brand-pill.active small,
+.vs-brand-pill:hover small {
+    color: #ffffff;
+}
+
+/* Indikator Loading Aset 3D */
+.vs-loading-bar {
+    position: absolute;
+    top: 72px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 30;
+    background: rgba(15, 23, 42, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    color: #ffffff;
+    padding: 9px 16px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+}
+
+.vs-skip-curtain-btn {
+    background: #dc2626;
+    color: #ffffff;
+    border: none;
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 11.5px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+/* Kartu Sambutan Kecil di Sudut Kiri Bawah (Tidak Menutupi Tirai / Motor) */
+.vs-welcome-compact {
+    position: absolute;
+    left: 16px;
+    bottom: 58px;
+    z-index: 12;
+    width: 280px;
+    max-width: calc(100% - 32px);
+    background: rgba(15, 23, 42, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 14px;
+    padding: 14px 16px;
+    color: #ffffff;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.42);
+}
+
+.vs-welcome-compact.vs-minimized {
+    display: none;
+}
+
+.vs-welcome-compact-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+}
+
+.vs-welcome-badge {
+    font-size: 10.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #fca5a5;
+}
+
+.vs-welcome-title {
+    margin: 0 0 6px;
+    font-size: 17px;
+    font-weight: 900;
+    color: #ffffff;
+    line-height: 1.2;
+}
+
+.vs-welcome-text {
+    margin: 0 0 10px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: #e2e8f0;
+}
+
+.vs-welcome-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.vs-welcome-btn-red,
+.vs-welcome-btn-outline {
+    flex: 1;
+    text-align: center;
+    padding: 7px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 800;
+    text-decoration: none !important;
+}
+
+.vs-welcome-btn-red {
+    background: #dc2626;
+    color: #ffffff !important;
+}
+
+.vs-welcome-btn-outline {
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    color: #ffffff !important;
+}
+
+/* Sub-Merk Bar & Podium Pagination */
+.vs-submerk-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 10px 16px 0;
+}
+
+.vs-podium-pager {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 16px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.vs-pager-btn {
+    background: #1e293b;
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.vs-pager-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.vs-pager-info {
+    font-size: 12px;
+    font-weight: 700;
+    color: #e2e8f0;
+}
+
+/* Label Harga 3D Anti-Potong & Anti-Tumpuk */
+.vs-price-tag {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    background: rgba(15, 23, 42, 0.94);
+    border: 1.5px solid #dc2626;
+    color: #ffffff;
+    border-radius: 10px;
+    padding: 5px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    max-width: 175px;
+    cursor: pointer;
+    z-index: 8;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+    pointer-events: auto;
+}
+
+.vs-pt-name {
+    font-size: 11px;
+    font-weight: 700;
+    color: #f1f5f9;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 155px;
+}
+
+.vs-pt-price {
+    font-size: 12.5px;
+    font-weight: 900;
+    color: #fca5a5;
+    white-space: nowrap;
+}
+
+/* Bottom Navigation Hints */
+.vs-v2-bottom {
+    justify-content: center !important;
+}
+
+.vs-nav-hints {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 999px;
+    padding: 6px 14px;
+    color: #f1f5f9;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.vs-reset-cam-btn {
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.26);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+@media (max-width: 767px) {
+    .vs-welcome-compact {
+        width: 240px;
+        bottom: 66px;
+    }
+    .vs-nav-hints span:nth-child(2),
+    .vs-nav-hints span:nth-child(3) {
+        display: none;
+    }
+}

@@ -1,454 +1,279 @@
 @php
-    $fallbackPhotos = [
-        asset('frontend/cutouts/motor_vario.png'),
-        asset('frontend/cutouts/motor_beat_black.png'),
-        asset('frontend/cutouts/motor_aerox.png'),
-        asset('frontend/cutouts/motor_beat_red.png'),
-    ];
+    $utamaMerks = \App\Models\Merk::utama()->get();
+    $utamaNames = $utamaMerks->pluck('nama')->all();
+    $countsByMerk = \App\Models\Produk::tayang()
+        ->selectRaw('merk, COUNT(*) as total')
+        ->groupBy('merk')
+        ->pluck('total', 'merk');
 
-    // Ambil data motor realtime langsung dari database (Hanya unit Tayang yang lolos review)
-    $dbMotors = \App\Models\Produk::tayang()
-        ->orderBy('updated_at', 'desc')
-        ->take(12)
-        ->get();
-
-    // Jika unit tersedia kurang dari 6, sertakan juga unit Terjual (tetap mengecualikan Menunggu Review / Ditolak)
-    if ($dbMotors->count() < 6) {
-        $extraMotors = \App\Models\Produk::whereNotIn('id_produk', $dbMotors->pluck('id_produk'))
-            ->where(function ($q) {
-                $q->whereIn('status_iklan', ['Tayang', 'Terjual'])
-                    ->orWhereNull('status_iklan');
-            })
-            ->orderBy('updated_at', 'desc')
-            ->take(6 - $dbMotors->count())
-            ->get();
-        $dbMotors = $dbMotors->concat($extraMotors);
-    }
-
-    $showroomItems = $dbMotors->values()->map(function ($item, $idx) use ($fallbackPhotos) {
-        $fotoPath = $item->foto ? public_path('storage/img-produk/thumb_md_' . $item->foto) : null;
-        $fotoUrl = ($fotoPath && file_exists($fotoPath))
-            ? asset('storage/img-produk/thumb_md_' . $item->foto)
-            : $fallbackPhotos[$idx % count($fallbackPhotos)];
-
+    $showroomCurtains = $utamaMerks->map(function ($m) use ($countsByMerk) {
         return [
-            'id_produk'       => $item->id_produk,
-            'nama_motor'      => $item->nama_motor,
-            'merk'            => $item->merk ?? 'Honda',
-            'tipe'            => $item->tipe ?? 'Matic',
-            'tahun'           => (int) ($item->tahun ?? 2022),
-            'kapasitas_mesin' => (int) ($item->kapasitas_mesin ?? 125),
-            'km'              => (int) ($item->km ?? 5000),
-            'kondisi'         => ucfirst($item->kondisi ?? 'Sangat Baik'),
-            'harga'           => (float) ($item->harga ?? 16000000),
-            'status'          => $item->status ?? 'Tersedia',
-            'foto_url'        => $fotoUrl,
-            'detail_url'      => route('produk.detail', $item->id_produk),
-            'cart_url'        => route('order.addToCart', $item->id_produk),
+            'key' => $m->nama,
+            'label' => $m->nama,
+            'slug' => $m->slug,
+            'is_lainnya' => false,
+            'unit_count' => (int) ($countsByMerk[$m->nama] ?? 0),
         ];
-    });
+    })->values();
+
+    $lainnyaSubMerks = \App\Models\Merk::lainnya()->get()->map(function ($m) use ($countsByMerk) {
+        return [
+            'nama' => $m->nama,
+            'slug' => $m->slug,
+            'unit_count' => (int) ($countsByMerk[$m->nama] ?? 0),
+        ];
+    })->values();
+
+    $lainnyaTotal = (int) \App\Models\Produk::tayang()
+        ->when(!empty($utamaNames), fn ($q) => $q->whereNotIn('merk', $utamaNames))
+        ->count();
+
+    $showroomCurtains->push([
+        'key' => 'lainnya',
+        'label' => 'Merk Lainnya',
+        'slug' => 'merk-lainnya',
+        'is_lainnya' => true,
+        'unit_count' => $lainnyaTotal,
+        'sub_merks' => $lainnyaSubMerks,
+    ]);
 @endphp
 
-<script id="vsMotorsData" type="application/json">{!! $showroomItems->values()->toJson() !!}</script>
+<script id="vsCurtainsData" type="application/json">{!! $showroomCurtains->toJson() !!}</script>
+<script id="vsEndpointsData" type="application/json">{!! json_encode([
+    'brands' => route('api.showroom.brands'),
+    'motors' => route('api.showroom.motors'),
+    'syncCart' => route('order.syncShowroom'),
+    'catalog' => route('produk.all'),
+    'noImage' => asset('image/no-image.png'),
+]) !!}</script>
 
-<section class="hero hero-3d-showroom" id="vsHeroSection">
-    {{-- Floating Top Corner Pills (No Duplicate Menu Bar) --}}
-    <div class="vs-hud-topbar">
-        <div class="vs-hud-brand vs-hud-pill-box">
-            <span class="vs-live-badge" id="vsRealtimeLiveBadge" title="Terhubung Realtime ke Database SIMORA">
-                <span class="vs-pulse"></span> LIVE REALTIME
-            </span>
+<section class="hero hero-3d-showroom vs-v2-showroom" id="vsHeroSection">
+    {{-- Topbar HUD: Kembali ke Lobby (selalu terlihat), Lokasi Zona, & Menu Pilih Merk 2D --}}
+    <div class="vs-hud-topbar vs-v2-topbar">
+        <div class="vs-v2-top-left">
+            <button type="button" class="vs-lobby-btn" id="vsBackToLobbyBtn" title="Kembali ke Lobby Tirai Merk">
+                <i class="fa fa-home" aria-hidden="true"></i> Kembali ke Lobby
+            </button>
             <span class="vs-zone-label" id="vsCurrentZoneName">
-                <i class="fa fa-compass"></i> Lobby Utama
+                <i class="fa fa-compass" aria-hidden="true"></i> Lobby Tirai Merk
             </span>
         </div>
 
-        <div class="vs-hud-actions vs-hud-pill-box">
-            <button type="button" class="vs-hud-icon-btn" id="vsToggleHeroTextBtn" title="Tampilkan / Sembunyikan Info Showroom">
-                <i class="fa fa-info-circle"></i> <span>Info</span>
-            </button>
+        {{-- Menu Pilih Merk Biasa (tidak wajib klik tirai 3D) --}}
+        <nav class="vs-brand-menu" id="vsBrandMenuBar" aria-label="Pilih merk motor">
+            @foreach ($showroomCurtains as $curtain)
+                <button type="button"
+                    class="vs-brand-pill {{ $curtain['unit_count'] === 0 ? 'is-empty' : '' }}"
+                    data-brand-key="{{ $curtain['key'] }}"
+                    data-brand-label="{{ $curtain['label'] }}">
+                    <span>{{ $curtain['label'] }}</span>
+                    <small>{{ $curtain['unit_count'] > 0 ? $curtain['unit_count'] . ' unit' : 'Belum ada unit' }}</small>
+                </button>
+            @endforeach
+        </nav>
 
+        <div class="vs-v2-top-right">
+            <button type="button" class="vs-hud-icon-btn" id="vsToggleHeroTextBtn" title="Tampilkan / Sembunyikan Sambutan">
+                <i class="fa fa-info-circle" aria-hidden="true"></i> <span>Info</span>
+            </button>
             <button type="button" class="vs-hud-icon-btn" id="vsFullscreenBtn" title="Mode Layar Penuh">
-                <i class="fa fa-arrows-alt"></i>
+                <i class="fa fa-arrows-alt" aria-hidden="true"></i>
             </button>
         </div>
     </div>
 
-    {{-- 3D WebGL Showroom Canvas & Projected Markers --}}
+    {{-- Indikator Loading Aset 3D & Tombol Lewati Animasi Tirai --}}
+    <div class="vs-loading-bar" id="vsLoadingIndicator" style="display:none;" role="status" aria-live="polite">
+        <i class="fa fa-spinner fa-spin" aria-hidden="true"></i>
+        <span id="vsLoadingText">Memuat ruang pamer 3D...</span>
+        <button type="button" class="vs-skip-curtain-btn" id="vsSkipCurtainBtn" style="display:none;">
+            Lewati Animasi <i class="fa fa-forward" aria-hidden="true"></i>
+        </button>
+    </div>
+
+    {{-- Canvas 3D & Label Harga Terproyeksi --}}
     <div class="vs-canvas-wrap">
-        <div id="vsCanvasContainer" class="vs-canvas-container" aria-label="3D Virtual Showroom SIMORA"></div>
+        <div id="vsCanvasContainer" class="vs-canvas-container" aria-label="Virtual Showroom 3D SIMORA"></div>
         <div id="vsMarkersContainer" class="vs-markers-container"></div>
     </div>
 
-    {{-- Left Welcome Glass Card (Lobby Utama) --}}
-    <div class="vs-welcome-card" id="vsWelcomeCard">
-        <div class="vs-welcome-header">
-            <span class="hero-label">Marketplace & Virtual Showroom</span>
-            <button type="button" class="vs-welcome-close" id="vsCloseWelcomeBtn" title="Tutup Info">
-                <i class="fa fa-times"></i>
+    {{-- Kartu Sambutan Kecil (Sudut Kiri Bawah, Bisa Ditutup, Tidak Menutupi Tirai/Motor) --}}
+    <div class="vs-welcome-compact" id="vsWelcomeCard">
+        <div class="vs-welcome-compact-head">
+            <span class="vs-welcome-badge">Showroom 3D SIMORA</span>
+            <button type="button" class="vs-welcome-close" id="vsCloseWelcomeBtn" aria-label="Tutup kartu sambutan" title="Tutup">
+                <i class="fa fa-times" aria-hidden="true"></i>
             </button>
         </div>
-
-        <h1 class="hero-title">
-            Marketplace Motor Bekas<br>
-            <span>&amp; Showroom 3D.</span>
-        </h1>
-
-        <p class="hero-desc">
-            Jelajahi unit motor bekas dari penjual dan showroom dalam <strong>Virtual Showroom 3D SIMORA</strong>.
+        <h1 class="vs-welcome-title">Pilih Merk di Tirai 3D</h1>
+        <p class="vs-welcome-text">
+            Klik salah satu tirai merk di layar atau pilih dari menu merk di atas untuk melihat unit tersedia ({{ $motorTersedia ?? 0 }} unit tayang).
         </p>
-
-        <div class="hero-buttons">
-            <button type="button" class="hero-btn" onclick="window.vsNavigateMenu && window.vsNavigateMenu('motor')">
-                Lihat Motor 3D <i class="fa fa-arrow-right"></i>
-            </button>
-
-            <a href="{{ route('jual.motor') }}" class="hero-btn secondary" style="text-decoration: none;">
-                <i class="fa fa-tag"></i> Jual Motor
-            </a>
-        </div>
-
-        <div class="hero-stats">
-            <div class="stat-card">
-                <div class="stat-icon"><i class="fa fa-motorcycle"></i></div>
-                <div>
-                    <strong>{{ $motorTersedia ?? 0 }}</strong>
-                    <span>Tersedia</span>
-                </div>
-            </div>
-
-            <div class="stat-card">
-                <div class="stat-icon"><i class="fa fa-users"></i></div>
-                <div>
-                    <strong>{{ $pelangganTerdaftar ?? 0 }}</strong>
-                    <span>Pengguna</span>
-                </div>
-            </div>
-
-            <div class="stat-card">
-                <div class="stat-icon"><i class="fa fa-shopping-cart"></i></div>
-                <div>
-                    <strong>{{ $motorTerjual ?? 0 }}</strong>
-                    <span>Terjual</span>
-                </div>
-            </div>
+        <div class="vs-welcome-actions">
+            <a href="{{ route('produk.all') }}" class="vs-welcome-btn-red">Katalog Lengkap</a>
+            <a href="{{ route('jual.motor') }}" class="vs-welcome-btn-outline">Jual Motor</a>
         </div>
     </div>
 
-    {{-- ======================== 3D MENU STATION PANELS ======================== --}}
-
-    {{-- 1. STATION MOTOR (Katalog & Filter Cepat di dalam 3D Showroom) --}}
-    <aside class="vs-station-panel" id="vsStationMotor" aria-label="Katalog Motor 3D">
+    {{-- Panel Daftar Motor per Merk (Kiri) + Filter Sub-Merk untuk "Merk Lainnya" + Paginasi Podium --}}
+    <aside class="vs-station-panel vs-brand-list-panel" id="vsBrandListPanel" aria-label="Daftar Motor per Merk">
         <div class="vs-station-head">
             <div>
-                <span class="vs-station-tag">RUANG PAMER 3D</span>
-                <h3>Katalog Unit Motor</h3>
+                <span class="vs-station-tag">RUANG MERK 3D</span>
+                <h3 id="vsBrandListTitle">Daftar Motor</h3>
             </div>
-            <button type="button" class="vs-station-close" data-close-station><i class="fa fa-times"></i></button>
+            <button type="button" class="vs-station-close" id="vsCloseBrandListBtn" aria-label="Tutup daftar"><i class="fa fa-times"></i></button>
         </div>
 
-        <div class="vs-catalog-filters">
-            <button type="button" class="vs-cat-chip active" data-cat-filter="all">Semua</button>
-            <button type="button" class="vs-cat-chip" data-cat-filter="Honda">Honda</button>
-            <button type="button" class="vs-cat-chip" data-cat-filter="Yamaha">Yamaha</button>
-            <button type="button" class="vs-cat-chip" data-cat-filter="Matic">Matic</button>
-            <button type="button" class="vs-cat-chip" data-cat-filter="Sport">Sport</button>
-        </div>
+        {{-- Filter Sub-Merk khusus ketika membuka "Merk Lainnya" --}}
+        <div class="vs-submerk-bar" id="vsSubMerkBar" style="display:none;"></div>
 
-        <div class="vs-catalog-list" id="vsCatalogList"></div>
+        <div class="vs-catalog-list" id="vsBrandMotorList"></div>
 
-        <div class="vs-station-foot">
-            <a href="{{ route('produk.all') }}" class="vs-station-link-btn">
-                Buka Halaman Katalog Lengkap <i class="fa fa-external-link"></i>
-            </a>
-        </div>
-    </aside>
-
-    {{-- 2. STATION CARA BELI (Papan Panduan Pembelian 3D) --}}
-    <aside class="vs-station-panel" id="vsStationCaraBeli" aria-label="Panduan Cara Beli">
-        <div class="vs-station-head">
-            <div>
-                <span class="vs-station-tag">PAPAN PANDUAN 3D</span>
-                <h3>5 Langkah Cara Beli</h3>
-            </div>
-            <button type="button" class="vs-station-close" data-close-station><i class="fa fa-times"></i></button>
-        </div>
-
-        <div class="vs-steps-list">
-            <div class="vs-step-row">
-                <span class="vs-step-num">01</span>
-                <div>
-                    <strong>Pilih Motor di Podium 3D</strong>
-                    <p>Klik unit motor untuk cek spesifikasi, tahun, KM, kondisi, dan harga transparan.</p>
-                </div>
-            </div>
-            <div class="vs-step-row">
-                <span class="vs-step-num">02</span>
-                <div>
-                    <strong>Masukkan ke Keranjang / Struk</strong>
-                    <p>Tambahkan unit pilihan ke struk showroom atau keranjang belanja akun Anda.</p>
-                </div>
-            </div>
-            <div class="vs-step-row">
-                <span class="vs-step-num">03</span>
-                <div>
-                    <strong>Checkout Pesanan</strong>
-                    <p>Pilih <b>Ambil di Showroom</b> atau <b>Kirim via Ekspedisi</b> ke alamat rumah.</p>
-                </div>
-            </div>
-            <div class="vs-step-row">
-                <span class="vs-step-num">04</span>
-                <div>
-                    <strong>Pilih Metode Pembayaran</strong>
-                    <p>Tunai / Non-Tunai untuk ambil di showroom, atau Non-Tunai untuk pengiriman ekspedisi.</p>
-                </div>
-            </div>
-            <div class="vs-step-row">
-                <span class="vs-step-num">05</span>
-                <div>
-                    <strong>Pesanan Diproses & Serah Terima</strong>
-                    <p>Admin memproses unit hingga siap diambil atau dikirim dengan surat lengkap.</p>
-                </div>
-            </div>
-        </div>
-
-        <div class="vs-station-foot vs-station-foot-grid">
-            <a href="https://wa.me/6289514471233?text=Halo%20Admin%20SIMORA,%20saya%20ingin%20bertanya%20tentang%20cara%20pembelian%20motor." target="_blank" class="vs-station-wa-btn">
-                <i class="fa fa-whatsapp"></i> Chat Admin
-            </a>
-            <a href="{{ route('cara-beli') }}" class="vs-station-outline-btn">
-                Halaman Detail
-            </a>
-        </div>
-    </aside>
-
-    {{-- 3. STATION TENTANG KAMI (Galeri Profil & Keunggulan 3D) --}}
-    <aside class="vs-station-panel" id="vsStationTentangKami" aria-label="Tentang SIMORA">
-        <div class="vs-station-head">
-            <div>
-                <span class="vs-station-tag">GALERI PROFIL SHOWROOM</span>
-                <h3>Tentang SIMORA</h3>
-            </div>
-            <button type="button" class="vs-station-close" data-close-station><i class="fa fa-times"></i></button>
-        </div>
-
-        <p class="vs-about-lead">
-            <strong>SIMORA</strong> adalah marketplace dan virtual showroom motor bekas yang memudahkan jual beli antar pengguna serta unit showroom dengan informasi transparan.
-        </p>
-
-        <div class="vs-about-stats-grid">
-            <div class="vs-about-stat">
-                <strong>{{ $motorTersedia ?? 0 }}</strong>
-                <span>Unit Ready</span>
-            </div>
-            <div class="vs-about-stat">
-                <strong>{{ $motorTerjual ?? 0 }}</strong>
-                <span>Terjual</span>
-            </div>
-            <div class="vs-about-stat">
-                <strong>{{ $pelangganTerdaftar ?? 0 }}</strong>
-                <span>Pengguna</span>
-            </div>
-        </div>
-
-        <div class="vs-about-perks">
-            <div><i class="fa fa-check-circle"></i> Iklan direview admin sebelum tayang di marketplace</div>
-            <div><i class="fa fa-check-circle"></i> Spesifikasi, tahun, KM, dan harga tampil terbuka</div>
-            <div><i class="fa fa-check-circle"></i> Pembeli disarankan cek fisik &amp; surat saat bertemu</div>
-            <div><i class="fa fa-check-circle"></i> Tersedia mode 3D dan mode sederhana yang ringan</div>
+        {{-- Paginasi Podium (Maksimal 6 Podium Sekaligus) --}}
+        <div class="vs-podium-pager" id="vsPodiumPager" style="display:none;">
+            <button type="button" class="vs-pager-btn" id="vsPrevPageBtn">
+                <i class="fa fa-chevron-left" aria-hidden="true"></i> Sebelumnya
+            </button>
+            <span class="vs-pager-info" id="vsPageInfo">Halaman 1 / 1</span>
+            <button type="button" class="vs-pager-btn" id="vsNextPageBtn">
+                Berikutnya <i class="fa fa-chevron-right" aria-hidden="true"></i>
+            </button>
         </div>
 
         <div class="vs-station-foot">
-            <a href="{{ route('about') }}" class="vs-station-link-btn">
-                Baca Profil Selengkapnya <i class="fa fa-arrow-right"></i>
+            <a href="{{ route('produk.all') }}" id="vsBrandCatalogLink" class="vs-station-link-btn">
+                Lihat di Katalog Lengkap <i class="fa fa-external-link" aria-hidden="true"></i>
             </a>
         </div>
     </aside>
 
-    {{-- 4. STATION KONTAK & LOKASI (Meja Resepsionis & Google Maps 3D) --}}
-    <aside class="vs-station-panel" id="vsStationKontak" aria-label="Kontak dan Lokasi Showroom">
-        <div class="vs-station-head">
-            <div>
-                <span class="vs-station-tag">MEJA RESEPSIONIS & LOKASI</span>
-                <h3>Hubungi SIMORA</h3>
-            </div>
-            <button type="button" class="vs-station-close" data-close-station><i class="fa fa-times"></i></button>
-        </div>
-
-        <div class="vs-contact-grid">
-            <div class="vs-contact-mini">
-                <i class="fa fa-whatsapp"></i>
-                <div>
-                    <span>WhatsApp</span>
-                    <strong>0812-3456-7890</strong>
-                </div>
-            </div>
-            <div class="vs-contact-mini">
-                <i class="fa fa-clock-o"></i>
-                <div>
-                    <span>Jam Buka</span>
-                    <strong>08.00 - 20.00 WIB</strong>
-                </div>
-            </div>
-        </div>
-
-        <div class="vs-contact-address">
-            <i class="fa fa-map-marker"></i>
-            <span>Jl. Klp. 3 No.22, RT.7, Lenteng Agung, Kec. Jagakarsa, Kota Jakarta Selatan, Daerah Khusus Ibukota Jakarta 12620, Indonesia</span>
-        </div>
-
-        <div class="vs-contact-map">
-            <iframe
-                src="https://www.google.com/maps?q=Jl.%20Klp.%203%20No.22%2C%20RT.7%2C%20Lenteng%20Agung%2C%20Kec.%20Jagakarsa%2C%20Kota%20Jakarta%20Selatan%2C%20Daerah%20Khusus%20Ibukota%20Jakarta%2012620&output=embed"
-                loading="lazy"
-                referrerpolicy="no-referrer-when-downgrade"
-                title="Peta Lokasi SIMORA">
-            </iframe>
-        </div>
-
-        <div class="vs-station-foot vs-station-foot-grid">
-            <a href="https://wa.me/6281234567890" target="_blank" class="vs-station-wa-btn">
-                <i class="fa fa-whatsapp"></i> Chat WhatsApp
-            </a>
-            <a href="{{ route('lokasi') }}" class="vs-station-outline-btn">
-                Halaman Kontak
-            </a>
-        </div>
-    </aside>
-
-    {{-- Panel Inspeksi Produk 3D (Kanan - Rapi Tanpa Scrollbar) --}}
-    <aside class="vs-inspect-drawer" id="vsInspectDrawer" aria-label="Detail Inspeksi Motor 3D">
+    {{-- Panel Inspeksi Motor di Podium 3D (Kanan) --}}
+    <aside class="vs-inspect-drawer" id="vsInspectDrawer" aria-label="Inspeksi Unit Motor 3D">
         <div class="vs-inspect-header">
             <div class="vs-inspect-badges">
-                <span class="vs-badge-merk" id="vsInspectMerk">Honda</span>
+                <span class="vs-badge-merk" id="vsInspectMerk">-</span>
                 <span class="vs-badge-status" id="vsInspectStatus">Tersedia</span>
             </div>
-            <button type="button" class="vs-inspect-close" id="vsCloseInspectBtn" title="Tutup Panel">
-                <i class="fa fa-times"></i>
+            <button type="button" class="vs-inspect-close" id="vsCloseInspectBtn" aria-label="Tutup panel inspeksi" title="Tutup">
+                <i class="fa fa-times" aria-hidden="true"></i>
             </button>
         </div>
 
         <div class="vs-inspect-media">
-            <img id="vsInspectImg" src="{{ asset('frontend/cutouts/motor_vario.png') }}" alt="Foto Motor">
+            <img id="vsInspectImg" src="{{ asset('image/no-image.png') }}" alt="Foto Motor" loading="lazy">
             <button type="button" class="vs-rotate-toggle active" id="vsToggleRotateBtn" title="Putar 360 Derajat">
-                <i class="fa fa-refresh"></i> Putar 360°
+                <i class="fa fa-refresh" aria-hidden="true"></i> Putar 360°
             </button>
         </div>
 
         <div class="vs-inspect-body">
             <h2 class="vs-inspect-title" id="vsInspectTitle">Nama Motor</h2>
-            <div class="vs-inspect-price" id="vsInspectPrice">Rp 16.000.000</div>
+            <div class="vs-inspect-price" id="vsInspectPrice">Rp 0</div>
 
             <div class="vs-inspect-specs">
                 <div class="vs-spec-box">
-                    <span><i class="fa fa-calendar"></i> Tahun</span>
-                    <strong id="vsInspectTahun">2022</strong>
+                    <span><i class="fa fa-calendar" aria-hidden="true"></i> Tahun</span>
+                    <strong id="vsInspectTahun">-</strong>
                 </div>
                 <div class="vs-spec-box">
-                    <span><i class="fa fa-sliders"></i> Tipe</span>
-                    <strong id="vsInspectTipe">Matic</strong>
+                    <span><i class="fa fa-dashboard" aria-hidden="true"></i> Kilometer</span>
+                    <strong id="vsInspectKM">-</strong>
                 </div>
                 <div class="vs-spec-box">
-                    <span><i class="fa fa-cogs"></i> Mesin</span>
-                    <strong id="vsInspectCC">150 CC</strong>
+                    <span><i class="fa fa-cogs" aria-hidden="true"></i> Mesin</span>
+                    <strong id="vsInspectCC">-</strong>
                 </div>
                 <div class="vs-spec-box">
-                    <span><i class="fa fa-dashboard"></i> Odometer</span>
-                    <strong id="vsInspectKM">5.000 KM</strong>
+                    <span><i class="fa fa-map-marker" aria-hidden="true"></i> Lokasi</span>
+                    <strong id="vsInspectKota">-</strong>
                 </div>
             </div>
 
             <div class="vs-inspect-condition">
-                <i class="fa fa-check-circle"></i>
-                <span>Kondisi: <strong id="vsInspectKondisi">Sangat Baik</strong></span>
+                <i class="fa fa-check-circle" aria-hidden="true"></i>
+                <span>Kondisi: <strong id="vsInspectKondisi">-</strong></span>
             </div>
 
             <div class="vs-inspect-actions">
-                <button type="button" class="vs-btn-basket" id="vsAddToBasketBtn">
-                    <i class="fa fa-plus-circle"></i> Masukkan ke Struk Pilihan
+                <button type="button" class="vs-btn-basket" id="vsAddToCart3dBtn">
+                    <i class="fa fa-shopping-cart" aria-hidden="true"></i> Tambah ke Keranjang
                 </button>
-
-                <form id="vsInspectOrderForm" action="#" method="POST" style="display:none; width:100%;">
-                    @csrf
-                    <button type="submit" class="vs-btn-order">
-                        <i class="fa fa-shopping-cart"></i> Pesan Motor Sekarang
-                    </button>
-                </form>
-
                 <div class="vs-inspect-subactions">
                     <a href="#" id="vsInspectDetailBtn" class="vs-btn-detail">
-                        Detail Unit <i class="fa fa-arrow-right"></i>
+                        Lihat Detail <i class="fa fa-arrow-right" aria-hidden="true"></i>
                     </a>
-                    <button type="button" class="vs-btn-back" id="vsBackToShowroomBtn">
-                        <i class="fa fa-compass"></i> Kembali
+                    <button type="button" class="vs-btn-back" id="vsBackToBrandBtn">
+                        <i class="fa fa-th-large" aria-hidden="true"></i> Podium Lain
                     </button>
                 </div>
             </div>
         </div>
     </aside>
 
-    {{-- Modal Struk Belanja & Kasir --}}
-    <div class="vs-receipt-modal" id="vsReceiptModal" role="dialog" aria-label="Struk Pilihan Showroom">
-        <div class="vs-receipt-card">
-            <div class="vs-receipt-top">
-                <div>
-                    <span class="vs-receipt-tag">MEJA KASIR & KONSULTASI</span>
-                    <h3>Struk Pilihan Showroom</h3>
-                </div>
-                <button type="button" class="vs-receipt-close" id="vsCloseReceiptBtn">
-                    <i class="fa fa-times"></i>
-                </button>
+    {{-- Station Info Singkat (Cara Beli, Tentang, Kontak) untuk kompatibilitas menu header --}}
+    <aside class="vs-station-panel" id="vsStationCaraBeli" aria-label="Panduan Cara Beli">
+        <div class="vs-station-head">
+            <div>
+                <span class="vs-station-tag">PANDUAN</span>
+                <h3>Cara Beli di SIMORA</h3>
             </div>
-
-            <div class="vs-receipt-list" id="vsReceiptList"></div>
-
-            <div class="vs-receipt-summary">
-                <span>Total Estimasi Unit Pilihan</span>
-                <strong id="vsReceiptTotalValue">Rp 0</strong>
-            </div>
-
-            <div class="vs-receipt-footer">
-                <form id="vsReceiptCheckoutForm" action="{{ route('order.syncShowroom') }}" method="POST" style="margin: 0; width: 100%;">
-                    @csrf
-                    <input type="hidden" name="ids" id="vsReceiptCheckoutIds" value="">
-                    <button type="submit" class="vs-receipt-btn-primary" id="vsReceiptCheckoutBtn" style="width: 100%; border: none; cursor: pointer; text-decoration: none;">
-                        Buka Keranjang & Checkout <i class="fa fa-arrow-right"></i>
-                    </button>
-                </form>
-                <a href="https://wa.me/6281234567890" target="_blank" class="vs-receipt-btn-wa">
-                    <i class="fa fa-whatsapp"></i> Konsultasi Kasir / Admin
-                </a>
-            </div>
+            <button type="button" class="vs-station-close" data-close-station><i class="fa fa-times"></i></button>
         </div>
-    </div>
-
-    {{-- Bottom HUD Bar (Single Slim Line, No Overlap) --}}
-    <div class="vs-hud-bottom">
-        <div class="vs-dpad" aria-label="Kontrol Navigasi Showroom">
-            <button type="button" class="vs-dpad-btn" data-dir="left" title="Kiri (A)">
-                <i class="fa fa-arrow-left"></i>
-            </button>
-            <button type="button" class="vs-dpad-btn" data-dir="up" title="Maju (W)">
-                <i class="fa fa-arrow-up"></i>
-            </button>
-            <button type="button" class="vs-dpad-btn" data-dir="down" title="Mundur (S)">
-                <i class="fa fa-arrow-down"></i>
-            </button>
-            <button type="button" class="vs-dpad-btn" data-dir="right" title="Kanan (D)">
-                <i class="fa fa-arrow-right"></i>
-            </button>
-            <button type="button" class="vs-dpad-btn vs-dpad-reset" data-dir="reset" title="Reset Posisi Kamera">
-                <i class="fa fa-refresh"></i>
-            </button>
+        <div class="vs-steps-list">
+            <div class="vs-step-row"><span class="vs-step-num">01</span><div><strong>Pilih Merk &amp; Unit</strong><p>Buka tirai merk atau gunakan menu merk untuk melihat unit yang tersedia.</p></div></div>
+            <div class="vs-step-row"><span class="vs-step-num">02</span><div><strong>Inspeksi &amp; Cek Detail</strong><p>Periksa foto, spesifikasi, tahun, kilometer, lokasi, dan harga.</p></div></div>
+            <div class="vs-step-row"><span class="vs-step-num">03</span><div><strong>Hubungi / Pesan</strong><p>Login untuk transaksi atau jadwalkan cek motor langsung sebelum bayar.</p></div></div>
         </div>
+        <div class="vs-station-foot">
+            <a href="{{ route('cara-beli') }}" class="vs-station-link-btn">Buka Halaman Cara Beli <i class="fa fa-arrow-right"></i></a>
+        </div>
+    </aside>
 
-        <div class="vs-aisle-prompt" id="vsAislePrompt">
-            <span class="vs-aisle-dot"></span>
-            <p id="vsAislePromptText">
-                Kamu di Lobby Utama SIMORA. Pilih menu di atas atau klik unit motor di podium untuk inspeksi 3D.
-            </p>
-            <button type="button" class="vs-skip-intro-inline" id="vsSkipIntroBtn">
-                Lewati Intro <i class="fa fa-step-forward"></i>
+    <aside class="vs-station-panel" id="vsStationTentangKami" aria-label="Tentang SIMORA">
+        <div class="vs-station-head">
+            <div>
+                <span class="vs-station-tag">PROFIL</span>
+                <h3>Tentang SIMORA</h3>
+            </div>
+            <button type="button" class="vs-station-close" data-close-station><i class="fa fa-times"></i></button>
+        </div>
+        <p class="vs-about-lead"><strong>SIMORA</strong> adalah marketplace dan virtual showroom motor bekas yang menampilkan unit dari pengguna dan showroom secara transparan.</p>
+        <div class="vs-about-stats-grid">
+            <div class="vs-about-stat"><strong>{{ $motorTersedia ?? 0 }}</strong><span>Tersedia</span></div>
+            <div class="vs-about-stat"><strong>{{ $motorTerjual ?? 0 }}</strong><span>Terjual</span></div>
+            <div class="vs-about-stat"><strong>{{ $pelangganTerdaftar ?? 0 }}</strong><span>Pengguna</span></div>
+        </div>
+        <div class="vs-station-foot">
+            <a href="{{ route('about') }}" class="vs-station-link-btn">Baca Profil Lengkap <i class="fa fa-arrow-right"></i></a>
+        </div>
+    </aside>
+
+    <aside class="vs-station-panel" id="vsStationKontak" aria-label="Kontak SIMORA">
+        <div class="vs-station-head">
+            <div>
+                <span class="vs-station-tag">KONTAK &amp; LOKASI</span>
+                <h3>Hubungi SIMORA</h3>
+            </div>
+            <button type="button" class="vs-station-close" data-close-station><i class="fa fa-times"></i></button>
+        </div>
+        <div class="vs-contact-address">
+            <i class="fa fa-map-marker"></i>
+            <span>Jl. Klp. 3 No.22, RT.7, Lenteng Agung, Kec. Jagakarsa, Jakarta Selatan 12620</span>
+        </div>
+        <div class="vs-station-foot">
+            <a href="{{ route('lokasi') }}" class="vs-station-link-btn">Buka Halaman Kontak <i class="fa fa-arrow-right"></i></a>
+        </div>
+    </aside>
+
+    {{-- Bottom HUD: Petunjuk Kontrol Navigasi Ringkas --}}
+    <div class="vs-hud-bottom vs-v2-bottom">
+        <div class="vs-nav-hints" aria-label="Petunjuk kontrol navigasi 3D">
+            <span><i class="fa fa-hand-pointer-o" aria-hidden="true"></i> Klik tirai / motor</span>
+            <span><i class="fa fa-arrows" aria-hidden="true"></i> Geser untuk putar kamera</span>
+            <span><i class="fa fa-search-plus" aria-hidden="true"></i> Scroll untuk zoom</span>
+            <button type="button" class="vs-reset-cam-btn" id="vsResetCamBtn" title="Reset sudut kamera">
+                <i class="fa fa-refresh" aria-hidden="true"></i> Reset Kamera
             </button>
         </div>
     </div>
@@ -458,5 +283,5 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="{{ asset('frontend/js/DRACOLoader.js') }}"></script>
     <script src="{{ asset('frontend/js/GLTFLoader.js') }}"></script>
-    <script src="{{ asset('frontend/js/virtual-showroom-3d.js') }}"></script>
+    <script src="{{ asset('frontend/js/virtual-showroom-3d.js') }}?v={{ filemtime(public_path('frontend/js/virtual-showroom-3d.js')) }}"></script>
 @endpush

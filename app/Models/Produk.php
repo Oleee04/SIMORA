@@ -34,6 +34,7 @@ class Produk extends Model
         'reviewed_at',
         'deskripsi',
         'foto',
+        'model_3d',
         'id_user',
         'nama_penjual',
         'kota_penjual',
