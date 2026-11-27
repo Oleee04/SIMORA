@@ -18,7 +18,7 @@
 <table> 
     <!-- <tr> 
         <td align="center"> 
-            <img src="{{ asset('images/header.png') }}" width="50%"> 
+            <img src="{{ asset('image/simora-logo-light.svg') }}" width="180" alt="SIMORA"> 
         </td> 
     </tr> --> 
     <tr> 

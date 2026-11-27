@@ -210,8 +210,8 @@ class UserController extends Controller
         $tanggalAwal = $request->input('tanggal_awal'); 
         $tanggalAkhir = $request->input('tanggal_akhir'); 
  
-        $query =  User::whereBetween('created_at', [$tanggalAwal, $tanggalAkhir]) 
-            ->orderBy('id', 'desc'); 
+        $query =  User::whereBetween('created_at', [$tanggalAwal, $tanggalAkhir])
+            ->orderBy('id_user', 'desc'); 
  
         $user = $query->get(); 
         return view('backend.v_user.cetak', [ 

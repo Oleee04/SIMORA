@@ -27,21 +27,22 @@ class OrderController extends Controller
 
     public function statusProses()
     {
-        //
+        $orders = Order::with(['customer', 'payment', 'shipping', 'orderItems.produk'])
+            ->whereIn('status', ['pending', 'paid', 'shipped'])
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+        return view('backend.v_pesanan.index', compact('orders'));
     }
 
     public function statusSelesai()
     {
-        $order = Order::with(['customer', 'payment', 'shipping', 'orderItems.produk'])
+        $orders = Order::with(['customer', 'payment', 'shipping', 'orderItems.produk'])
             ->where('status', 'completed')
-            ->orderBy('id_order', 'desc')
+            ->orderBy('created_at', 'desc')
             ->get();
 
-        return view('backend.v_pesanan.selesai', [
-            'judul' => 'Pesanan',
-            'subJudul' => 'Pesanan Selesai',
-            'index' => $order
-        ]);
+        return view('backend.v_pesanan.index', compact('orders'));
     }
 
     private function ensureOrderOwner(Order $order): void
@@ -557,7 +558,21 @@ class OrderController extends Controller
             ],
         ];
 
-        $snapTransaction = Snap::createTransaction($params);
+        try {
+            $snapTransaction = Snap::createTransaction($params);
+        } catch (\Throwable $e) {
+            Log::error('Midtrans Snap gagal membuat transaksi: ' . $e->getMessage(), ['id_order' => $id_order]);
+            $order->update(['status' => 'pending']);
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => 'Gagal terhubung ke layanan pembayaran Midtrans. Silakan coba lagi atau pilih pembayaran tunai.',
+                ], 502);
+            }
+
+            return redirect()->route('order.checkout.page')
+                ->with('error', 'Gagal terhubung ke layanan pembayaran Midtrans. Silakan coba lagi atau pilih pembayaran tunai.');
+        }
 
         Payment::create([
             'id_order' => $id_order,
@@ -799,10 +814,7 @@ class OrderController extends Controller
 
     public function formOrderProses()
     {
-        return view('backend.v_pesanan.formproses', [
-            'judul' => 'Laporan',
-            'subJudul' => 'Laporan Pesanan Proses',
-        ]);
+        return $this->laporanPenjualan();
     }
 
     public function cetakOrderProses(Request $request)
@@ -819,18 +831,17 @@ class OrderController extends Controller
         $tanggalAwal = $request->input('tanggal_awal');
         $tanggalAkhir = $request->input('tanggal_akhir');
 
-        $order = Order::with(['customer', 'payment', 'shipping'])
+        $orders = Order::with(['customer', 'payment', 'shipping', 'user', 'orderItems.produk'])
             ->whereIn('status', ['paid', 'shipped'])
             ->whereBetween('created_at', [$tanggalAwal, $tanggalAkhir])
             ->orderBy('id_order', 'desc')
             ->get();
 
-        return view('backend.v_pesanan.cetakproses', [
-            'judul' => 'Laporan',
-            'subJudul' => 'Laporan Pesanan Proses',
+        return view('backend.v_pesanan.cetaklaporanpenjualan', [
+            'orders' => $orders,
             'tanggalAwal' => $tanggalAwal,
             'tanggalAkhir' => $tanggalAkhir,
-            'order' => $order
+            'totalPendapatan' => $orders->sum('total'),
         ]);
     }
 
