@@ -124,9 +124,8 @@ class CustomerController extends Controller
     {
         $loggedInUserId = Auth::user()->id_user;
 
-        if ($id_user != $loggedInUserId) {
-            return redirect()->route('customer.akun', ['id_user' => $loggedInUserId])
-                ->with('msgError', 'Anda tidak berhak mengakses akun ini.');
+        if ($id_user !== $loggedInUserId) {
+            abort(403, 'Anda tidak berhak mengakses akun ini.');
         }
 
         $customer = Customer::where('id_user', $id_user)->firstOrFail();
@@ -140,6 +139,10 @@ class CustomerController extends Controller
 
     public function updateAkun(Request $request, string $id_user)
     {
+        if ($id_user !== Auth::user()->id_user) {
+            abort(403, 'Anda tidak berhak mengubah akun ini.');
+        }
+
         $customer = Customer::where('id_user', $id_user)->firstOrFail();
 
         $rules = [

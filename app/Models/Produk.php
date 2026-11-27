@@ -16,8 +16,8 @@ class Produk extends Model
     protected $keyType = 'string';
 
     protected $fillable = [
-        'id_produk', 
-        'nama_motor',  
+        'id_produk',
+        'nama_motor',
         'merk',
         'tipe',
         'tahun',
@@ -25,11 +25,57 @@ class Produk extends Model
         'kondisi',
         'harga',
         'status',
+        'status_iklan',
+        'alasan_tolak',
+        'reviewed_by',
+        'reviewed_at',
         'deskripsi',
         'foto',
         'id_user',
-        'km',  
+        'nama_penjual',
+        'kota_penjual',
+        'kontak_penjual',
+        'km',
     ];
+
+    protected $casts = [
+        'reviewed_at' => 'datetime',
+    ];
+
+    /**
+     * Scope hanya produk yang lolos review dan tayang ke publik.
+     */
+    public function scopeTayang($query)
+    {
+        return $query->where('status', 'Tersedia')
+            ->where(function ($q) {
+                $q->where('status_iklan', 'Tayang')
+                    ->orWhereNull('status_iklan');
+            });
+    }
+
+    /**
+     * Deskripsi aman untuk publik: menyensor info kontak penjual jika sempat tersimpan di deskripsi lama.
+     */
+    public function getDeskripsiPublikAttribute(): string
+    {
+        $text = (string) ($this->deskripsi ?? '');
+        if ($text === '') {
+            return '';
+        }
+
+        // Hapus baris "Mitra Penjual: ... | Lokasi: ... | Kontak: ..." dari format lama
+        $text = preg_replace('/\r?\n*\s*Mitra Penjual:\s*[^\r\n]*/i', '', $text);
+        // Hapus pola "| Kontak: ..." jika tersisa
+        $text = preg_replace('/\|\s*Kontak:\s*[^\r\n]*/i', '', $text);
+
+        return trim($text);
+    }
+
+    public function isVisibleToPublic(): bool
+    {
+        return in_array($this->status_iklan ?? 'Tayang', ['Tayang', 'Terjual'], true);
+    }
 
     public function user() 
     { 

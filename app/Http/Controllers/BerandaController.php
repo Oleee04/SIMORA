@@ -234,16 +234,16 @@ class BerandaController extends Controller
 
     public function index() 
     { 
-        // Produk yang tampil di halaman beranda/customer
-        $produk = Produk::where('status', 'Tersedia')
+        // Produk yang tampil di halaman beranda/customer (hanya yang sudah lolos review & tayang)
+        $produk = Produk::tayang()
             ->orderBy('updated_at', 'desc')
             ->paginate(6); 
 
         // Total motor yang sudah terjual
         $motorTerjual = Produk::where('status', 'Terjual')->count();
 
-        // Total motor yang masih tersedia
-        $motorTersedia = Produk::where('status', 'Tersedia')->count();
+        // Total motor yang masih tersedia & tayang
+        $motorTersedia = Produk::tayang()->count();
 
         // Total pelanggan terdaftar
         $pelangganTerdaftar = DB::table('customer')->count();

@@ -69,7 +69,22 @@ class User extends Authenticatable
 
     public function customer()
     {
-        return $this->hasOne(Customer::class, 'user_id', 'id_user'); 
+        return $this->hasOne(Customer::class, 'id_user', 'id_user');
+    }
+
+    public function isAdmin(): bool
+    {
+        return in_array((string) $this->role, ['0', '1'], true);
+    }
+
+    public function isSuperAdmin(): bool
+    {
+        return (string) $this->role === '1';
+    }
+
+    public function isCustomer(): bool
+    {
+        return (string) $this->role === '2';
     }
 
     public function ulasan()

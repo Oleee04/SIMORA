@@ -39,7 +39,7 @@ class UserController extends Controller
         $validatedData = $request->validate([
             'nama' => 'required|max:255',
             'email' => 'required|max:255|email|unique:user',
-            'role' => 'required',
+            'role' => 'required|in:0,1,2',
             'hp' => 'required|min:10|max:13',
             'password' => 'required|min:4|confirmed',
             'foto' => 'image|mimes:jpeg,jpg,png,gif|file|max:1024',
@@ -47,6 +47,11 @@ class UserController extends Controller
             'foto.image' => 'Format gambar gunakan file dengan ekstensi jpeg, jpg, png, atau gif.',
             'foto.max' => 'Ukuran file gambar Maksimal adalah 1024 KB.'
         ]);
+
+        // Hanya SuperAdmin yang boleh membuat akun SuperAdmin
+        if ((string) $validatedData['role'] === '1' && !auth()->user()->isSuperAdmin()) {
+            abort(403, 'Hanya SuperAdmin yang dapat membuat akun SuperAdmin.');
+        }
 
         $validatedData['status'] = 0;
 
@@ -113,24 +118,36 @@ class UserController extends Controller
      */
     public function update(Request $request, string $id)
     {
-        //ddd($request); 
-        $user = User::findOrFail($id); 
-        $rules = [ 
-            'nama' => 'required|max:255', 
-            'role' => 'required', 
-            'status' => 'required', 
-            'hp' => 'required|min:10|max:13', 
-            'foto' => 'image|mimes:jpeg,jpg,png,gif|file|max:1024', 
-        ]; 
-        $messages = [ 
-            'foto.image' => 'Format gambar gunakan file dengan ekstensi jpeg, jpg, png, atau gif.', 
-            'foto.max' => 'Ukuran file gambar Maksimal adalah 1024 KB.' 
-        ]; 
-  
-        if ($request->email != $user->email) { 
-            $rules['email'] = 'required|max:255|email|unique:user'; 
-        } 
-        $validatedData = $request->validate($rules, $messages); 
+        $user = User::findOrFail($id);
+        $actor = auth()->user();
+
+        $rules = [
+            'nama' => 'required|max:255',
+            'role' => 'required|in:0,1,2',
+            'status' => 'required|in:0,1',
+            'hp' => 'required|min:10|max:13',
+            'foto' => 'image|mimes:jpeg,jpg,png,gif|file|max:1024',
+        ];
+        $messages = [
+            'foto.image' => 'Format gambar gunakan file dengan ekstensi jpeg, jpg, png, atau gif.',
+            'foto.max' => 'Ukuran file gambar Maksimal adalah 1024 KB.'
+        ];
+
+        if ($request->email != $user->email) {
+            $rules['email'] = 'required|max:255|email|unique:user';
+        }
+        $validatedData = $request->validate($rules, $messages);
+
+        // Proteksi eskalasi role: non-SuperAdmin tidak boleh mengubah akun SuperAdmin atau menaikkan ke SuperAdmin
+        $targetRole = (string) $validatedData['role'];
+        if (!$actor->isSuperAdmin() && ($user->isSuperAdmin() || $targetRole === '1')) {
+            abort(403, 'Anda tidak berhak mengubah role SuperAdmin.');
+        }
+
+        // User tidak diperbolehkan mengubah role dirinya sendiri
+        if ($actor->id_user === $user->id_user) {
+            $validatedData['role'] = $user->role;
+        }
   
         // menggunakan ImageHelper 
         if ($request->file('foto')) { 

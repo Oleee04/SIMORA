@@ -106,6 +106,7 @@ class ProdukController extends Controller
 
         $validatedData['id_produk'] = $newIdProduk;
         $validatedData['id_user'] = auth()->user()->id_user;
+        $validatedData['status_iklan'] = $validatedData['status'] === 'Terjual' ? 'Terjual' : 'Tayang';
 
         if ($request->hasFile('foto')) {
             $file = $request->file('foto');
@@ -201,6 +202,11 @@ class ProdukController extends Controller
         ]);
 
         $validatedData['id_user'] = auth()->user()->id_user;
+        if ($validatedData['status'] === 'Terjual') {
+            $validatedData['status_iklan'] = 'Terjual';
+        } elseif (($produk->status_iklan ?? null) === 'Terjual') {
+            $validatedData['status_iklan'] = 'Tayang';
+        }
 
         if ($request->hasFile('foto')) {
             if ($produk->foto) {
@@ -358,10 +364,58 @@ class ProdukController extends Controller
         ]);
     }
 
+    /**
+     * Admin menyetujui iklan yang menunggu review agar tayang di marketplace.
+     */
+    public function approve(string $id)
+    {
+        $produk = Produk::findOrFail($id);
+        $produk->update([
+            'status' => 'Tersedia',
+            'status_iklan' => 'Tayang',
+            'alasan_tolak' => null,
+            'reviewed_by' => auth()->user()->id_user,
+            'reviewed_at' => now(),
+        ]);
+
+        return redirect()->route('backend.produk.index')
+            ->with('success', 'Iklan motor "' . $produk->nama_motor . '" berhasil disetujui dan sekarang tayang.');
+    }
+
+    /**
+     * Admin menolak iklan yang menunggu review.
+     */
+    public function reject(Request $request, string $id)
+    {
+        $validated = $request->validate([
+            'alasan_tolak' => 'nullable|string|max:500',
+        ]);
+
+        $produk = Produk::findOrFail($id);
+        $produk->update([
+            'status_iklan' => 'Ditolak',
+            'alasan_tolak' => $validated['alasan_tolak'] ?? 'Data atau foto belum memenuhi syarat.',
+            'reviewed_by' => auth()->user()->id_user,
+            'reviewed_at' => now(),
+        ]);
+
+        return redirect()->route('backend.produk.index')
+            ->with('success', 'Iklan motor "' . $produk->nama_motor . '" telah ditolak.');
+    }
+
     public function detail(string $id)
     {
-        $fotoProdukTambahan = FotoProduk::where('id_produk', $id)->get();
         $detail = Produk::findOrFail($id);
+
+        if (!$detail->isVisibleToPublic()) {
+            $user = auth()->user();
+            $canInspect = $user && ($user->isAdmin() || $detail->id_user === $user->id_user);
+            if (!$canInspect) {
+                abort(404);
+            }
+        }
+
+        $fotoProdukTambahan = FotoProduk::where('id_produk', $id)->get();
 
         return view('v_produk.detail', [
             'judul' => 'Detail Produk',
@@ -386,7 +440,7 @@ class ProdukController extends Controller
             'harga.in' => 'Rentang harga yang dipilih tidak valid.',
         ]);
 
-        $query = Produk::where('status', 'Tersedia');
+        $query = Produk::tayang();
 
         if (!empty($validated['merk'])) {
             $query->where('merk', $validated['merk']);
@@ -437,8 +491,12 @@ class ProdukController extends Controller
             asset('frontend/cutouts/motor_beat_red.png'),
         ];
 
-        // Ambil unit motor tersedia terlebih dahulu, lalu motor terbaru
-        $motors = Produk::orderByRaw("CASE WHEN status = 'Tersedia' THEN 0 ELSE 1 END")
+        // Ambil hanya unit motor yang sudah lolos review (Tayang) atau Terjual (tidak menampilkan Menunggu Review/Ditolak)
+        $motors = Produk::where(function ($q) {
+                $q->whereIn('status_iklan', ['Tayang', 'Terjual'])
+                    ->orWhereNull('status_iklan');
+            })
+            ->orderByRaw("CASE WHEN status = 'Tersedia' THEN 0 ELSE 1 END")
             ->orderBy('updated_at', 'desc')
             ->take(12)
             ->get()
@@ -497,10 +555,10 @@ class ProdukController extends Controller
             'no_wa'        => 'required|string|max:20',
             'kota'         => 'required|string|max:50',
             'nama_motor'   => 'required|string|max:100',
-            'merk'         => 'required|string',
+            'merk'         => 'required|in:Yamaha,Honda,Suzuki,Kawasaki,Benelli,Yadea',
             'tahun'        => 'required|numeric|min:2000|max:2030',
             'harga'        => 'required|numeric|min:1000000',
-            'kondisi'      => 'required|string',
+            'kondisi'      => 'required|in:Sangat Baik,sangat baik,Baik,Cukup,Perlu Perhatian',
             'foto'         => 'nullable|image|mimes:jpeg,png,jpg|max:5120',
         ], [
             'nama_penjual.required' => 'Nama pemilik/mitra wajib diisi.',
@@ -508,9 +566,11 @@ class ProdukController extends Controller
             'kota.required'         => 'Kota/Lokasi wajib diisi.',
             'nama_motor.required'   => 'Nama dan tipe motor wajib diisi.',
             'merk.required'         => 'Merk motor wajib dipilih.',
+            'merk.in'               => 'Merk motor yang dipilih tidak valid.',
             'tahun.required'        => 'Tahun pembuatan wajib diisi.',
             'harga.required'        => 'Ekspektasi harga jual wajib diisi.',
             'kondisi.required'      => 'Kondisi fisik & mesin wajib dipilih.',
+            'kondisi.in'            => 'Kondisi fisik & mesin tidak valid.',
         ]);
 
         $fotoName = null;
@@ -526,6 +586,11 @@ class ProdukController extends Controller
             $idProduk = 'P' . strtoupper(substr($request->merk, 0, 1)) . rand(100, 999);
         }
 
+        $kondisiNormalized = strtolower($request->kondisi) === 'sangat baik'
+            ? 'sangat baik'
+            : $request->kondisi;
+
+        // Simpan kontak penjual di kolom terpisah (bukan di deskripsi publik) dan masuk status Menunggu Review
         Produk::create([
             'id_produk'       => $idProduk,
             'nama_motor'      => $request->nama_motor,
@@ -534,12 +599,16 @@ class ProdukController extends Controller
             'tahun'           => $request->tahun,
             'kapasitas_mesin' => $request->kapasitas_mesin ?? 125,
             'km'              => $request->km ?? 10000,
-            'kondisi'         => $request->kondisi,
+            'kondisi'         => $kondisiNormalized,
             'harga'           => $request->harga,
-            'status'          => 'Tersedia', // Langsung tayang di marketplace
-            'deskripsi'       => ($request->deskripsi ?? 'Unit motor bekas berkualitas dari mitra penjual terverifikasi.') . "\n\nMitra Penjual: {$request->nama_penjual} | Lokasi: {$request->kota} | Kontak: {$request->no_wa}",
+            'status'          => 'Tersedia',
+            'status_iklan'    => 'Menunggu Review',
+            'deskripsi'       => $request->deskripsi ?: 'Motor bekas yang diajukan penjual melalui SIMORA.',
             'foto'            => $fotoName,
-            'id_user'         => auth()->id() ?? 'UA001',
+            'id_user'         => auth()->user()->id_user,
+            'nama_penjual'    => $request->nama_penjual,
+            'kota_penjual'    => $request->kota,
+            'kontak_penjual'  => $request->no_wa,
         ]);
 
         return redirect()->route('jual.motor')->with('success_submission', [
@@ -547,7 +616,7 @@ class ProdukController extends Controller
             'nama_penjual' => $request->nama_penjual,
             'harga'        => $request->harga,
             'id_produk'    => $idProduk,
-            'no_wa'        => $request->no_wa,
+            'status_iklan' => 'Menunggu Review',
         ]);
     }
 }

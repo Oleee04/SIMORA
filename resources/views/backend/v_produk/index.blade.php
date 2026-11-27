@@ -927,6 +927,12 @@
 
                                     <div class="produk-code">
                                         ID: {{ $row->id_produk }}
+                                        @if ($row->nama_penjual)
+                                            &bull; Penjual: {{ $row->nama_penjual }}
+                                        @endif
+                                        @if ($row->kontak_penjual)
+                                            &bull; WA: {{ $row->kontak_penjual }}
+                                        @endif
                                     </div>
                                 </td>
 
@@ -957,10 +963,23 @@
                                 </td>
 
                                 <td class="text-center">
-                                    @if ($row->status == 'Tersedia')
+                                    @php
+                                        $statusIklan = $row->status_iklan ?? ($row->status === 'Terjual' ? 'Terjual' : 'Tayang');
+                                    @endphp
+                                    @if ($statusIklan === 'Menunggu Review')
+                                        <span class="badge-soft warning">
+                                            <i class="fas fa-clock"></i>
+                                            Menunggu Review
+                                        </span>
+                                    @elseif ($statusIklan === 'Ditolak')
+                                        <span class="badge-soft danger">
+                                            <i class="fas fa-ban"></i>
+                                            Ditolak
+                                        </span>
+                                    @elseif ($row->status == 'Tersedia')
                                         <span class="badge-soft success">
                                             <i class="fas fa-check-circle"></i>
-                                            Tersedia
+                                            Tayang
                                         </span>
                                     @else
                                         <span class="badge-soft secondary">
@@ -972,6 +991,42 @@
 
                                 <td class="text-center">
                                     <div class="action-buttons">
+                                        @if (in_array($statusIklan, ['Menunggu Review', 'Ditolak'], true))
+                                            <form
+                                                method="POST"
+                                                action="{{ route('backend.produk.approve', $row->id_produk) }}"
+                                                style="display:inline-block; margin:0;"
+                                            >
+                                                @csrf
+                                                <button
+                                                    type="submit"
+                                                    class="btn-action"
+                                                    style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;"
+                                                    title="Setujui & Tayangkan Iklan"
+                                                >
+                                                    <i class="fas fa-check"></i>
+                                                </button>
+                                            </form>
+                                        @endif
+
+                                        @if ($statusIklan === 'Menunggu Review')
+                                            <form
+                                                method="POST"
+                                                action="{{ route('backend.produk.reject', $row->id_produk) }}"
+                                                style="display:inline-block; margin:0;"
+                                            >
+                                                @csrf
+                                                <button
+                                                    type="submit"
+                                                    class="btn-action"
+                                                    style="background:#fff1f2;color:#dc2626;border:1px solid #fecdd3;"
+                                                    title="Tolak Iklan"
+                                                >
+                                                    <i class="fas fa-times"></i>
+                                                </button>
+                                            </form>
+                                        @endif
+
                                         <a
                                             href="{{ route('backend.produk.edit', $row->id_produk) }}"
                                             class="btn-action btn-edit"

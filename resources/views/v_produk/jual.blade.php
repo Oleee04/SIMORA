@@ -306,13 +306,13 @@
         <div class="jual-success-alert">
             <i class="fa fa-check-circle"></i>
             <div style="flex: 1;">
-                <h3>Pengajuan Motor Berhasil Diterbitkan ke Marketplace!</h3>
+                <h3>Pengajuan Motor Berhasil Dikirim & Menunggu Review Admin</h3>
                 <p>
-                    Unit <strong>{{ $sub['nama_motor'] }}</strong> (ID: {{ $sub['id_produk'] }}) milik <strong>{{ $sub['nama_penjual'] }}</strong> senilai <strong>Rp {{ number_format($sub['harga'], 0, ',', '.') }}</strong> telah berhasil ditambahkan ke katalog marketplace dan 3D Virtual Showroom SIMORA.
+                    Unit <strong>{{ $sub['nama_motor'] }}</strong> (ID: {{ $sub['id_produk'] }}) milik <strong>{{ $sub['nama_penjual'] }}</strong> senilai <strong>Rp {{ number_format($sub['harga'], 0, ',', '.') }}</strong> telah diterima dengan status <strong>Menunggu Review</strong>. Unit akan tayang di marketplace setelah disetujui oleh admin SIMORA.
                 </p>
                 <div style="display: flex; gap: 10px; flex-wrap: wrap;">
                     <a href="{{ route('produk.all') }}" class="btn-submit-jual" style="padding: 9px 18px; font-size: 13px; text-decoration: none;">
-                        <i class="fa fa-motorcycle"></i> Lihat di Katalog Marketplace
+                        <i class="fa fa-motorcycle"></i> Lihat Katalog Marketplace
                     </a>
                     <a href="https://wa.me/6281234567890?text=Halo%20Admin%20SIMORA%2C%20saya%20sudah%20mengajukan%20jual%20motor%20{{ urlencode($sub['nama_motor']) }}%20(ID%3A%20{{ $sub['id_produk'] }})" target="_blank" class="btn-submit-jual" style="background: #16a34a; padding: 9px 18px; font-size: 13px; text-decoration: none;">
                         <i class="fa fa-whatsapp"></i> Konfirmasi ke Tim Kurator WA

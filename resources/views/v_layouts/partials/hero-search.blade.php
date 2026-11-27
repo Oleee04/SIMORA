@@ -6,15 +6,19 @@
         asset('frontend/cutouts/motor_beat_red.png'),
     ];
 
-    // Ambil data motor realtime langsung dari database (Prioritas unit Tersedia)
-    $dbMotors = \App\Models\Produk::where('status', 'Tersedia')
+    // Ambil data motor realtime langsung dari database (Hanya unit Tayang yang lolos review)
+    $dbMotors = \App\Models\Produk::tayang()
         ->orderBy('updated_at', 'desc')
         ->take(12)
         ->get();
 
-    // Jika unit tersedia kurang dari 6, sertakan juga unit lainnya agar showroom tetap penuh
+    // Jika unit tersedia kurang dari 6, sertakan juga unit Terjual (tetap mengecualikan Menunggu Review / Ditolak)
     if ($dbMotors->count() < 6) {
         $extraMotors = \App\Models\Produk::whereNotIn('id_produk', $dbMotors->pluck('id_produk'))
+            ->where(function ($q) {
+                $q->whereIn('status_iklan', ['Tayang', 'Terjual'])
+                    ->orWhereNull('status_iklan');
+            })
             ->orderBy('updated_at', 'desc')
             ->take(6 - $dbMotors->count())
             ->get();

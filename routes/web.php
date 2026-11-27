@@ -36,147 +36,114 @@ Route::get('/cara-beli', function () {
 Route::post('/midtrans/callback', [OrderController::class, 'callback']);
 
 
-// Backend Routes
-Route::get('backend/beranda', [BerandaController::class, 'berandaBackend'])
-    ->name('backend.beranda')
-    ->middleware('auth'); 
- 
 // Login/Logout Routes (Backend dialihkan ke Single Login SIMORA)
 Route::get('backend/login', function () {
     return redirect()->route('login');
-})->name('backend.login'); 
+})->name('backend.login');
 
-Route::post('backend/login', [LoginController::class, 'authenticate']); 
+Route::post('backend/login', [LoginController::class, 'authenticate']);
 
 Route::post('backend/logout', [LoginController::class, 'logout'])
-    ->name('backend.logout'); 
-
-
-// Route untuk User 
-Route::resource('backend/user', UserController::class, ['as' => 'backend'])
-    ->middleware('auth'); 
-
-Route::put('backend/user/{user}', [UserController::class, 'update'])
-    ->name('backend.user.update');
-
-
-// Route untuk laporan user 
-Route::get('backend/laporan/formuser', [UserController::class, 'formUser'])
-    ->name('backend.laporan.formuser')
-    ->middleware('auth'); 
-
-Route::post('backend/laporan/cetakuser', [UserController::class, 'cetakUser'])
-    ->name('backend.laporan.cetakuser')
-    ->middleware('auth'); 
- 
-
-// Route untuk Pesanan/Order Backend
-Route::get('backend/pesanan', [OrderController::class, 'index'])
-    ->name('backend.pesanan.index')
+    ->name('backend.logout')
     ->middleware('auth');
 
-Route::get('backend/pesanan/proses', [OrderController::class, 'statusProses'])
-    ->name('pesanan.proses')
-    ->middleware('auth');
+// Seluruh Rute Backend Wajib Login & Role Admin / SuperAdmin
+Route::middleware(['auth', 'role:admin,superadmin'])->group(function () {
+    Route::get('backend/beranda', [BerandaController::class, 'berandaBackend'])
+        ->name('backend.beranda');
 
-Route::get('backend/pesanan/selesai', [OrderController::class, 'statusSelesai'])
-    ->name('pesanan.selesai')
-    ->middleware('auth');
+    // Route untuk User
+    Route::resource('backend/user', UserController::class, ['as' => 'backend']);
 
-Route::get('backend/pesanan/detail/{id}', [OrderController::class, 'statusDetail'])
-    ->name('pesanan.detail')
-    ->middleware('auth');
+    // Route untuk laporan user
+    Route::get('backend/laporan/formuser', [UserController::class, 'formUser'])
+        ->name('backend.laporan.formuser');
 
-Route::put('backend/pesanan/update/{id}', [OrderController::class, 'statusUpdate'])
-    ->name('pesanan.update')
-    ->middleware('auth');
+    Route::post('backend/laporan/cetakuser', [UserController::class, 'cetakUser'])
+        ->name('backend.laporan.cetakuser');
 
-Route::get('backend/pesanan/invoice/{id}', [OrderController::class, 'invoiceBackend'])
-    ->name('pesanan.invoice')
-    ->middleware('auth');
+    // Route untuk Pesanan/Order Backend
+    Route::get('backend/pesanan', [OrderController::class, 'index'])
+        ->name('backend.pesanan.index');
 
+    Route::get('backend/pesanan/proses', [OrderController::class, 'statusProses'])
+        ->name('pesanan.proses');
 
-// Route untuk laporan pesanan
-Route::get('backend/laporan/formorderproses', [OrderController::class, 'formOrderProses'])
-    ->name('backend.laporan.formorderproses')
-    ->middleware('auth');
+    Route::get('backend/pesanan/selesai', [OrderController::class, 'statusSelesai'])
+        ->name('pesanan.selesai');
 
-Route::post('backend/laporan/cetakorderproses', [OrderController::class, 'cetakOrderProses'])
-    ->name('backend.laporan.cetakorderproses')
-    ->middleware('auth');
+    Route::get('backend/pesanan/detail/{id}', [OrderController::class, 'statusDetail'])
+        ->name('pesanan.detail');
 
-Route::get('backend/laporan/penjualan', [OrderController::class, 'laporanPenjualan'])
-    ->name('backend.laporan.penjualan')
-    ->middleware('auth');
+    Route::put('backend/pesanan/update/{id}', [OrderController::class, 'statusUpdate'])
+        ->name('pesanan.update');
 
-Route::post('backend/laporan/penjualan/filter', [OrderController::class, 'filterLaporanPenjualan'])
-    ->name('backend.laporan.penjualan.filter')
-    ->middleware('auth');
+    Route::get('backend/pesanan/invoice/{id}', [OrderController::class, 'invoiceBackend'])
+        ->name('pesanan.invoice');
 
-Route::get('backend/laporan/penjualan/reset', [OrderController::class, 'resetLaporanPenjualan'])
-    ->name('backend.laporan.penjualan.reset')
-    ->middleware('auth');
+    // Route untuk laporan pesanan
+    Route::get('backend/laporan/formorderproses', [OrderController::class, 'formOrderProses'])
+        ->name('backend.laporan.formorderproses');
 
-Route::get(
-    'backend/laporan/penjualan/cetak',
-    [OrderController::class, 'cetakLaporanPenjualan']
-)->name('backend.laporan.penjualan.cetak')
- ->middleware('auth');
+    Route::post('backend/laporan/cetakorderproses', [OrderController::class, 'cetakOrderProses'])
+        ->name('backend.laporan.cetakorderproses');
 
-Route::post('backend/laporan/cetakorderselesai', [OrderController::class, 'cetakOrderSelesai'])
-    ->name('backend.laporan.cetakorderselesai')
-    ->middleware('auth');
+    Route::get('backend/laporan/penjualan', [OrderController::class, 'laporanPenjualan'])
+        ->name('backend.laporan.penjualan');
 
+    Route::post('backend/laporan/penjualan/filter', [OrderController::class, 'filterLaporanPenjualan'])
+        ->name('backend.laporan.penjualan.filter');
 
-// Route untuk Produk 
-Route::resource('backend/produk', ProdukController::class, ['as' => 'backend'])
-    ->middleware('auth'); 
+    Route::get('backend/laporan/penjualan/reset', [OrderController::class, 'resetLaporanPenjualan'])
+        ->name('backend.laporan.penjualan.reset');
 
-// Route untuk menambahkan foto 
-Route::post('foto-produk/store', [ProdukController::class, 'storeFoto'])
-    ->name('backend.foto_produk.store')
-    ->middleware('auth'); 
+    Route::get('backend/laporan/penjualan/cetak', [OrderController::class, 'cetakLaporanPenjualan'])
+        ->name('backend.laporan.penjualan.cetak');
 
-// Route untuk menghapus foto
-Route::delete('foto-produk/{id}', [ProdukController::class, 'destroyFoto'])
-    ->name('backend.foto_produk.destroy')
-    ->middleware('auth');
+    Route::post('backend/laporan/cetakorderselesai', [OrderController::class, 'cetakOrderSelesai'])
+        ->name('backend.laporan.cetakorderselesai');
 
-// Route untuk laporan produk 
-Route::get('/backend/produk/export/excel', [ProdukController::class, 'exportExcel'])
-    ->name('backend.produk.export.excel');
+    // Route untuk Produk & Review Iklan
+    Route::get('backend/produk/export/excel', [ProdukController::class, 'exportExcel'])
+        ->name('backend.produk.export.excel');
 
-Route::get('backend/laporan/formproduk', [ProdukController::class, 'formProduk'])
-    ->name('backend.laporan.formproduk')
-    ->middleware('auth'); 
+    Route::post('backend/produk/{id}/approve', [ProdukController::class, 'approve'])
+        ->name('backend.produk.approve');
 
-Route::post('backend/laporan/cetakproduk', [ProdukController::class, 'cetakProduk'])
-    ->name('backend.laporan.cetakproduk')
-    ->middleware('auth');
+    Route::post('backend/produk/{id}/reject', [ProdukController::class, 'reject'])
+        ->name('backend.produk.reject');
 
+    Route::resource('backend/produk', ProdukController::class, ['as' => 'backend']);
 
-// Route untuk Customer 
-Route::resource('backend/customer', CustomerController::class, ['as' => 'backend'])
-    ->middleware('auth');
+    // Route untuk menambahkan & menghapus foto produk
+    Route::post('foto-produk/store', [ProdukController::class, 'storeFoto'])
+        ->name('backend.foto_produk.store');
 
-Route::get('/backend/customer', [CustomerController::class, 'index'])
-    ->name('backend.customer.index');
+    Route::delete('foto-produk/{id}', [ProdukController::class, 'destroyFoto'])
+        ->name('backend.foto_produk.destroy');
 
-Route::get('backend/customer/{id}', [CustomerController::class, 'show'])
-    ->name('backend.customer.show');
+    // Route untuk laporan produk
+    Route::get('backend/laporan/formproduk', [ProdukController::class, 'formProduk'])
+        ->name('backend.laporan.formproduk');
 
+    Route::post('backend/laporan/cetakproduk', [ProdukController::class, 'cetakProduk'])
+        ->name('backend.laporan.cetakproduk');
 
-// Route untuk TOPSIS
-Route::get('backend/topsis', [TopsisController::class, 'index'])->name('backend.topsis.index')->middleware('auth');
-Route::get('backend/topsis/manual', [TopsisController::class, 'manual'])->name('backend.topsis.manual')->middleware('auth');
-Route::post('backend/topsis/manual', [TopsisController::class, 'prosesManual'])->name('backend.topsis.prosesManual')->middleware('auth');
-Route::post('backend/topsis/manual/reset', [TopsisController::class, 'resetManual'])->name('backend.topsis.resetManual')->middleware('auth');
-Route::get('backend/topsis/tentang', [TopsisController::class, 'tentang'])->name('backend.topsis.tentang')->middleware('auth');
-Route::post('backend/topsis/upload', [TopsisController::class, 'uploadExcel'])->name('backend.topsis.upload')->middleware('auth');
-Route::get('/topsis/download-excel', [TopsisController::class, 'downloadExcel'])->name('backend.topsis.downloadExcel')->middleware('auth');
-Route::get('backend/topsis/hasil', [TopsisController::class, 'hasil'])->name('backend.topsis.hasil')->middleware('auth');
-Route::get('backend/topsis/upload', function () {
-    return redirect()->route('backend.topsis.index');
+    // Route untuk Customer
+    Route::resource('backend/customer', CustomerController::class, ['as' => 'backend']);
+
+    // Route untuk TOPSIS
+    Route::get('backend/topsis', [TopsisController::class, 'index'])->name('backend.topsis.index');
+    Route::get('backend/topsis/manual', [TopsisController::class, 'manual'])->name('backend.topsis.manual');
+    Route::post('backend/topsis/manual', [TopsisController::class, 'prosesManual'])->name('backend.topsis.prosesManual');
+    Route::post('backend/topsis/manual/reset', [TopsisController::class, 'resetManual'])->name('backend.topsis.resetManual');
+    Route::get('backend/topsis/tentang', [TopsisController::class, 'tentang'])->name('backend.topsis.tentang');
+    Route::post('backend/topsis/upload', [TopsisController::class, 'uploadExcel'])->name('backend.topsis.upload');
+    Route::get('/topsis/download-excel', [TopsisController::class, 'downloadExcel'])->name('backend.topsis.downloadExcel');
+    Route::get('backend/topsis/hasil', [TopsisController::class, 'hasil'])->name('backend.topsis.hasil');
+    Route::get('backend/topsis/upload', function () {
+        return redirect()->route('backend.topsis.index');
+    });
 });
 
 
@@ -203,11 +170,13 @@ Route::get('/produk/all', [ProdukController::class, 'produkAll'])
 Route::get('/api/showroom-motors', [ProdukController::class, 'apiShowroomMotors'])
     ->name('api.showroom.motors');
 
-// Marketplace Routes: Jual / Titip Jual Motor
-Route::get('/jual-motor', [ProdukController::class, 'jualMotor'])
-    ->name('jual.motor');
-Route::post('/jual-motor', [ProdukController::class, 'prosesJualMotor'])
-    ->name('jual.motor.proses');
+// Marketplace Routes: Jual / Titip Jual Motor (Wajib Login)
+Route::middleware('auth')->group(function () {
+    Route::get('/jual-motor', [ProdukController::class, 'jualMotor'])
+        ->name('jual.motor');
+    Route::post('/jual-motor', [ProdukController::class, 'prosesJualMotor'])
+        ->name('jual.motor.proses');
+});
 
 // Unified Login Routes (Admin & Customer satu pintu)
 Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');

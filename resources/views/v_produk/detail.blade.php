@@ -536,7 +536,7 @@
             <div class="short-desc-box">
                 <h4>Deskripsi Motor</h4>
                 <p>
-                    {{ $row->deskripsi ? \Illuminate\Support\Str::limit(strip_tags($row->deskripsi), 180) : 'Motor siap pakai dan informasi deskripsi belum tersedia.' }}
+                    {{ $row->deskripsi_publik ? \Illuminate\Support\Str::limit(strip_tags($row->deskripsi_publik), 180) : 'Motor siap pakai dan informasi deskripsi belum tersedia.' }}
                 </p>
             </div>
 

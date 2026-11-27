@@ -44,12 +44,32 @@ class OrderController extends Controller
         ]);
     }
 
+    private function ensureOrderOwner(Order $order): void
+    {
+        $user = Auth::user();
+        if (!$user) {
+            abort(403, 'Anda tidak berhak mengakses pesanan ini.');
+        }
+
+        $customer = Customer::where('id_user', $user->id_user)->first();
+        $ownsByCustomer = $customer && $order->id_customer === $customer->id_customer;
+        $ownsByUser = $order->id_user && $order->id_user === $user->id_user;
+
+        if (!$ownsByCustomer && !$ownsByUser) {
+            abort(403, 'Anda tidak berhak mengakses pesanan ini.');
+        }
+    }
+
     public function statusDetail(string $id)
     {
         $order = Order::with(['customer.user', 'payment', 'shipping', 'orderItems.produk', 'orderItems.ulasan'])
             ->findOrFail($id);
 
         $isAdmin = request()->is('backend/*');
+
+        if (!$isAdmin) {
+            $this->ensureOrderOwner($order);
+        }
 
         return view($isAdmin ? 'backend.v_pesanan.detail' : 'v_order.detail', [
             'judul' => 'Pesanan',
@@ -88,8 +108,8 @@ class OrderController extends Controller
     }
     public function addToCart(string $id)
     {
-        $produk = Produk::where('id_produk', $id)
-            ->where('status', 'Tersedia')
+        $produk = Produk::tayang()
+            ->where('id_produk', $id)
             ->first();
 
         if (!$produk) {
@@ -128,8 +148,8 @@ class OrderController extends Controller
                 $id = trim($id);
                 if (empty($id)) continue;
 
-                $produk = Produk::where('id_produk', $id)
-                    ->where('status', 'Tersedia')
+                $produk = Produk::tayang()
+                    ->where('id_produk', $id)
                     ->first();
 
                 if ($produk) {
@@ -580,6 +600,9 @@ class OrderController extends Controller
 
     public function updatePaymentMethod(Request $request, string $id)
     {
+        $order = Order::findOrFail($id);
+        $this->ensureOrderOwner($order);
+
         $request->validate([
             'metode' => 'required|string|max:50',
         ]);
@@ -722,6 +745,7 @@ class OrderController extends Controller
     public function forcePaid(Request $request, string $id)
     {
         $order = Order::with(['orderItems.produk'])->findOrFail($id);
+        $this->ensureOrderOwner($order);
 
         $payment = Payment::where('id_order', $id)->first();
 
@@ -930,6 +954,8 @@ class OrderController extends Controller
     {
         $order = Order::with(['customer.user', 'payment', 'shipping', 'orderItems.produk'])
             ->findOrFail($id);
+
+        $this->ensureOrderOwner($order);
 
         return view('v_order.invoice', [
             'order' => $order,
