@@ -47,6 +47,8 @@ class User extends Authenticatable
             0 => 'A', // Admin
             1 => 'S', // SuperAdmin
             2 => 'C', // Customer
+            3 => 'K', // Kasir
+            4 => 'M', // Mitra Showroom
         ];
 
         return $map[$role] ?? 'X'; // 'X' sebagai default jika role tidak ditemukan
@@ -85,6 +87,43 @@ class User extends Authenticatable
     public function isCustomer(): bool
     {
         return (string) $this->role === '2';
+    }
+
+    public function isKasir(): bool
+    {
+        return (string) $this->role === '3';
+    }
+
+    public function isMitra(): bool
+    {
+        return (string) $this->role === '4';
+    }
+
+    /**
+     * Pengguna yang boleh membeli/menjual (Customer & Mitra Showroom).
+     */
+    public function isPembeliPenjual(): bool
+    {
+        return in_array((string) $this->role, ['2', '4'], true);
+    }
+
+    /**
+     * Pengguna yang boleh membuka menu Kasir (Kasir, Admin, SuperAdmin).
+     */
+    public function canAccessKasir(): bool
+    {
+        return in_array((string) $this->role, ['0', '1', '3'], true);
+    }
+
+    public function roleLabel(): string
+    {
+        return [
+            '0' => 'Admin',
+            '1' => 'Super Admin',
+            '2' => 'Pengguna',
+            '3' => 'Kasir',
+            '4' => 'Mitra Showroom',
+        ][(string) $this->role] ?? 'Tidak diketahui';
     }
 
     public function ulasan()

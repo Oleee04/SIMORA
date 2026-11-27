@@ -13,6 +13,7 @@ use App\Http\Controllers\TopsisController;
 use App\Http\Controllers\ElectreController;
 use App\Http\Controllers\UlasanController;
 use App\Http\Controllers\DisplayModeController;
+use App\Http\Controllers\KasirController;
 use App\Models\Order;
 
 Route::get('/', function () { 
@@ -212,6 +213,11 @@ Route::post('/logout', [LoginController::class, 'logout'])
 // Sinkronisasi unit motor dari 3D Showroom ke Keranjang Belanja
 Route::match(['get', 'post'], '/cart/sync-showroom', [OrderController::class, 'syncShowroom'])
     ->name('order.syncShowroom');
+
+// Menu Kasir: hanya Kasir, Admin, dan SuperAdmin (dibatasi di server)
+Route::get('/kasir', [KasirController::class, 'index'])
+    ->name('kasir.index')
+    ->middleware(['auth', 'role:kasir,admin,superadmin']);
 
 // Group route untuk customer 
 Route::middleware('is.customer')->group(function () { 

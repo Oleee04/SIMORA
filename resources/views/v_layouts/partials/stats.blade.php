@@ -4,9 +4,9 @@
             <div class="stats-strip-inner">
 
                 <div class="stats-intro">
-                    <div class="stats-label">Statistik Showroom</div>
+                    <div class="stats-label">Data Realtime</div>
                     <h2 class="stats-title">
-                        Dipercaya Pelanggan <span>SIMORA</span>
+                        Ringkasan <span>SIMORA</span>
                     </h2>
                 </div>
 
@@ -15,7 +15,7 @@
                         <i class="fa fa-motorcycle"></i>
                     </div>
                     <div>
-                        <h3 class="stats-number">{{ $motorTerjual ?? 0 }}+</h3>
+                        <h3 class="stats-number">{{ $motorTerjual ?? 0 }}</h3>
                         <p class="stats-text">Motor Terjual</p>
                     </div>
                 </div>
@@ -25,8 +25,8 @@
                         <i class="fa fa-users"></i>
                     </div>
                     <div>
-                        <h3 class="stats-number">{{ $pelangganTerdaftar ?? 0 }}+</h3>
-                        <p class="stats-text">Pelanggan</p>
+                        <h3 class="stats-number">{{ $pelangganTerdaftar ?? 0 }}</h3>
+                        <p class="stats-text">Pengguna Terdaftar</p>
                     </div>
                 </div>
 
@@ -35,7 +35,7 @@
                         <i class="fa fa-check-circle"></i>
                     </div>
                     <div>
-                        <h3 class="stats-number">{{ $motorTersedia ?? 0 }}+</h3>
+                        <h3 class="stats-number">{{ $motorTersedia ?? 0 }}</h3>
                         <p class="stats-text">Motor Tersedia</p>
                     </div>
                 </div>
@@ -45,7 +45,7 @@
                         <i class="fa fa-lock"></i>
                     </div>
                     <div>
-                        <h3 class="stats-number">{{ $transaksiSelesai ?? 0 }}+</h3>
+                        <h3 class="stats-number">{{ $transaksiSelesai ?? 0 }}</h3>
                         <p class="stats-text">Transaksi Selesai</p>
                     </div>
                 </div>

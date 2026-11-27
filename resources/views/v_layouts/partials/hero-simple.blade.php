@@ -2,12 +2,12 @@
     <div class="container">
         <div class="simple-hero-box">
             <div class="simple-hero-content">
-                <span class="simple-hero-label">Showroom Motor Bekas Terpercaya</span>
+                <span class="simple-hero-label">Marketplace &amp; Showroom Motor Bekas</span>
                 <h1 class="simple-hero-title">
-                    Kualitas Terjamin, <span>Harga Bersahabat.</span>
+                    Jual Beli Motor Bekas <span>Lebih Mudah.</span>
                 </h1>
                 <p class="simple-hero-desc">
-                    Temukan motor bekas berkualitas yang sudah melalui pengecekan mesin dan kelengkapan surat resmi. Proses pembelian jelas, aman, dan bisa dibantu langsung oleh admin kami.
+                    Temukan motor bekas dari pengguna maupun unit showroom dengan informasi harga, tahun, dan jarak tempuh yang jelas. Iklan direview admin sebelum tayang.
                 </p>
 
                 <div class="simple-hero-actions">
@@ -15,7 +15,7 @@
                         <i class="fa fa-motorcycle"></i> Lihat Semua Motor
                     </a>
                     <a href="{{ route('jual.motor') }}" class="simple-btn simple-btn-secondary">
-                        <i class="fa fa-tag"></i> Titip Jual Motor
+                        <i class="fa fa-tag"></i> Jual Motor
                     </a>
                     <a href="{{ route('cara-beli') }}" class="simple-btn simple-btn-outline">
                         <i class="fa fa-book"></i> Panduan Cara Beli
@@ -23,33 +23,33 @@
                 </div>
             </div>
 
-            <div class="simple-hero-summary" aria-label="Ringkasan Showroom">
+            <div class="simple-hero-summary" aria-label="Ringkasan Data SIMORA">
                 <div class="simple-summary-item">
                     <span class="simple-summary-icon"><i class="fa fa-motorcycle"></i></span>
                     <div>
-                        <strong>{{ $motorTersedia ?? 0 }}+ Unit</strong>
+                        <strong>{{ $motorTersedia ?? 0 }} Unit</strong>
                         <span>Motor Tersedia</span>
                     </div>
                 </div>
                 <div class="simple-summary-item">
-                    <span class="simple-summary-icon"><i class="fa fa-shield"></i></span>
+                    <span class="simple-summary-icon"><i class="fa fa-users"></i></span>
                     <div>
-                        <strong>100% Terverifikasi</strong>
-                        <span>Surat Resmi &amp; Dicek</span>
+                        <strong>{{ $pelangganTerdaftar ?? 0 }} Pengguna</strong>
+                        <span>Terdaftar di SIMORA</span>
                     </div>
                 </div>
                 <div class="simple-summary-item">
                     <span class="simple-summary-icon"><i class="fa fa-shopping-cart"></i></span>
                     <div>
-                        <strong>{{ $motorTerjual ?? 0 }}+ Unit</strong>
+                        <strong>{{ $motorTerjual ?? 0 }} Unit</strong>
                         <span>Sudah Terjual</span>
                     </div>
                 </div>
                 <div class="simple-summary-item">
-                    <span class="simple-summary-icon"><i class="fa fa-phone"></i></span>
+                    <span class="simple-summary-icon"><i class="fa fa-check-circle"></i></span>
                     <div>
-                        <strong>0812-3456-7890</strong>
-                        <span>Bantuan Admin (08.00 - 20.00)</span>
+                        <strong>{{ $transaksiSelesai ?? 0 }} Transaksi</strong>
+                        <span>Tercatat Selesai</span>
                     </div>
                 </div>
             </div>

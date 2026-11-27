@@ -1,9 +1,21 @@
 /**
  * SIMORA - Display Mode Preference Controls (Modern 3D vs Sederhana)
- * Handles opening/closing the Settings modal and syncing preference state.
+ * Menangani deteksi WebGL otomatis, modal pengaturan, dan sinkronisasi mode tampilan.
  */
 (function () {
     'use strict';
+
+    function supportsWebGL() {
+        try {
+            const canvas = document.createElement('canvas');
+            return !!(
+                window.WebGLRenderingContext &&
+                (canvas.getContext('webgl') || canvas.getContext('experimental-webgl'))
+            );
+        } catch (err) {
+            return false;
+        }
+    }
 
     document.addEventListener('DOMContentLoaded', function () {
         const welcomeModal = document.getElementById('uiModeWelcomeModal');
@@ -11,13 +23,24 @@
         const closeSettingsBtn = document.getElementById('uiModeSettingsCloseBtn');
         const settingsTriggers = document.querySelectorAll('[data-open-ui-settings]');
 
+        const currentMode = document.body.dataset.uiMode;
+
+        // Jika perangkat tidak mendukung WebGL dan sedang di Mode Modern 3D, otomatis alihkan ke Mode Sederhana
+        if (currentMode === 'modern' && document.body.classList.contains('is-3d-home') && !supportsWebGL()) {
+            const simpleBtn = document.querySelector('.mode-toggle button[data-mode-btn="simple"]');
+            if (simpleBtn && !sessionStorage.getItem('simora_webgl_fallback_done')) {
+                sessionStorage.setItem('simora_webgl_fallback_done', '1');
+                simpleBtn.click();
+                return;
+            }
+        }
+
         // Lock body scroll when first-visit modal is open
         if (welcomeModal && welcomeModal.classList.contains('ui-mode-overlay--open')) {
             document.body.classList.add('ui-mode-modal-open');
         }
 
         // Sync current mode into localStorage for client-side awareness
-        const currentMode = document.body.dataset.uiMode;
         if (currentMode === 'modern' || currentMode === 'simple') {
             try {
                 localStorage.setItem('simora_ui_mode', currentMode);
@@ -52,7 +75,6 @@
                 e.preventDefault();
                 e.stopPropagation();
 
-                // Close open header dropdowns if any
                 document.querySelectorAll('.dropdown.open').forEach(function (dd) {
                     dd.classList.remove('open');
                 });

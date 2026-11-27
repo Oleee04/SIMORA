@@ -161,10 +161,15 @@ class OrderController extends Controller
         session()->put('cart', $cart);
 
         if ($request->ajax() || $request->wantsJson()) {
+            $cartProduk = empty($cart)
+                ? collect()
+                : Produk::whereIn('id_produk', array_keys($cart))->get(['id_produk', 'harga']);
+
             return response()->json([
                 'status'  => 'success',
                 'message' => 'Motor pilihan berhasil disinkronkan ke keranjang belanja.',
-                'count'   => count($cart),
+                'count'   => $cartProduk->count(),
+                'total'   => (float) $cartProduk->sum('harga'),
                 'cart'    => $cart
             ]);
         }

@@ -457,6 +457,14 @@
                                         <option value="2" {{ old('role', $edit->role) == '2' ? 'selected' : '' }}>
                                             Customer
                                         </option>
+
+                                        <option value="4" {{ old('role', $edit->role) == '4' ? 'selected' : '' }}>
+                                            Mitra Showroom
+                                        </option>
+
+                                        <option value="3" {{ old('role', $edit->role) == '3' ? 'selected' : '' }}>
+                                            Kasir
+                                        </option>
                                     </select>
 
                                     @error('role')

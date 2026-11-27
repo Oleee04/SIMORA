@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Http\Controllers\DisplayModeController;
+use App\Models\Produk;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -33,6 +34,20 @@ class AppServiceProvider extends ServiceProvider
                 'uiMode' => $uiMode,
                 'isSimpleMode' => $uiMode === 'simple',
                 'hasChosenUiMode' => $hasChosenUiMode,
+            ]);
+        });
+
+        // Ringkasan keranjang (jumlah & total) untuk satu tombol keranjang di header.
+        // Hanya dihitung untuk partial header agar tidak menambah query di setiap view.
+        View::composer('v_layouts.partials.header', function ($view) {
+            $cartIds = array_keys(session('cart', []));
+            $cartProduk = empty($cartIds)
+                ? collect()
+                : Produk::whereIn('id_produk', $cartIds)->get(['id_produk', 'harga']);
+
+            $view->with([
+                'headerCartCount' => $cartProduk->count(),
+                'headerCartTotal' => (float) $cartProduk->sum('harga'),
             ]);
         });
     }

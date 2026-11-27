@@ -4,9 +4,14 @@
    2. Tampilan Sederhana (body.ui-mode-simple) - Accessible, Minimalist, Low-Animation
    ========================================================================= */
 
-/* ---------- Header Settings Trigger (Compatible with Modern Mode) ---------- */
+/* ---------- Header Ringkas, Toggle 3D | Sederhana, & Keranjang Tunggal ---------- */
+.brand-title {
+    display: block;
+}
+
 body.ui-mode-modern .header-wrap {
-    gap: 16px;
+    gap: 14px;
+    min-height: 68px;
 }
 
 body.ui-mode-modern .nav-menu {
@@ -14,12 +19,225 @@ body.ui-mode-modern .nav-menu {
 }
 
 body.ui-mode-modern .nav-menu li a {
-    padding-left: 9px;
-    padding-right: 9px;
+    padding: 22px 9px;
+    font-size: 12.5px;
+}
+
+body.ui-mode-modern .nav-menu li a::after {
+    bottom: 14px;
+}
+
+body.ui-mode-modern .nav-menu li.nav-cta a {
+    margin-left: 6px;
+    padding: 9px 14px !important;
+    border-radius: 10px;
+    background: #dc2626;
+    color: #ffffff !important;
+    font-weight: 800;
+}
+
+body.ui-mode-modern .nav-menu li.nav-cta a::after {
+    display: none;
+}
+
+body.ui-mode-modern .nav-menu li.nav-cta a:hover {
+    background: #b91c1c;
+    color: #ffffff !important;
 }
 
 body.ui-mode-modern .header-actions {
-    gap: 14px;
+    gap: 10px;
+}
+
+/* Segmented Mode Toggle: 3D | Sederhana */
+.mode-toggle {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    gap: 2px;
+    margin: 0;
+}
+
+.mode-toggle button {
+    border: none;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 12px;
+    font-weight: 800;
+    padding: 6px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+    white-space: nowrap;
+    line-height: 1.1;
+}
+
+.mode-toggle button[aria-pressed="true"] {
+    background: #dc2626;
+    color: #ffffff;
+}
+
+.mode-toggle button:hover:not([aria-pressed="true"]) {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.14);
+}
+
+/* Single Header Cart Pill (Count + Total) */
+.header-cart {
+    position: relative;
+    padding: 5px 11px 5px 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    gap: 8px !important;
+}
+
+.header-cart:hover {
+    border-color: #dc2626;
+    background: rgba(220, 38, 38, 0.15);
+}
+
+.header-cart .circle-btn {
+    width: 34px;
+    height: 34px;
+    font-size: 14px;
+}
+
+.header-cart-badge {
+    position: absolute;
+    top: -4px;
+    left: 28px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #dc2626;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #0c0c0c;
+}
+
+.header-cart-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+}
+
+.header-cart-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.72);
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.header-cart-total {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #ffffff;
+    white-space: nowrap;
+}
+
+.header-login-text {
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+/* Mode Sederhana overrides untuk tombol 3D | Sederhana, CTA Jual Motor, & Keranjang */
+body.ui-mode-simple .mode-toggle {
+    background: #ffffff !important;
+    border: 2px solid #111827 !important;
+}
+
+body.ui-mode-simple .mode-toggle button {
+    color: #111827 !important;
+    font-size: 13px !important;
+    padding: 7px 11px !important;
+}
+
+body.ui-mode-simple .mode-toggle button[aria-pressed="true"] {
+    background: #dc2626 !important;
+    color: #ffffff !important;
+}
+
+body.ui-mode-simple .nav-menu li.nav-cta a {
+    background: #dc2626 !important;
+    color: #ffffff !important;
+    border-color: #dc2626 !important;
+    padding: 10px 14px !important;
+}
+
+body.ui-mode-simple .header-cart {
+    background: #ffffff !important;
+    border: 2px solid #cbd5e1 !important;
+    padding: 6px 12px 6px 8px !important;
+}
+
+body.ui-mode-simple .header-cart-badge {
+    border-color: #ffffff !important;
+}
+
+body.ui-mode-simple .header-cart-label {
+    color: #475569 !important;
+}
+
+body.ui-mode-simple .header-cart-total,
+body.ui-mode-simple .header-login-text {
+    color: #111827 !important;
+}
+
+/* Perbaikan kontras teks pada kartu sambutan 3D */
+.vs-welcome-card {
+    background: rgba(10, 12, 18, 0.92) !important;
+    border: 1px solid rgba(255, 255, 255, 0.22) !important;
+    color: #ffffff !important;
+}
+
+.vs-welcome-card .hero-title {
+    color: #ffffff !important;
+}
+
+.vs-welcome-card .hero-desc {
+    color: #e5e7eb !important;
+}
+
+.vs-welcome-card .stat-card strong {
+    color: #ffffff !important;
+}
+
+.vs-welcome-card .stat-card span {
+    color: #d1d5db !important;
+}
+
+@media (max-width: 1200px) {
+    .header-cart-label,
+    .header-user-name,
+    .header-login-text {
+        display: none;
+    }
+}
+
+@media (max-width: 767px) {
+    .header-cart-text {
+        display: none;
+    }
+    .header-cart {
+        padding: 4px !important;
+    }
+    .header-cart-badge {
+        left: 24px;
+    }
+    .mode-toggle button {
+        padding: 6px 8px;
+        font-size: 11.5px;
+    }
 }
 
 .header-settings-btn {

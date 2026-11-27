@@ -39,7 +39,7 @@ class UserController extends Controller
         $validatedData = $request->validate([
             'nama' => 'required|max:255',
             'email' => 'required|max:255|email|unique:user',
-            'role' => 'required|in:0,1,2',
+            'role' => 'required|in:0,1,2,3,4',
             'hp' => 'required|min:10|max:13',
             'password' => 'required|min:4|confirmed',
             'foto' => 'image|mimes:jpeg,jpg,png,gif|file|max:1024',
@@ -123,7 +123,7 @@ class UserController extends Controller
 
         $rules = [
             'nama' => 'required|max:255',
-            'role' => 'required|in:0,1,2',
+            'role' => 'required|in:0,1,2,3,4',
             'status' => 'required|in:0,1',
             'hp' => 'required|min:10|max:13',
             'foto' => 'image|mimes:jpeg,jpg,png,gif|file|max:1024',

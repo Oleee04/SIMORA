@@ -68,13 +68,6 @@
                 <i class="fa fa-info-circle"></i> <span>Info</span>
             </button>
 
-            <button type="button" class="vs-hud-cart-pill" id="vsOpenReceiptBtn" title="Lihat Struk Pilihan Showroom">
-                <i class="fa fa-shopping-basket"></i>
-                <span id="vsCartCount">0</span> Unit
-                <span class="vs-cart-divider">•</span>
-                <strong id="vsCartTotal">Rp 0</strong>
-            </button>
-
             <button type="button" class="vs-hud-icon-btn" id="vsFullscreenBtn" title="Mode Layar Penuh">
                 <i class="fa fa-arrows-alt"></i>
             </button>
@@ -97,12 +90,12 @@
         </div>
 
         <h1 class="hero-title">
-            Kualitas Terjamin,<br>
-            <span>Harga Bersahabat.</span>
+            Marketplace Motor Bekas<br>
+            <span>&amp; Showroom 3D.</span>
         </h1>
 
         <p class="hero-desc">
-            Jual beli motor bekas berkualitas dari berbagai mitra showroom terverifikasi dalam <strong>3D Virtual Showroom SIMORA</strong>.
+            Jelajahi unit motor bekas dari penjual dan showroom dalam <strong>Virtual Showroom 3D SIMORA</strong>.
         </p>
 
         <div class="hero-buttons">
@@ -111,7 +104,7 @@
             </button>
 
             <a href="{{ route('jual.motor') }}" class="hero-btn secondary" style="text-decoration: none;">
-                <i class="fa fa-tag"></i> Titip Jual Motor
+                <i class="fa fa-tag"></i> Jual Motor
             </a>
         </div>
 
@@ -119,23 +112,23 @@
             <div class="stat-card">
                 <div class="stat-icon"><i class="fa fa-motorcycle"></i></div>
                 <div>
-                    <strong>{{ $motorTersedia ?? 0 }}+</strong>
+                    <strong>{{ $motorTersedia ?? 0 }}</strong>
                     <span>Tersedia</span>
                 </div>
             </div>
 
             <div class="stat-card">
-                <div class="stat-icon"><i class="fa fa-shield"></i></div>
+                <div class="stat-icon"><i class="fa fa-users"></i></div>
                 <div>
-                    <strong>Terjamin</strong>
-                    <span>Garansi</span>
+                    <strong>{{ $pelangganTerdaftar ?? 0 }}</strong>
+                    <span>Pengguna</span>
                 </div>
             </div>
 
             <div class="stat-card">
                 <div class="stat-icon"><i class="fa fa-shopping-cart"></i></div>
                 <div>
-                    <strong>{{ $motorTerjual ?? 0 }}+</strong>
+                    <strong>{{ $motorTerjual ?? 0 }}</strong>
                     <span>Terjual</span>
                 </div>
             </div>
@@ -240,29 +233,29 @@
         </div>
 
         <p class="vs-about-lead">
-            <strong>SIMORA</strong> adalah showroom motor bekas berkualitas di Jakarta Selatan yang mengutamakan inspeksi menyeluruh, kelengkapan surat (STNK & BPKB), dan transaksi aman.
+            <strong>SIMORA</strong> adalah marketplace dan virtual showroom motor bekas yang memudahkan jual beli antar pengguna serta unit showroom dengan informasi transparan.
         </p>
 
         <div class="vs-about-stats-grid">
             <div class="vs-about-stat">
-                <strong>{{ $motorTersedia ?? 0 }}+</strong>
+                <strong>{{ $motorTersedia ?? 0 }}</strong>
                 <span>Unit Ready</span>
             </div>
             <div class="vs-about-stat">
-                <strong>{{ $motorTerjual ?? 0 }}+</strong>
+                <strong>{{ $motorTerjual ?? 0 }}</strong>
                 <span>Terjual</span>
             </div>
             <div class="vs-about-stat">
-                <strong>{{ $pelangganTerdaftar ?? 0 }}+</strong>
-                <span>Pelanggan</span>
+                <strong>{{ $pelangganTerdaftar ?? 0 }}</strong>
+                <span>Pengguna</span>
             </div>
         </div>
 
         <div class="vs-about-perks">
-            <div><i class="fa fa-check-circle"></i> Lulus Inspeksi Mesin & Rangka (Bebas Banjir/Tabrakan)</div>
-            <div><i class="fa fa-check-circle"></i> Dokumen Resmi 100% Asli & Terverifikasi</div>
-            <div><i class="fa fa-check-circle"></i> Harga Jujur, Transparan & Bisa Cek Langsung</div>
-            <div><i class="fa fa-check-circle"></i> Layanan Ambil di Showroom atau Kirim Ekspedisi</div>
+            <div><i class="fa fa-check-circle"></i> Iklan direview admin sebelum tayang di marketplace</div>
+            <div><i class="fa fa-check-circle"></i> Spesifikasi, tahun, KM, dan harga tampil terbuka</div>
+            <div><i class="fa fa-check-circle"></i> Pembeli disarankan cek fisik &amp; surat saat bertemu</div>
+            <div><i class="fa fa-check-circle"></i> Tersedia mode 3D dan mode sederhana yang ringan</div>
         </div>
 
         <div class="vs-station-foot">
@@ -329,7 +322,6 @@
             <div class="vs-inspect-badges">
                 <span class="vs-badge-merk" id="vsInspectMerk">Honda</span>
                 <span class="vs-badge-status" id="vsInspectStatus">Tersedia</span>
-                <span class="vs-badge-rating"><i class="fa fa-star"></i> 5.0</span>
             </div>
             <button type="button" class="vs-inspect-close" id="vsCloseInspectBtn" title="Tutup Panel">
                 <i class="fa fa-times"></i>
@@ -368,7 +360,7 @@
 
             <div class="vs-inspect-condition">
                 <i class="fa fa-check-circle"></i>
-                <span>Kondisi: <strong id="vsInspectKondisi">Sangat Baik</strong> • Surat Lengkap</span>
+                <span>Kondisi: <strong id="vsInspectKondisi">Sangat Baik</strong></span>
             </div>
 
             <div class="vs-inspect-actions">
@@ -459,12 +451,6 @@
                 Lewati Intro <i class="fa fa-step-forward"></i>
             </button>
         </div>
-
-        <button type="button" class="vs-floating-basket" id="vsFloatingBasketBtn" title="Buka Struk Pilihan Showroom">
-            <span class="vs-basket-badge" id="vsBasketCountBadge">0</span>
-            <i class="fa fa-shopping-basket"></i>
-            <span class="vs-basket-label">Struk Pilihan</span>
-        </button>
     </div>
 </section>
 

@@ -248,12 +248,12 @@
                             <span>Kondisi: {{ $row->kondisi ?? '-' }}</span>
                         </div>
 
-                        <div class="motor-dealer-line" style="display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: #64748b; margin-top: 6px; padding-top: 6px; border-top: 1px dashed #e2e8f0;">
-                            <span style="color: #16a34a; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;">
-                                <i class="fa fa-check-circle"></i> Mitra Verified
+                        <div class="motor-dealer-line" style="display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: #475569; margin-top: 6px; padding-top: 6px; border-top: 1px dashed #e2e8f0;">
+                            <span style="color: #111827; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;">
+                                <i class="fa fa-user-o"></i> {{ $row->nama_penjual ?: (optional($row->user)->nama ?: 'Showroom SIMORA') }}
                             </span>
-                            <span style="color: #94a3b8; display: inline-flex; align-items: center; gap: 3px;">
-                                <i class="fa fa-map-marker"></i> Jabodetabek
+                            <span style="color: #64748b; display: inline-flex; align-items: center; gap: 3px;">
+                                <i class="fa fa-map-marker"></i> {{ $row->kota_penjual ?: 'Lokasi belum diisi' }}
                             </span>
                         </div>
 

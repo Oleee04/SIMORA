@@ -235,7 +235,8 @@ class BerandaController extends Controller
     public function index() 
     { 
         // Produk yang tampil di halaman beranda/customer (hanya yang sudah lolos review & tayang)
-        $produk = Produk::tayang()
+        $produk = Produk::with('user')
+            ->tayang()
             ->orderBy('updated_at', 'desc')
             ->paginate(6); 
 

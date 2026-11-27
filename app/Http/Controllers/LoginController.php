@@ -18,8 +18,11 @@ class LoginController extends Controller
         // Jika sudah login, langsung arahkan sesuai role
         if (Auth::check()) {
             $user = Auth::user();
-            if ($user->role == 0 || $user->role == 1 || $user->role == '0' || $user->role == '1') {
+            if ($user->isAdmin()) {
                 return redirect()->route('backend.beranda');
+            }
+            if ($user->isKasir()) {
+                return redirect()->route('kasir.index');
             }
             return redirect()->route('beranda');
         }
@@ -80,12 +83,17 @@ class LoginController extends Controller
         $request->session()->regenerate();
 
         // 1. Jika Admin (role 0) atau SuperAdmin (role 1): Arahkan ke Dashboard Admin
-        if ($user->role == 0 || $user->role == 1 || $user->role == '0' || $user->role == '1') {
+        if ($user->isAdmin()) {
             return redirect()->intended(route('backend.beranda'));
         }
 
-        // 2. Jika Customer (role 2): Pastikan data customer ada, lalu arahkan ke Beranda / Katalog Motor
-        if ($user->role == 2 || $user->role == '2') {
+        // 2. Kasir (role 3): Arahkan ke menu Kasir
+        if ($user->isKasir()) {
+            return redirect()->intended(route('kasir.index'));
+        }
+
+        // 3. Customer (role 2) / Mitra Showroom (role 4): Pastikan data customer ada
+        if ($user->isPembeliPenjual()) {
             $customer = Customer::where('id_user', $user->id_user)->first();
             if (!$customer) {
                 $firstName = explode(' ', $user->nama)[0];

@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('image/mm2.png') }}">
     <title>SIMORA - Showroom Motor Bekas Berkualitas</title>
@@ -35,7 +36,9 @@
 @endphp
 <body class="{{ $isBeranda3D ? 'is-3d-home' : '' }} {{ $isSimple ? 'ui-mode-simple' : 'ui-mode-modern' }}" data-ui-mode="{{ $uiMode ?? 'modern' }}">
 
-    @include('v_layouts.partials.topbar')
+    @if (!$isBeranda3D)
+        @include('v_layouts.partials.topbar')
+    @endif
 
     @include('v_layouts.partials.header')
 

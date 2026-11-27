@@ -405,7 +405,7 @@ class ProdukController extends Controller
 
     public function detail(string $id)
     {
-        $detail = Produk::findOrFail($id);
+        $detail = Produk::with('user')->findOrFail($id);
 
         if (!$detail->isVisibleToPublic()) {
             $user = auth()->user();
@@ -440,7 +440,7 @@ class ProdukController extends Controller
             'harga.in' => 'Rentang harga yang dipilih tidak valid.',
         ]);
 
-        $query = Produk::tayang();
+        $query = Produk::with('user')->tayang();
 
         if (!empty($validated['merk'])) {
             $query->where('merk', $validated['merk']);

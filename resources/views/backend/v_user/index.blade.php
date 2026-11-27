@@ -544,6 +544,10 @@
                                     $roleText = 'Admin';
                                 } elseif ($row->role == 2) {
                                     $roleText = 'Customer';
+                                } elseif ($row->role == 3) {
+                                    $roleText = 'Kasir';
+                                } elseif ($row->role == 4) {
+                                    $roleText = 'Mitra Showroom';
                                 } else {
                                     $roleText = 'Tidak diketahui';
                                 }
@@ -610,6 +614,10 @@
                                         <span class="badge-role badge-role-admin">Admin</span>
                                     @elseif ($row->role == 2)
                                         <span class="badge-role badge-role-customer">Customer</span>
+                                    @elseif ($row->role == 3)
+                                        <span class="badge-role badge-role-admin">Kasir</span>
+                                    @elseif ($row->role == 4)
+                                        <span class="badge-role badge-role-customer">Mitra Showroom</span>
                                     @else
                                         <span class="badge-role badge-role-admin">Tidak diketahui</span>
                                     @endif

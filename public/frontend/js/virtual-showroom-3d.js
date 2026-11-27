@@ -2590,7 +2590,22 @@
                         ...(csrfToken ? { 'X-CSRF-TOKEN': csrfToken } : {})
                     },
                     body: formData
-                }).catch(() => {});
+                })
+                    .then(r => (r.ok ? r.json() : null))
+                    .then(data => {
+                        if (!data) return;
+                        if (typeof data.count === 'number') {
+                            document.querySelectorAll('[data-header-cart-count]').forEach(el => {
+                                el.textContent = data.count;
+                            });
+                        }
+                        if (typeof data.total === 'number') {
+                            document.querySelectorAll('[data-header-cart-total]').forEach(el => {
+                                el.textContent = formatRp(data.total);
+                            });
+                        }
+                    })
+                    .catch(() => {});
             } catch (err) {}
         }
 
@@ -2602,13 +2617,12 @@
             const count = showroomCart.length;
             const total = showroomCart.reduce((sum, item) => sum + (Number(item.harga) || 0), 0);
 
-            const countEl = document.getElementById('vsCartCount');
-            const totalEl = document.getElementById('vsCartTotal');
-            const basketBadgeEl = document.getElementById('vsBasketCountBadge');
-
-            if (countEl) countEl.textContent = count;
-            if (totalEl) totalEl.textContent = formatRp(total);
-            if (basketBadgeEl) basketBadgeEl.textContent = count;
+            document.querySelectorAll('[data-header-cart-count]').forEach(el => {
+                if (count > 0) el.textContent = count;
+            });
+            document.querySelectorAll('[data-header-cart-total]').forEach(el => {
+                if (count > 0) el.textContent = formatRp(total);
+            });
 
             const listEl = document.getElementById('vsReceiptList');
             const receiptTotalEl = document.getElementById('vsReceiptTotalValue');

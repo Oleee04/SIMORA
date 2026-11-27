@@ -540,28 +540,31 @@
                 </p>
             </div>
 
-            {{-- Marketplace Verified Dealer Info --}}
+            {{-- Informasi Penjual Berdasarkan Data Asli --}}
+            @php
+                $penjualNama = $row->nama_penjual ?: (optional($row->user)->nama ?: 'Showroom SIMORA');
+                $penjualPeran = optional($row->user)->roleLabel() ?? 'Showroom';
+                $penjualKota = $row->kota_penjual ?: 'Lokasi belum diisi';
+            @endphp
             <div class="marketplace-seller-box" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px 18px; margin: 20px 0;">
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
                     <div style="display: flex; align-items: center; gap: 10px;">
                         <div style="width: 36px; height: 36px; border-radius: 50%; background: #fee2e2; color: #dc2626; display: flex; align-items: center; justify-content: center; font-size: 15px;">
-                            <i class="fa fa-shield"></i>
+                            <i class="fa fa-user"></i>
                         </div>
                         <div>
-                            <h4 style="margin: 0; font-size: 13.5px; font-weight: 800; color: #0f172a;">Mitra Showroom SIMORA Verified</h4>
-                            <span style="font-size: 11.5px; color: #16a34a; font-weight: 700;">
-                                <i class="fa fa-check-circle"></i> Terverifikasi Resmi di Marketplace
+                            <h4 style="margin: 0; font-size: 14px; font-weight: 800; color: #0f172a;">{{ $penjualNama }}</h4>
+                            <span style="font-size: 12px; color: #475569; font-weight: 600;">
+                                {{ $penjualPeran }}
                             </span>
                         </div>
                     </div>
-                    <span style="background: #e0f2fe; color: #0369a1; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px;">
-                        <i class="fa fa-map-marker"></i> Jabodetabek
+                    <span style="background: #f1f5f9; color: #1e293b; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 20px;">
+                        <i class="fa fa-map-marker"></i> {{ $penjualKota }}
                     </span>
                 </div>
-                <div style="display: flex; gap: 16px; font-size: 11.5px; color: #64748b; padding-top: 8px; border-top: 1px dashed #cbd5e1; flex-wrap: wrap;">
-                    <span><i class="fa fa-clock-o"></i> Respon Tim ±15 Menit</span>
-                    <span><i class="fa fa-certificate"></i> Inspeksi 50 Titik Lolos</span>
-                    <span><i class="fa fa-file-text-o"></i> Surat & Dokumen Terjamin</span>
+                <div style="font-size: 12px; color: #475569; padding-top: 8px; border-top: 1px dashed #cbd5e1;">
+                    <i class="fa fa-info-circle"></i> Periksa kondisi fisik motor dan kelengkapan surat (STNK/BPKB) secara langsung sebelum melakukan pembayaran.
                 </div>
             </div>
 

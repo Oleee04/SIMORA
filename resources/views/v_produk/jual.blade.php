@@ -263,7 +263,7 @@
         </div>
         <h1>Jual Motor Bekas Anda di <span>SIMORA</span></h1>
         <p>
-            Dapatkan penawaran harga terbaik langsung dari calon pembeli dan jaringan mitra showroom se-Jabodetabek. Unit Anda akan otomatis tayang di katalog marketplace dan <strong>3D Virtual Showroom</strong> interaktif.
+            Pasang iklan motor bekas Anda agar dilihat calon pembeli di katalog marketplace dan <strong>Virtual Showroom 3D</strong> setelah melalui review admin SIMORA.
         </p>
     </div>
 
@@ -271,11 +271,11 @@
     <div class="jual-benefits-grid">
         <div class="jual-benefit-card">
             <div class="jual-benefit-icon">
-                <i class="fa fa-shield"></i>
+                <i class="fa fa-check-square-o"></i>
             </div>
             <div class="jual-benefit-text">
-                <h4>Verified Dealer Partner</h4>
-                <p>Unit melalui verifikasi data legalitas agar pembeli percaya dan cepat laku.</p>
+                <h4>Review Admin Sebelum Tayang</h4>
+                <p>Setiap iklan diperiksa kelengkapan datanya oleh admin sebelum ditampilkan ke publik.</p>
             </div>
         </div>
 
