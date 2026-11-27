@@ -73,6 +73,9 @@
         </nav>
 
         <div class="vs-v2-top-right">
+            <button type="button" class="vs-hud-icon-btn" id="vsCurtainSideBtn" title="Pindahkan posisi tirai merk ke kiri atau kanan bengkel">
+                <i class="fa fa-exchange" aria-hidden="true"></i> <span id="vsCurtainSideLabel">Tirai: Kiri</span>
+            </button>
             <button type="button" class="vs-hud-icon-btn" id="vsToggleHeroTextBtn" title="Tampilkan / Sembunyikan Sambutan">
                 <i class="fa fa-info-circle" aria-hidden="true"></i> <span>Info</span>
             </button>

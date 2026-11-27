@@ -82,6 +82,11 @@
         let inspectedMotor = null;
         let autoRotateInspected = true;
         let curtainAnim = null;
+        let curtainSide = 'left'; // 'left' | 'right' (bisa dipindah kiri / kanan)
+        try {
+            const savedSide = localStorage.getItem('simora_curtain_side');
+            if (savedSide === 'left' || savedSide === 'right') curtainSide = savedSide;
+        } catch (e) {}
 
         // Three.js Scene (Interior Workshop/Showroom cerah & bersih sesuai referensi + bayangan realistis)
         const scene = new THREE.Scene();
@@ -314,7 +319,232 @@
             return g;
         }
 
-        // Bangun ruang showroom-workshop cerah TANPA pilar penghalang di area tengah
+        // Tekstur papan kunci perkakas bengkel (pegboard dengan kunci pas, obeng, tang)
+        function createToolPegboardTexture() {
+            const c = document.createElement('canvas');
+            c.width = 512;
+            c.height = 256;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#e2e8f0';
+            ctx.fillRect(0, 0, 512, 256);
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 8;
+            ctx.strokeRect(4, 4, 504, 248);
+
+            // Titik-titik lubang pegboard
+            ctx.fillStyle = '#94a3b8';
+            for (let x = 22; x < 495; x += 22) {
+                for (let y = 22; y < 238; y += 22) {
+                    ctx.fillRect(x, y, 3, 3);
+                }
+            }
+            // Deretan kunci pas perak
+            ctx.fillStyle = '#475569';
+            for (let i = 0; i < 8; i++) {
+                const wx = 38 + i * 24;
+                const wh = 75 + i * 10;
+                ctx.fillRect(wx, 34, 8, wh);
+                ctx.beginPath(); ctx.arc(wx + 4, 34, 9, 0, Math.PI * 2); ctx.fill();
+            }
+            // Obeng gagang merah & kuning
+            for (let i = 0; i < 6; i++) {
+                const sx = 260 + i * 22;
+                ctx.fillStyle = i % 2 === 0 ? '#dc2626' : '#eab308';
+                ctx.fillRect(sx, 36, 12, 42);
+                ctx.fillStyle = '#64748b';
+                ctx.fillRect(sx + 4, 78, 4, 72);
+            }
+            // Kunci roda / tang besar di kanan
+            ctx.fillStyle = '#1e3a8a';
+            ctx.fillRect(410, 44, 14, 140);
+            ctx.fillRect(446, 54, 14, 130);
+            ctx.fillStyle = '#dc2626';
+            ctx.fillRect(398, 175, 84, 38);
+
+            const tex = new THREE.CanvasTexture(c);
+            tex.encoding = THREE.sRGBEncoding;
+            return tex;
+        }
+
+        // Helper meja hidrolik angkat motor (Scissor Motorcycle Lift Table) khas bengkel motor
+        function createMotorcycleLiftTable() {
+            const g = new THREE.Group();
+            const redMat = new THREE.MeshStandardMaterial({ color: 0xc82828, roughness: 0.45, metalness: 0.35 });
+            const steelMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.4, metalness: 0.65 });
+            const yellowMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.5 });
+
+            // Rangka dasar di lantai
+            const base = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.08, 2.35), steelMat);
+            base.position.set(0, 0.04, 0);
+            base.receiveShadow = true;
+            g.add(base);
+
+            // Penyangga gunting (scissor legs)
+            [-0.36, 0.36].forEach(function (lx) {
+                const legA = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.72, 0.10), steelMat);
+                legA.position.set(lx, 0.32, 0);
+                legA.rotation.x = 0.65;
+                g.add(legA);
+                const legB = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.72, 0.10), steelMat);
+                legB.position.set(lx, 0.32, 0);
+                legB.rotation.x = -0.65;
+                g.add(legB);
+            });
+
+            // Meja dek angkat motor warna merah
+            const deck = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.10, 2.45), redMat);
+            deck.position.set(0, 0.56, 0);
+            deck.castShadow = true;
+            deck.receiveShadow = true;
+            g.add(deck);
+
+            // Strip kuning pengaman di sisi dek
+            [-0.59, 0.59].forEach(function (sx) {
+                const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.06, 2.45), yellowMat);
+                stripe.position.set(sx, 0.56, 0);
+                g.add(stripe);
+            });
+
+            // Penjepit roda depan (front wheel chock)
+            const chock = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.38, 0.18), steelMat);
+            chock.position.set(0, 0.80, -1.02);
+            chock.castShadow = true;
+            g.add(chock);
+
+            // Ramp miring untuk menaikkan motor
+            const ramp = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.06, 0.95), steelMat);
+            ramp.position.set(0, 0.28, 1.56);
+            ramp.rotation.x = 0.56;
+            ramp.castShadow = true;
+            g.add(ramp);
+
+            return g;
+        }
+
+        // Helper meja kerja mekanik + papan kunci perkakas (Workbench & Pegboard)
+        function createMechanicWorkbench() {
+            const g = new THREE.Group();
+            const frameMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55, metalness: 0.4 });
+            const redMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.48, metalness: 0.25 });
+            const woodMat = new THREE.MeshStandardMaterial({ color: 0xb48453, roughness: 0.72 });
+
+            // Badan laci perkakas merah
+            const cabinet = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.88, 0.78), redMat);
+            cabinet.position.set(0, 0.44, 0);
+            cabinet.castShadow = true;
+            cabinet.receiveShadow = true;
+            g.add(cabinet);
+
+            // Daun meja kayu tebal
+            const top = new THREE.Mesh(new THREE.BoxGeometry(2.74, 0.09, 0.88), woodMat);
+            top.position.set(0, 0.92, 0);
+            top.castShadow = true;
+            top.receiveShadow = true;
+            g.add(top);
+
+            // Ragum (bench vise) di sudut meja
+            const vise = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.18, 0.22), frameMat);
+            vise.position.set(-0.95, 1.05, 0.22);
+            g.add(vise);
+
+            // Papan kunci (pegboard) terpasang di belakang meja
+            const board = new THREE.Mesh(
+                new THREE.BoxGeometry(2.65, 1.25, 0.06),
+                [
+                    frameMat, frameMat, frameMat, frameMat,
+                    new THREE.MeshBasicMaterial({ map: createToolPegboardTexture() }),
+                    frameMat
+                ]
+            );
+            board.position.set(0, 1.62, -0.38);
+            board.castShadow = true;
+            g.add(board);
+
+            return g;
+        }
+
+        // Helper rak ban motor & deretan botol oli bengkel
+        function createTireAndOilRack() {
+            const g = new THREE.Group();
+            const rackMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.65 });
+            const tireMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.88 });
+
+            // 4 tiang rak
+            [[-1.15, -0.35], [1.15, -0.35], [-1.15, 0.35], [1.15, 0.35]].forEach(function (pt) {
+                const post = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.5, 0.06), rackMat);
+                post.position.set(pt[0], 1.25, pt[1]);
+                g.add(post);
+            });
+
+            // 3 tingkat papan rak
+            [0.35, 1.22, 2.05].forEach(function (sy) {
+                const shelf = new THREE.Mesh(new THREE.BoxGeometry(2.36, 0.06, 0.74), rackMat);
+                shelf.position.set(0, sy, 0);
+                shelf.receiveShadow = true;
+                g.add(shelf);
+            });
+
+            // Deretan ban motor 3D di rak bawah & tengah
+            const tireGeo = new THREE.TorusGeometry(0.28, 0.095, 10, 18);
+            for (let tx = -0.82; tx <= 0.84; tx += 0.28) {
+                const t1 = new THREE.Mesh(tireGeo, tireMat);
+                t1.rotation.y = Math.PI / 2;
+                t1.position.set(tx, 0.72, 0);
+                t1.castShadow = true;
+                g.add(t1);
+            }
+
+            // Botol oli warna-warni (merah, kuning emas, biru) di rak tengah & atas
+            const oilColors = [0xdc2626, 0xeab308, 0x2563eb, 0x16a34a];
+            for (let ox = -0.95; ox <= 0.96; ox += 0.24) {
+                const col = oilColors[Math.abs(Math.round(ox * 10)) % oilColors.length];
+                const bottle = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.065, 0.075, 0.32, 10),
+                    new THREE.MeshStandardMaterial({ color: col, roughness: 0.4 })
+                );
+                bottle.position.set(ox, 1.41, 0.08);
+                g.add(bottle);
+
+                const jug = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.18, 0.30, 0.14),
+                    new THREE.MeshStandardMaterial({ color: col, roughness: 0.45 })
+                );
+                jug.position.set(ox, 2.23, 0);
+                g.add(jug);
+            }
+
+            return g;
+        }
+
+        // Helper kompresor angin bengkel warna merah
+        function createAirCompressor() {
+            const g = new THREE.Group();
+            const redMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4, metalness: 0.35 });
+            const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6, metalness: 0.5 });
+
+            const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 1.05, 16), redMat);
+            tank.rotation.z = Math.PI / 2;
+            tank.position.set(0, 0.42, 0);
+            tank.castShadow = true;
+            g.add(tank);
+
+            const motorHead = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.28, 0.28), darkMat);
+            motorHead.position.set(0, 0.76, 0);
+            g.add(motorHead);
+
+            [-0.38, 0.38].forEach(function (wx) {
+                [-0.22, 0.22].forEach(function (wz) {
+                    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.06, 12), darkMat);
+                    wheel.rotation.x = Math.PI / 2;
+                    wheel.position.set(wx, 0.12, wz);
+                    g.add(wheel);
+                });
+            });
+
+            return g;
+        }
+
+        // Bangun ruang bengkel & showroom cerah (tanpa pilar penghalang di tengah)
         const roomGroup = new THREE.Group();
         const floor = new THREE.Mesh(
             new THREE.PlaneGeometry(42, 34),
@@ -323,6 +553,15 @@
         floor.rotation.x = -Math.PI / 2;
         floor.receiveShadow = true;
         roomGroup.add(floor);
+
+        // Garis keselamatan kuning-hitam lantai bengkel (di belakang menuju pintu rolling door)
+        const safetyLineMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.65 });
+        [-2.2, 2.2].forEach(function (sx) {
+            const lane = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 16), safetyLineMat);
+            lane.rotation.x = -Math.PI / 2;
+            lane.position.set(sx, 0.016, -2.5);
+            roomGroup.add(lane);
+        });
 
         // Plafon grid akustik
         const ceiling = new THREE.Mesh(
@@ -362,6 +601,28 @@
         backWall.receiveShadow = true;
         roomGroup.add(backWall);
 
+        // Pintu Rolling Door Bengkel terbuka di dinding belakang tengah (cahaya siang hari + papan SIMORA)
+        const garageFrameMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.55 });
+        const garageSky = new THREE.Mesh(
+            new THREE.PlaneGeometry(6.8, 4.6),
+            new THREE.MeshBasicMaterial({ color: 0xe0f2fe })
+        );
+        garageSky.position.set(0, 2.35, -12.92);
+        roomGroup.add(garageSky);
+
+        // Daun rolling door tergulung di bagian atas pintu
+        const rolledDoor = new THREE.Mesh(new THREE.BoxGeometry(7.0, 0.85, 0.28), garageFrameMat);
+        rolledDoor.position.set(0, 4.85, -12.82);
+        roomGroup.add(rolledDoor);
+
+        // Papan besar "BENGKEL & SHOWROOM SIMORA" di atas pintu belakang
+        const backGarageSign = new THREE.Mesh(
+            new THREE.PlaneGeometry(7.2, 1.65),
+            new THREE.MeshBasicMaterial({ map: createPanelSignTexture('BENGKEL & SHOWROOM SIMORA', 'SERVIS • INSPEKSI • JUAL BELI MOTOR', '#1e3a8a', '#facc15') })
+        );
+        backGarageSign.position.set(0, 6.25, -12.85);
+        roomGroup.add(backGarageSign);
+
         const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(34, 8.8), wallMat);
         leftWall.position.set(-21, 4.4, 4);
         leftWall.rotation.y = Math.PI / 2;
@@ -391,37 +652,22 @@
         rightBanner.rotation.y = -Math.PI / 2;
         roomGroup.add(rightBanner);
 
-        // Tiang lift hidrolik biru di sisi kiri & kanan luar (memberi nuansa referensi tanpa menghalangi tirai/podium)
-        [-5.5, 1.5, 7.5].forEach(function (lz) {
+        // Tiang lift hidrolik biru di sepanjang dinding luar kiri & kanan
+        [-6.0, 1.0, 7.5].forEach(function (lz) {
             const liftL = createHydraulicLiftPost();
-            liftL.position.set(-16.2, 0, lz);
+            liftL.position.set(-16.8, 0, lz);
             roomGroup.add(liftL);
         });
-        [-4.5, 4.5].forEach(function (rz) {
+        [-6.0, 1.0, 7.5].forEach(function (rz) {
             const liftR = createHydraulicLiftPost();
             liftR.position.set(16.8, 0, rz);
             liftR.rotation.y = Math.PI;
             roomGroup.add(liftR);
         });
 
-        // Troli perkakas hijau di sisi kiri depan
-        const trolley = createToolTrolley();
-        trolley.position.set(-7.6, 0, 2.6);
-        trolley.rotation.y = 0.55;
-        roomGroup.add(trolley);
-
-        // Karpet jalur tengah lembut menuju tirai merk
-        const runner = new THREE.Mesh(
-            new THREE.PlaneGeometry(2.8, 15.5),
-            new THREE.MeshStandardMaterial({ color: 0x3b4d6b, roughness: 0.85, metalness: 0.02 })
-        );
-        runner.rotation.x = -Math.PI / 2;
-        runner.position.set(0, 0.015, 2.2);
-        runner.receiveShadow = true;
-        roomGroup.add(runner);
         scene.add(roomGroup);
 
-        // Grup dinamis: Lobby Tirai + Meja Kasir vs Ruang Podium Merk
+        // Grup dinamis: Lobby (Tirai Kiri/Kanan + Area Bengkel + Meja Kasir) vs Ruang Podium Merk
         const lobbyGroup = new THREE.Group();
         const brandStageGroup = new THREE.Group();
         scene.add(lobbyGroup);
@@ -432,11 +678,12 @@
         const curtainRefs = {};
         let projectedLabels = []; // { worldPos, motor, el }
 
-        // Bangun Meja Kasir & Resepsionis SIMORA di sisi kanan depan Lobby (dapat diklik ke Keranjang/Kasir)
-        function buildCashierStation() {
+        // Bangun Meja Kasir & Resepsionis + Area Bengkel Aktif di sisi berlawanan dari tirai
+        function buildWorkshopAndCashier(oppSign) {
+            // 1. Meja Kasir & Resepsionis di sisi depan berlawanan dari tirai
             const cashier = new THREE.Group();
-            cashier.position.set(6.9, 0, 2.2);
-            cashier.rotation.y = -0.78;
+            cashier.position.set(oppSign * 6.5, 0, 3.0);
+            cashier.rotation.y = -oppSign * 0.72;
 
             const blueMat = new THREE.MeshStandardMaterial({ color: 0x243c7e, roughness: 0.48, metalness: 0.15 });
             const greenMat = new THREE.MeshStandardMaterial({ color: 0x4c8b6f, roughness: 0.52, metalness: 0.12 });
@@ -502,7 +749,7 @@
             printer.position.set(0.95, 1.20, 0.05);
             cashier.add(printer);
 
-            // Sosok petugas kasir berdiri di belakang meja (seragam merah SIMORA seperti resepsionis di referensi)
+            // Sosok petugas kasir berdiri di belakang meja (seragam merah SIMORA)
             const staff = new THREE.Group();
             staff.position.set(0.05, 0, -0.78);
             const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 0.85, 12), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 }));
@@ -521,7 +768,7 @@
             staff.add(hair);
             cashier.add(staff);
 
-            // Tiang & papan gantung "KASIR / RESEPSIONIS" di atas meja agar langsung terlihat
+            // Tiang & papan gantung "KASIR / RESEPSIONIS"
             const poleMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.35, metalness: 0.75 });
             [-1.15, 1.15].forEach(function (px) {
                 const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.75, 10), poleMat);
@@ -549,8 +796,46 @@
             hit.userData = { type: 'cashier' };
             cashier.add(hit);
             clickableCurtains.push(hit);
-
             lobbyGroup.add(cashier);
+
+            // 2. Area Servis Bengkel Nyata (di belakang & samping meja kasir, berlawanan dengan sisi tirai)
+            // Dua meja hidrolik angkat motor (Bay Servis 1 & Bay Servis 2)
+            [-2.2, -7.2].forEach(function (bz) {
+                const liftTable = createMotorcycleLiftTable();
+                liftTable.position.set(oppSign * 5.8, 0, bz);
+                liftTable.rotation.y = -oppSign * (Math.PI * 0.42);
+                lobbyGroup.add(liftTable);
+            });
+
+            // Tiang lift hidrolik biru berdiri di area bay servis
+            const bayLift = createHydraulicLiftPost();
+            bayLift.position.set(oppSign * 9.8, 0, -4.8);
+            bayLift.rotation.y = oppSign > 0 ? Math.PI : 0;
+            lobbyGroup.add(bayLift);
+
+            // Meja kerja mekanik + papan kunci perkakas (pegboard)
+            const bench = createMechanicWorkbench();
+            bench.position.set(oppSign * 10.6, 0, -1.6);
+            bench.rotation.y = -oppSign * (Math.PI / 2);
+            lobbyGroup.add(bench);
+
+            // Rak ban motor & deretan botol oli
+            const tireRack = createTireAndOilRack();
+            tireRack.position.set(oppSign * 10.6, 0, -8.2);
+            tireRack.rotation.y = -oppSign * (Math.PI / 2);
+            lobbyGroup.add(tireRack);
+
+            // Kompresor angin bengkel warna merah
+            const compressor = createAirCompressor();
+            compressor.position.set(oppSign * 8.4, 0, -10.4);
+            compressor.rotation.y = oppSign * 0.4;
+            lobbyGroup.add(compressor);
+
+            // Troli perkakas mekanik hijau di dekat bay servis
+            const trolley = createToolTrolley();
+            trolley.position.set(oppSign * 3.8, 0, -0.4);
+            trolley.rotation.y = -oppSign * 0.45;
+            lobbyGroup.add(trolley);
         }
 
         // Helper membuat papan nama tirai (canvas texture kontras tinggi)
@@ -737,7 +1022,7 @@
             }
         }
 
-        // Bangun 6 Tirai Merk melengkung lembut di Lobby (gorden 2 lapis berlipat dengan tie-back)
+        // Bangun 6 Tirai Merk berjajar di Sisi Kiri atau Kanan Bengkel + Area Bengkel & Kasir di sisi sebaliknya
         function buildLobbyCurtains() {
             disposeObject3D(lobbyGroup);
             lobbyGroup.clear();
@@ -753,21 +1038,22 @@
             ];
 
             const count = list.length;
-            const radius = 11.2;
-            const spreadAngle = Math.min(Math.PI * 0.68, count * 0.24);
+            const sideSign = curtainSide === 'right' ? 1 : -1; // -1 = Kiri, +1 = Kanan
+            const oppSign = -sideSign;
             const curtainHeight = 3.92;
             const rodY = 4.10;
 
             list.forEach(function (item, idx) {
-                const t = count > 1 ? (idx / (count - 1)) - 0.5 : 0;
-                const angle = t * spreadAngle;
-                const x = Math.sin(angle) * radius;
-                const z = -Math.cos(angle) * radius + 3.2;
+                const t = count > 1 ? (idx / (count - 1)) : 0.5;
+                // Berjajar rapi dari belakang (-10.4) ke depan (+2.6) di sisi kiri/kanan, sedikit miring menghadap pengunjung
+                const z = -10.4 + t * 13.0;
+                const x = sideSign * (6.2 + t * 2.8);
                 const hasUnits = item.unit_count > 0;
 
                 const booth = new THREE.Group();
                 booth.position.set(x, 0, z);
-                booth.rotation.y = -angle;
+                booth.rotation.y = -sideSign * (Math.PI * 0.36);
+                booth.scale.setScalar(0.76);
 
                 // Rel gorden metalik ganda (depan & belakang) + ujung finial + cincin gantung
                 const rodMat = new THREE.MeshStandardMaterial({
@@ -898,8 +1184,8 @@
                 lobbyGroup.add(booth);
             });
 
-            // Tambahkan Meja Kasir & Resepsionis di sisi kanan depan Lobby
-            buildCashierStation();
+            // Tambahkan Meja Kasir & Area Bengkel Nyata di sisi berlawanan dari tirai
+            buildWorkshopAndCashier(oppSign);
         }
 
         // Pengaturan kamera halus + orbit drag/scroll
@@ -1538,6 +1824,26 @@
                     setCameraGoal(new THREE.Vector3(0, 3.8, 12.2), new THREE.Vector3(0, 2.2, -5.5));
                 } else if (currentMode === 'brand') {
                     setCameraGoal(new THREE.Vector3(0, 4.6, 11.4), new THREE.Vector3(0, 1.1, -0.4));
+                }
+            });
+        }
+
+        const curtainSideBtn = document.getElementById('vsCurtainSideBtn');
+        const curtainSideLabel = document.getElementById('vsCurtainSideLabel');
+        function syncCurtainSideLabel() {
+            if (curtainSideLabel) {
+                curtainSideLabel.textContent = curtainSide === 'right' ? 'Tirai: Kanan' : 'Tirai: Kiri';
+            }
+        }
+        syncCurtainSideLabel();
+        if (curtainSideBtn) {
+            curtainSideBtn.addEventListener('click', function () {
+                curtainSide = curtainSide === 'left' ? 'right' : 'left';
+                try { localStorage.setItem('simora_curtain_side', curtainSide); } catch (e) {}
+                syncCurtainSideLabel();
+                buildLobbyCurtains();
+                if (currentMode !== 'lobby') {
+                    returnToLobby();
                 }
             });
         }
