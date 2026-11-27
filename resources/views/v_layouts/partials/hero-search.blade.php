@@ -38,8 +38,8 @@
     ]);
     $displayModelCandidates = [
         'models/display.glb',
-        'frontend/models/bike-model.glb',
         'frontend/models/motorcycle_opt.glb',
+        'frontend/models/motorcycle_std.glb',
         'frontend/models/scooter_clean.glb',
     ];
     $displayModelUrl = null;
