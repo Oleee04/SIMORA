@@ -1,12 +1,13 @@
 /**
- * SIMORA - Virtual Showroom 3D (Tirai per Merk)
- * - Bebas pilar penghalang, bayangan realistis pada lantai & dinding
- * - Lobby berisi tirai per merk dari database + jumlah unit ("Belum ada unit" jika 0)
- * - Klik tirai / pilih menu merk 2D -> animasi buka tirai (~1 detik, bisa dilewati)
- * - Maksimal 6 podium sekaligus dengan tombol Sebelumnya / Berikutnya
- * - Lazy-load model 3D GLB saat dipilih, fallback tampilan foto studio jika tanpa model 3D
- * - Bebaskan memori GPU (geometry/material/texture dispose) setiap pindah merk / kembali ke lobby
- * - Label harga anti-terpotong & anti-bertumpuk
+ * SIMORA - Virtual Showroom 3D Premium (Dark Architectural Edition)
+ * - 6 Tirai Pintu Showroom menempel rata di tembok belakang (3 kiri kasir, 3 kanan kasir)
+ * - Kain velvet merah tua berlipat bergelombang + kusen LED + cahaya hangat dari dalam + lightbox merk
+ * - Hover tirai: sedikit terbuka + kusen menyala + kursor pointer; Klik: buka halus + kamera maju
+ * - Merk tanpa unit: tirai abu gelap, lampu redup, label "Belum ada unit"
+ * - Tema gelap elegan charcoal/hitam, aksen merah SIMORA & putih, lantai epoxy reflektif, plafon linear LED
+ * - Pencahayaan ACES Filmic + sRGB + selective bloom tipis pada LED & lightbox (60 FPS)
+ * - Meja kasir di tengah dengan logo SIMORA menyala + 2 motor display di podium berputar
+ * - Seluruh fungsi existing tetap utuh: klik tirai/motor, menu merk 2D, DB count, drag/zoom/Reset Kamera
  */
 (function () {
     'use strict';
@@ -17,16 +18,22 @@
 
     function disposeObject3D(root) {
         if (!root) return;
+        const disposedGeos = new Set();
+        const disposedMats = new Set();
+        const disposedTexs = new Set();
         root.traverse(function (obj) {
-            if (obj.geometry && typeof obj.geometry.dispose === 'function') {
+            if (obj.geometry && typeof obj.geometry.dispose === 'function' && !disposedGeos.has(obj.geometry)) {
+                disposedGeos.add(obj.geometry);
                 obj.geometry.dispose();
             }
             if (obj.material) {
                 const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
                 mats.forEach(function (mat) {
-                    if (!mat) return;
+                    if (!mat || disposedMats.has(mat)) return;
+                    disposedMats.add(mat);
                     ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap'].forEach(function (k) {
-                        if (mat[k] && typeof mat[k].dispose === 'function') {
+                        if (mat[k] && typeof mat[k].dispose === 'function' && !disposedTexs.has(mat[k])) {
+                            disposedTexs.add(mat[k]);
                             mat[k].dispose();
                         }
                     });
@@ -74,6 +81,10 @@
 
         // State aplikasi 3D
         const MAX_PODIUMS = 6;
+        const BACK_WALL_Z = -12.0;
+        const ROOM_HALF_W = 18.0;
+        const CEILING_Y = 8.4;
+
         let currentMode = 'lobby'; // 'lobby' | 'curtain_opening' | 'brand' | 'inspect'
         let activeBrand = null;
         let activeSubMerk = 'all';
@@ -82,66 +93,120 @@
         let inspectedMotor = null;
         let autoRotateInspected = true;
         let curtainAnim = null;
+        let hoveredCurtainKey = null;
+        let hoveredCashier = false;
+        const displayPodiums = [];
 
-        // Three.js Scene (Interior Workshop/Showroom cerah & bersih sesuai referensi + bayangan realistis)
+        // =========================================================================
+        // 1. SCENE, CAMERA, RENDERER (ACES Filmic + sRGB + Soft Shadow)
+        // =========================================================================
         const scene = new THREE.Scene();
-        scene.background = new THREE.Color(0xdbe2ea);
-        scene.fog = new THREE.Fog(0xdbe2ea, 32, 72);
+        scene.background = new THREE.Color(0x0b0d12);
+        scene.fog = new THREE.FogExp2(0x0b0d12, 0.015);
 
-        const camera = new THREE.PerspectiveCamera(
-            48,
-            Math.max(1, container.clientWidth) / Math.max(1, container.clientHeight),
-            0.1,
-            100
-        );
+        const initW = Math.max(1, container.clientWidth);
+        const initH = Math.max(1, container.clientHeight);
+        const camera = new THREE.PerspectiveCamera(46, initW / initH, 0.1, 90);
 
         const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-        renderer.setSize(container.clientWidth, container.clientHeight);
+        renderer.setSize(initW, initH);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         renderer.outputEncoding = THREE.sRGBEncoding;
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 0.98;
+        renderer.toneMappingExposure = 1.08;
+        renderer.physicallyCorrectLights = false;
         container.innerHTML = '';
         container.appendChild(renderer.domElement);
 
-        // Pencahayaan showroom cerah merata dengan bayangan lantai & objek yang tegas
-        const ambientLight = new THREE.AmbientLight(0xf8fafc, 0.56);
+        // Hitung posisi kamera lobby adaptif (6 tirai utuh di desktop, menyesuaikan di HP)
+        function getLobbyCameraPreset() {
+            const aspect = Math.max(0.55, camera.aspect || 1.6);
+            const vFovRad = THREE.MathUtils.degToRad(camera.fov);
+            const hTan = Math.tan(vFovRad / 2) * aspect;
+            // Rentang 6 tirai di tembok belakang: x = -12.8 .. +12.8 (setengah lebar = 13.4 termasuk margin)
+            const neededDist = 13.6 / hTan;
+            const zPos = Math.max(7.2, Math.min(15.2, BACK_WALL_Z + neededDist));
+            const yPos = aspect < 1.0 ? 4.3 : 3.55;
+            return {
+                pos: new THREE.Vector3(0, yPos, zPos),
+                look: new THREE.Vector3(0, 2.55, BACK_WALL_Z)
+            };
+        }
+
+        // =========================================================================
+        // 2. PENCAHAYAAN (Ambient rendah, 1 key light soft-shadow, spotlight per tirai)
+        // =========================================================================
+        const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.24);
         scene.add(ambientLight);
 
-        const hemiLight = new THREE.HemisphereLight(0xffffff, 0x94a3b8, 0.52);
-        hemiLight.position.set(0, 12, 0);
+        const hemiLight = new THREE.HemisphereLight(0xf1f5f9, 0x090b10, 0.26);
+        hemiLight.position.set(0, CEILING_Y, 0);
         scene.add(hemiLight);
 
-        const keyLight = new THREE.DirectionalLight(0xfffdf8, 0.95);
-        keyLight.position.set(7, 14, 11);
+        // Satu-satunya lampu penghasil bayangan agar performa tetap stabil 60 FPS
+        const keyLight = new THREE.DirectionalLight(0xfff7ed, 0.72);
+        keyLight.position.set(4, 11, 10);
         keyLight.castShadow = true;
         keyLight.shadow.mapSize.width = 2048;
         keyLight.shadow.mapSize.height = 2048;
         keyLight.shadow.camera.near = 1;
-        keyLight.shadow.camera.far = 48;
-        keyLight.shadow.camera.left = -20;
-        keyLight.shadow.camera.right = 20;
-        keyLight.shadow.camera.top = 15;
-        keyLight.shadow.camera.bottom = -15;
+        keyLight.shadow.camera.far = 42;
+        keyLight.shadow.camera.left = -18;
+        keyLight.shadow.camera.right = 18;
+        keyLight.shadow.camera.top = 12;
+        keyLight.shadow.camera.bottom = -12;
         keyLight.shadow.bias = -0.0005;
         scene.add(keyLight);
 
-        const rimLight = new THREE.DirectionalLight(0xe0f2fe, 0.35);
-        rimLight.position.set(-10, 9, -8);
+        // Rim light merah halus dari belakang atas untuk siluet showroom premium
+        const rimLight = new THREE.DirectionalLight(0xef4444, 0.22);
+        rimLight.position.set(-10, 7, -6);
         scene.add(rimLight);
 
-        // Tekstur lantai epoxy/beton bengkel-showroom terang & bersih
-        function createFloorTexture() {
+        // =========================================================================
+        // 3. TEKSTUR PROSEDURAL & SELECTIVE BLOOM HALO (Tanpa Post-Processing Berat)
+        // =========================================================================
+        function createGlowTexture(innerRgba, midRgba) {
+            const c = document.createElement('canvas');
+            c.width = 128;
+            c.height = 128;
+            const ctx = c.getContext('2d');
+            const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 64);
+            g.addColorStop(0, innerRgba || 'rgba(255,255,255,0.85)');
+            g.addColorStop(0.4, midRgba || 'rgba(255,255,255,0.22)');
+            g.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, 128, 128);
+            const tex = new THREE.CanvasTexture(c);
+            tex.encoding = THREE.sRGBEncoding;
+            return tex;
+        }
+
+        const redBloomTex = createGlowTexture('rgba(239,68,68,0.65)', 'rgba(220,38,38,0.16)');
+        const whiteBloomTex = createGlowTexture('rgba(255,255,255,0.55)', 'rgba(226,232,240,0.14)');
+        const warmGlowTex = createGlowTexture('rgba(255,214,153,0.95)', 'rgba(234,138,52,0.38)');
+
+        // Lantai epoxy gelap mengkilap dengan nat halus
+        function createDarkEpoxyFloorTexture() {
             const c = document.createElement('canvas');
             c.width = 512;
             c.height = 512;
             const ctx = c.getContext('2d');
-            ctx.fillStyle = '#cfd5dc';
+            ctx.fillStyle = '#141820';
             ctx.fillRect(0, 0, 512, 512);
-            ctx.strokeStyle = '#b6bec9';
-            ctx.lineWidth = 3;
+
+            // Variasi kilap epoxy super halus
+            const grad = ctx.createLinearGradient(0, 0, 512, 512);
+            grad.addColorStop(0, 'rgba(255,255,255,0.035)');
+            grad.addColorStop(0.5, 'rgba(0,0,0,0.04)');
+            grad.addColorStop(1, 'rgba(255,255,255,0.025)');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 512, 512);
+
+            ctx.strokeStyle = '#0c0f15';
+            ctx.lineWidth = 2;
             for (let i = 0; i <= 512; i += 128) {
                 ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
                 ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
@@ -149,520 +214,316 @@
             const tex = new THREE.CanvasTexture(c);
             tex.wrapS = THREE.RepeatWrapping;
             tex.wrapT = THREE.RepeatWrapping;
-            tex.repeat.set(10, 10);
+            tex.repeat.set(9, 8);
             tex.encoding = THREE.sRGBEncoding;
             return tex;
         }
 
-        // Tekstur dinding 3 warna khas referensi: abu terang (atas), hijau sage (tengah), biru navy (bawah)
-        function createWallTexture() {
+        // Tembok panel charcoal arsitektural gelap (tanpa garis hijau-biru)
+        function createDarkPanelWallTexture() {
             const c = document.createElement('canvas');
             c.width = 512;
             c.height = 256;
             const ctx = c.getContext('2d');
-            // Atas: abu-putih bersih
-            ctx.fillStyle = '#e3e7ec';
-            ctx.fillRect(0, 0, 512, 162);
-            // Garis panel vertikal halus
-            ctx.strokeStyle = 'rgba(100, 116, 139, 0.18)';
-            ctx.lineWidth = 2;
-            for (let x = 0; x <= 512; x += 128) {
-                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 162); ctx.stroke();
-            }
-            // Strip tengah: hijau sage/teal
-            ctx.fillStyle = '#4c8b6f';
-            ctx.fillRect(0, 162, 512, 24);
-            // Bawah (wainscot): biru royal/navy
-            ctx.fillStyle = '#243c7e';
-            ctx.fillRect(0, 186, 512, 70);
-
-            const tex = new THREE.CanvasTexture(c);
-            tex.wrapS = THREE.RepeatWrapping;
-            tex.repeat.set(4, 1);
-            tex.encoding = THREE.sRGBEncoding;
-            return tex;
-        }
-
-        // Tekstur plafon akustik grid kotak-kotak putih-abu seperti referensi
-        function createCeilingTexture() {
-            const c = document.createElement('canvas');
-            c.width = 512;
-            c.height = 512;
-            const ctx = c.getContext('2d');
-            ctx.fillStyle = '#e8ecf1';
-            ctx.fillRect(0, 0, 512, 512);
-            ctx.strokeStyle = '#aeb7c4';
-            ctx.lineWidth = 4;
-            for (let i = 0; i <= 512; i += 64) {
-                ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
-                ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
-            }
-            const tex = new THREE.CanvasTexture(c);
-            tex.wrapS = THREE.RepeatWrapping;
-            tex.wrapT = THREE.RepeatWrapping;
-            tex.repeat.set(6, 5);
-            tex.encoding = THREE.sRGBEncoding;
-            return tex;
-        }
-
-        // Helper papan teks/banner dinding & kasir
-        function createPanelSignTexture(title, subtitle, bgHex, accentHex) {
-            const c = document.createElement('canvas');
-            c.width = 512;
-            c.height = 160;
-            const ctx = c.getContext('2d');
-            ctx.fillStyle = bgHex || '#1e3a8a';
-            ctx.fillRect(0, 0, 512, 160);
-            ctx.fillStyle = accentHex || '#facc15';
-            ctx.fillRect(0, 0, 512, 14);
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 4;
-            ctx.strokeRect(8, 20, 496, 132);
-
-            ctx.fillStyle = '#ffffff';
-            ctx.font = 'bold 42px Montserrat, Arial, sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText(title, 256, 82);
-
-            if (subtitle) {
-                ctx.fillStyle = '#e2e8f0';
-                ctx.font = 'bold 24px Inter, Arial, sans-serif';
-                ctx.fillText(subtitle, 256, 126);
-            }
-            const tex = new THREE.CanvasTexture(c);
-            tex.encoding = THREE.sRGBEncoding;
-            return tex;
-        }
-
-        // Helper tiang lift hidrolik biru + motor merah + kaki hijau (dipasang di tepi dinding agar bebas penghalang)
-        function createHydraulicLiftPost() {
-            const g = new THREE.Group();
-            const blueMat = new THREE.MeshStandardMaterial({ color: 0x263f8c, roughness: 0.42, metalness: 0.35 });
-            const greenMat = new THREE.MeshStandardMaterial({ color: 0x4c8b6f, roughness: 0.5, metalness: 0.25 });
-            const redMat = new THREE.MeshStandardMaterial({ color: 0xc83737, roughness: 0.4, metalness: 0.3 });
-
-            // Tiang utama biru
-            const col = new THREE.Mesh(new THREE.BoxGeometry(0.38, 4.4, 0.36), blueMat);
-            col.position.set(0, 2.2, 0);
-            col.castShadow = true;
-            col.receiveShadow = true;
-            g.add(col);
-
-            // Tutup atas tiang
-            const cap = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.16, 0.50), blueMat);
-            cap.position.set(0, 4.46, 0);
-            g.add(cap);
-
-            // Motor hidrolik merah di samping atas
-            const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.42, 12), redMat);
-            motor.rotation.z = Math.PI / 2;
-            motor.position.set(0.30, 3.82, 0.08);
-            g.add(motor);
-
-            // Lengan & pelat dasar hijau
-            const basePlate = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.10, 0.95), greenMat);
-            basePlate.position.set(0, 0.05, 0);
-            basePlate.receiveShadow = true;
-            g.add(basePlate);
-
-            const arm1 = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.12, 0.22), greenMat);
-            arm1.position.set(0.55, 0.14, 0.32);
-            arm1.rotation.y = -0.25;
-            g.add(arm1);
-
-            const arm2 = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.12, 0.22), greenMat);
-            arm2.position.set(0.55, 0.14, -0.32);
-            arm2.rotation.y = 0.25;
-            g.add(arm2);
-
-            return g;
-        }
-
-        // Helper troli perkakas hijau-baja di sisi kiri depan (aksen referensi workshop)
-        function createToolTrolley() {
-            const g = new THREE.Group();
-            const frameMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.35, metalness: 0.7 });
-            const shelfMat = new THREE.MeshStandardMaterial({ color: 0x4c8b6f, roughness: 0.55, metalness: 0.2 });
-            const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
-
-            // 3 rak hijau
-            [0.24, 0.68, 1.12].forEach(function (ry) {
-                const shelf = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.06, 0.72), shelfMat);
-                shelf.position.set(0, ry, 0);
-                shelf.castShadow = true;
-                shelf.receiveShadow = true;
-                g.add(shelf);
-            });
-
-            // 4 tiang sudut baja
-            [[-0.68, -0.32], [0.68, -0.32], [-0.68, 0.32], [0.68, 0.32]].forEach(function (pt) {
-                const leg = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.16, 0.05), frameMat);
-                leg.position.set(pt[0], 0.64, pt[1]);
-                g.add(leg);
-                const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.05, 10), darkMat);
-                wheel.rotation.x = Math.PI / 2;
-                wheel.position.set(pt[0], 0.07, pt[1]);
-                g.add(wheel);
-            });
-
-            // Kotak perkakas di rak atas
-            const box = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.22, 0.34), new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.45 }));
-            box.position.set(-0.32, 1.26, 0);
-            box.castShadow = true;
-            g.add(box);
-
-            return g;
-        }
-
-        // Tekstur papan kunci perkakas bengkel (pegboard dengan kunci pas, obeng, tang)
-        function createToolPegboardTexture() {
-            const c = document.createElement('canvas');
-            c.width = 512;
-            c.height = 256;
-            const ctx = c.getContext('2d');
-            ctx.fillStyle = '#e2e8f0';
+            const grad = ctx.createLinearGradient(0, 0, 0, 256);
+            grad.addColorStop(0, '#12161e');
+            grad.addColorStop(0.55, '#191e28');
+            grad.addColorStop(1, '#10131a');
+            ctx.fillStyle = grad;
             ctx.fillRect(0, 0, 512, 256);
-            ctx.strokeStyle = '#334155';
-            ctx.lineWidth = 8;
-            ctx.strokeRect(4, 4, 504, 248);
 
-            // Titik-titik lubang pegboard
-            ctx.fillStyle = '#94a3b8';
-            for (let x = 22; x < 495; x += 22) {
-                for (let y = 22; y < 238; y += 22) {
-                    ctx.fillRect(x, y, 3, 3);
-                }
+            // Garis panel arsitektural gelap
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.55)';
+            ctx.lineWidth = 3;
+            for (let x = 0; x <= 512; x += 64) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 256); ctx.stroke();
             }
-            // Deretan kunci pas perak
-            ctx.fillStyle = '#475569';
-            for (let i = 0; i < 8; i++) {
-                const wx = 38 + i * 24;
-                const wh = 75 + i * 10;
-                ctx.fillRect(wx, 34, 8, wh);
-                ctx.beginPath(); ctx.arc(wx + 4, 34, 9, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
+            ctx.lineWidth = 1;
+            for (let x = 2; x <= 512; x += 64) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 256); ctx.stroke();
             }
-            // Obeng gagang merah & kuning
-            for (let i = 0; i < 6; i++) {
-                const sx = 260 + i * 22;
-                ctx.fillStyle = i % 2 === 0 ? '#dc2626' : '#eab308';
-                ctx.fillRect(sx, 36, 12, 42);
-                ctx.fillStyle = '#64748b';
-                ctx.fillRect(sx + 4, 78, 4, 72);
-            }
-            // Kunci roda / tang besar di kanan
-            ctx.fillStyle = '#1e3a8a';
-            ctx.fillRect(410, 44, 14, 140);
-            ctx.fillRect(446, 54, 14, 130);
-            ctx.fillStyle = '#dc2626';
-            ctx.fillRect(398, 175, 84, 38);
+            // Garis horizontal panel bawah
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.65)';
+            ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.moveTo(0, 200); ctx.lineTo(512, 200); ctx.stroke();
+
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.repeat.set(6, 1);
+            tex.encoding = THREE.sRGBEncoding;
+            return tex;
+        }
+
+        // Papan nama utama tembok belakang (ukuran & padding pas, TIDAK terpotong)
+        function createHeroHeaderSignTexture() {
+            const c = document.createElement('canvas');
+            c.width = 1024;
+            c.height = 200;
+            const ctx = c.getContext('2d');
+
+            ctx.fillStyle = '#0d1017';
+            ctx.fillRect(0, 0, 1024, 200);
+
+            // Border merah SIMORA elegan
+            ctx.strokeStyle = '#dc2626';
+            ctx.lineWidth = 6;
+            ctx.strokeRect(10, 10, 1004, 180);
+
+            // Aksen garis putih halus dalam
+            ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(20, 20, 984, 160);
+
+            // Teks utama dengan margin aman
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '900 62px Montserrat, Arial, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('SHOWROOM MOTOR SIMORA', 512, 78);
+
+            // Subjudul jelas & tidak mepet tepi
+            ctx.fillStyle = '#f87171';
+            ctx.font = '700 28px Inter, Arial, sans-serif';
+            ctx.fillText('VIRTUAL SHOWROOM 3D  •  UNIT TERVERIFIKASI & BERGARANSI', 512, 144);
 
             const tex = new THREE.CanvasTexture(c);
             tex.encoding = THREE.sRGBEncoding;
             return tex;
         }
 
-        // Helper meja hidrolik angkat motor (Scissor Motorcycle Lift Table) khas bengkel motor
-        function createMotorcycleLiftTable() {
-            const g = new THREE.Group();
-            const redMat = new THREE.MeshStandardMaterial({ color: 0xc82828, roughness: 0.45, metalness: 0.35 });
-            const steelMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.4, metalness: 0.65 });
-            const yellowMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.5 });
+        // Logo SIMORA menyala untuk bagian depan meja kasir
+        function createCashierLogoTexture() {
+            const c = document.createElement('canvas');
+            c.width = 512;
+            c.height = 180;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#0a0c11';
+            ctx.fillRect(0, 0, 512, 180);
 
-            // Rangka dasar di lantai
-            const base = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.08, 2.35), steelMat);
-            base.position.set(0, 0.04, 0);
-            base.receiveShadow = true;
-            g.add(base);
+            // Glow halus di belakang teks SIMORA
+            const glow = ctx.createRadialGradient(256, 78, 12, 256, 78, 180);
+            glow.addColorStop(0, 'rgba(220,38,38,0.45)');
+            glow.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = glow;
+            ctx.fillRect(0, 0, 512, 180);
 
-            // Penyangga gunting (scissor legs)
-            [-0.36, 0.36].forEach(function (lx) {
-                const legA = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.72, 0.10), steelMat);
-                legA.position.set(lx, 0.32, 0);
-                legA.rotation.x = 0.65;
-                g.add(legA);
-                const legB = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.72, 0.10), steelMat);
-                legB.position.set(lx, 0.32, 0);
-                legB.rotation.x = -0.65;
-                g.add(legB);
-            });
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.font = '900 72px Montserrat, Arial, sans-serif';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText('SIMORA', 256, 74);
 
-            // Meja dek angkat motor warna merah
-            const deck = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.10, 2.45), redMat);
-            deck.position.set(0, 0.56, 0);
-            deck.castShadow = true;
-            deck.receiveShadow = true;
-            g.add(deck);
+            // Garis aksen merah menyala
+            ctx.fillStyle = '#ef4444';
+            ctx.fillRect(116, 114, 280, 5);
 
-            // Strip kuning pengaman di sisi dek
-            [-0.59, 0.59].forEach(function (sx) {
-                const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.06, 2.45), yellowMat);
-                stripe.position.set(sx, 0.56, 0);
-                g.add(stripe);
-            });
+            ctx.fillStyle = '#e2e8f0';
+            ctx.font = '700 22px Inter, Arial, sans-serif';
+            ctx.fillText('KASIR & RESEPSIONIS  •  KLIK BAYAR', 256, 146);
 
-            // Penjepit roda depan (front wheel chock)
-            const chock = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.38, 0.18), steelMat);
-            chock.position.set(0, 0.80, -1.02);
-            chock.castShadow = true;
-            g.add(chock);
-
-            // Ramp miring untuk menaikkan motor
-            const ramp = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.06, 0.95), steelMat);
-            ramp.position.set(0, 0.28, 1.56);
-            ramp.rotation.x = 0.56;
-            ramp.castShadow = true;
-            g.add(ramp);
-
-            return g;
+            const tex = new THREE.CanvasTexture(c);
+            tex.encoding = THREE.sRGBEncoding;
+            return tex;
         }
 
-        // Helper meja kerja mekanik + papan kunci perkakas (Workbench & Pegboard)
-        function createMechanicWorkbench() {
-            const g = new THREE.Group();
-            const frameMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55, metalness: 0.4 });
-            const redMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.48, metalness: 0.25 });
-            const woodMat = new THREE.MeshStandardMaterial({ color: 0xb48453, roughness: 0.72 });
+        // Lightbox papan nama merk tepat di atas setiap tirai (besar, tajam, kontras tinggi)
+        function createCurtainLightboxTexture(label, unitCount) {
+            const c = document.createElement('canvas');
+            c.width = 512;
+            c.height = 176;
+            const ctx = c.getContext('2d');
+            const hasUnits = unitCount > 0;
 
-            // Badan laci perkakas merah
-            const cabinet = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.88, 0.78), redMat);
-            cabinet.position.set(0, 0.44, 0);
-            cabinet.castShadow = true;
-            cabinet.receiveShadow = true;
-            g.add(cabinet);
+            ctx.fillStyle = hasUnits ? '#11151f' : '#14171d';
+            ctx.fillRect(0, 0, 512, 176);
 
-            // Daun meja kayu tebal
-            const top = new THREE.Mesh(new THREE.BoxGeometry(2.74, 0.09, 0.88), woodMat);
-            top.position.set(0, 0.92, 0);
-            top.castShadow = true;
-            top.receiveShadow = true;
-            g.add(top);
+            // Top bar aksen merah (aktif) atau abu gelap (kosong)
+            ctx.fillStyle = hasUnits ? '#dc2626' : '#374151';
+            ctx.fillRect(0, 0, 512, 12);
 
-            // Ragum (bench vise) di sudut meja
-            const vise = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.18, 0.22), frameMat);
-            vise.position.set(-0.95, 1.05, 0.22);
-            g.add(vise);
+            ctx.strokeStyle = hasUnits ? 'rgba(255,255,255,0.55)' : 'rgba(148,163,184,0.25)';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(6, 16, 500, 154);
 
-            // Papan kunci (pegboard) terpasang di belakang meja
-            const board = new THREE.Mesh(
-                new THREE.BoxGeometry(2.65, 1.25, 0.06),
-                [
-                    frameMat, frameMat, frameMat, frameMat,
-                    new THREE.MeshBasicMaterial({ map: createToolPegboardTexture() }),
-                    frameMat
-                ]
-            );
-            board.position.set(0, 1.62, -0.38);
-            board.castShadow = true;
-            g.add(board);
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = hasUnits ? '#ffffff' : '#94a3b8';
+            const fontSize = label.length > 10 ? 44 : 54;
+            ctx.font = '900 ' + fontSize + 'px Montserrat, Arial, sans-serif';
+            ctx.fillText(label.toUpperCase(), 256, 74);
 
-            return g;
+            ctx.fillStyle = hasUnits ? '#86efac' : '#9ca3af';
+            ctx.font = '700 28px Inter, Arial, sans-serif';
+            ctx.fillText(hasUnits ? (unitCount + ' Unit Tersedia') : 'Belum ada unit', 256, 134);
+
+            const tex = new THREE.CanvasTexture(c);
+            tex.encoding = THREE.sRGBEncoding;
+            return tex;
         }
 
-        // Helper rak ban motor & deretan botol oli bengkel
-        function createTireAndOilRack() {
-            const g = new THREE.Group();
-            const rackMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.65 });
-            const tireMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.88 });
-
-            // 4 tiang rak
-            [[-1.15, -0.35], [1.15, -0.35], [-1.15, 0.35], [1.15, 0.35]].forEach(function (pt) {
-                const post = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.5, 0.06), rackMat);
-                post.position.set(pt[0], 1.25, pt[1]);
-                g.add(post);
-            });
-
-            // 3 tingkat papan rak
-            [0.35, 1.22, 2.05].forEach(function (sy) {
-                const shelf = new THREE.Mesh(new THREE.BoxGeometry(2.36, 0.06, 0.74), rackMat);
-                shelf.position.set(0, sy, 0);
-                shelf.receiveShadow = true;
-                g.add(shelf);
-            });
-
-            // Deretan ban motor 3D di rak bawah & tengah
-            const tireGeo = new THREE.TorusGeometry(0.28, 0.095, 10, 18);
-            for (let tx = -0.82; tx <= 0.84; tx += 0.28) {
-                const t1 = new THREE.Mesh(tireGeo, tireMat);
-                t1.rotation.y = Math.PI / 2;
-                t1.position.set(tx, 0.72, 0);
-                t1.castShadow = true;
-                g.add(t1);
-            }
-
-            // Botol oli warna-warni (merah, kuning emas, biru) di rak tengah & atas
-            const oilColors = [0xdc2626, 0xeab308, 0x2563eb, 0x16a34a];
-            for (let ox = -0.95; ox <= 0.96; ox += 0.24) {
-                const col = oilColors[Math.abs(Math.round(ox * 10)) % oilColors.length];
-                const bottle = new THREE.Mesh(
-                    new THREE.CylinderGeometry(0.065, 0.075, 0.32, 10),
-                    new THREE.MeshStandardMaterial({ color: col, roughness: 0.4 })
-                );
-                bottle.position.set(ox, 1.41, 0.08);
-                g.add(bottle);
-
-                const jug = new THREE.Mesh(
-                    new THREE.BoxGeometry(0.18, 0.30, 0.14),
-                    new THREE.MeshStandardMaterial({ color: col, roughness: 0.45 })
-                );
-                jug.position.set(ox, 2.23, 0);
-                g.add(jug);
-            }
-
-            return g;
-        }
-
-        // Helper kompresor angin bengkel warna merah
-        function createAirCompressor() {
-            const g = new THREE.Group();
-            const redMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4, metalness: 0.35 });
-            const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6, metalness: 0.5 });
-
-            const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 1.05, 16), redMat);
-            tank.rotation.z = Math.PI / 2;
-            tank.position.set(0, 0.42, 0);
-            tank.castShadow = true;
-            g.add(tank);
-
-            const motorHead = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.28, 0.28), darkMat);
-            motorHead.position.set(0, 0.76, 0);
-            g.add(motorHead);
-
-            [-0.38, 0.38].forEach(function (wx) {
-                [-0.22, 0.22].forEach(function (wz) {
-                    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.06, 12), darkMat);
-                    wheel.rotation.x = Math.PI / 2;
-                    wheel.position.set(wx, 0.12, wz);
-                    g.add(wheel);
-                });
-            });
-
-            return g;
-        }
-
-        // Bangun ruang bengkel & showroom cerah (tanpa pilar penghalang di tengah)
+        // =========================================================================
+        // 4. ARSITEKTUR RUANGAN SHOWROOM PREMIUM GELAP (Charcoal, Hitam, LED Merah/Putih)
+        // =========================================================================
         const roomGroup = new THREE.Group();
-        const floor = new THREE.Mesh(
-            new THREE.PlaneGeometry(42, 34),
-            new THREE.MeshStandardMaterial({ map: createFloorTexture(), roughness: 0.52, metalness: 0.08 })
-        );
+
+        // Lantai epoxy gelap mengkilap
+        const floorMat = new THREE.MeshStandardMaterial({
+            map: createDarkEpoxyFloorTexture(),
+            roughness: 0.22,
+            metalness: 0.38
+        });
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(36, 30), floorMat);
         floor.rotation.x = -Math.PI / 2;
+        floor.position.set(0, 0, 3);
         floor.receiveShadow = true;
         roomGroup.add(floor);
 
-        // Garis keselamatan kuning-hitam lantai bengkel (di belakang menuju pintu rolling door)
-        const safetyLineMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.65 });
-        [-2.2, 2.2].forEach(function (sx) {
-            const lane = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 16), safetyLineMat);
-            lane.rotation.x = -Math.PI / 2;
-            lane.position.set(sx, 0.016, -2.5);
-            roomGroup.add(lane);
+        // Garis LED tipis di lantai menggantikan garis kuning bengkel
+        const floorLedWhiteMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+        const floorLedRedMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+        const floorBloomRedMat = new THREE.MeshBasicMaterial({
+            map: redBloomTex,
+            transparent: true,
+            opacity: 0.35,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
         });
 
-        // Plafon grid akustik
-        const ceiling = new THREE.Mesh(
-            new THREE.PlaneGeometry(42, 34),
-            new THREE.MeshStandardMaterial({ map: createCeilingTexture(), roughness: 0.85, metalness: 0.02 })
-        );
-        ceiling.rotation.x = Math.PI / 2;
-        ceiling.position.set(0, 8.6, 2);
-        roomGroup.add(ceiling);
+        // Garis LED sejajar menuju kasir & sepanjang depan tirai
+        [-2.4, 2.4].forEach(function (lx) {
+            const strip = new THREE.Mesh(new THREE.PlaneGeometry(0.055, 16.0), floorLedWhiteMat);
+            strip.rotation.x = -Math.PI / 2;
+            strip.position.set(lx, 0.008, -2.5);
+            roomGroup.add(strip);
+        });
+        const frontCurtainLed = new THREE.Mesh(new THREE.PlaneGeometry(26.4, 0.06), floorLedRedMat);
+        frontCurtainLed.rotation.x = -Math.PI / 2;
+        frontCurtainLed.position.set(0, 0.009, BACK_WALL_Z + 1.35);
+        roomGroup.add(frontCurtainLed);
 
-        // Deretan lampu neon/LED plafon seperti referensi
-        const lightBodyMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.4, metalness: 0.4 });
-        const lightTubeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-        for (let lx = -12; lx <= 12; lx += 8) {
-            for (let lz = -7; lz <= 9; lz += 8) {
-                const fixture = new THREE.Group();
-                const body = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.12, 0.42), lightBodyMat);
-                fixture.add(body);
-                const tube = new THREE.Mesh(new THREE.PlaneGeometry(2.05, 0.30), lightTubeMat);
-                tube.rotation.x = Math.PI / 2;
-                tube.position.y = -0.065;
-                fixture.add(tube);
-                fixture.position.set(lx, 8.52, lz);
-                roomGroup.add(fixture);
-            }
-        }
+        const frontCurtainLedBloom = new THREE.Mesh(new THREE.PlaneGeometry(27.0, 0.65), floorBloomRedMat);
+        frontCurtainLedBloom.rotation.x = -Math.PI / 2;
+        frontCurtainLedBloom.position.set(0, 0.007, BACK_WALL_Z + 1.35);
+        roomGroup.add(frontCurtainLedBloom);
 
-        // Balok rangka baja atas (truss beam) di sekeliling dinding atas
-        const trussMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.4, metalness: 0.65 });
-        const backTruss = new THREE.Mesh(new THREE.BoxGeometry(42, 0.28, 0.28), trussMat);
-        backTruss.position.set(0, 7.6, -12.8);
-        roomGroup.add(backTruss);
+        // Tembok panel charcoal gelap
+        const wallMat = new THREE.MeshStandardMaterial({
+            map: createDarkPanelWallTexture(),
+            roughness: 0.65,
+            metalness: 0.18
+        });
 
-        const wallMat = new THREE.MeshStandardMaterial({ map: createWallTexture(), roughness: 0.72, metalness: 0.06 });
-        const backWall = new THREE.Mesh(new THREE.PlaneGeometry(42, 8.8), wallMat);
-        backWall.position.set(0, 4.4, -13);
+        const backWall = new THREE.Mesh(new THREE.PlaneGeometry(36, CEILING_Y), wallMat);
+        backWall.position.set(0, CEILING_Y / 2, BACK_WALL_Z);
         backWall.receiveShadow = true;
         roomGroup.add(backWall);
 
-        // Pintu Rolling Door Bengkel terbuka di dinding belakang tengah (cahaya siang hari + papan SIMORA)
-        const garageFrameMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.55 });
-        const garageSky = new THREE.Mesh(
-            new THREE.PlaneGeometry(6.8, 4.6),
-            new THREE.MeshBasicMaterial({ color: 0xe0f2fe })
-        );
-        garageSky.position.set(0, 2.35, -12.92);
-        roomGroup.add(garageSky);
-
-        // Daun rolling door tergulung di bagian atas pintu
-        const rolledDoor = new THREE.Mesh(new THREE.BoxGeometry(7.0, 0.85, 0.28), garageFrameMat);
-        rolledDoor.position.set(0, 4.85, -12.82);
-        roomGroup.add(rolledDoor);
-
-        // Papan besar "BENGKEL & SHOWROOM SIMORA" di atas pintu belakang
-        const backGarageSign = new THREE.Mesh(
-            new THREE.PlaneGeometry(7.2, 1.65),
-            new THREE.MeshBasicMaterial({ map: createPanelSignTexture('BENGKEL & SHOWROOM SIMORA', 'SERVIS • INSPEKSI • JUAL BELI MOTOR', '#1e3a8a', '#facc15') })
-        );
-        backGarageSign.position.set(0, 6.25, -12.85);
-        roomGroup.add(backGarageSign);
-
-        const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(34, 8.8), wallMat);
-        leftWall.position.set(-21, 4.4, 4);
+        const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(30, CEILING_Y), wallMat);
+        leftWall.position.set(-ROOM_HALF_W, CEILING_Y / 2, 3);
         leftWall.rotation.y = Math.PI / 2;
         leftWall.receiveShadow = true;
         roomGroup.add(leftWall);
 
-        const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(34, 8.8), wallMat);
-        rightWall.position.set(21, 4.4, 4);
+        const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(30, CEILING_Y), wallMat);
+        rightWall.position.set(ROOM_HALF_W, CEILING_Y / 2, 3);
         rightWall.rotation.y = -Math.PI / 2;
         rightWall.receiveShadow = true;
         roomGroup.add(rightWall);
 
-        // Banner dinding kiri & kanan (identitas bengkel & showroom SIMORA)
-        const leftBanner = new THREE.Mesh(
-            new THREE.PlaneGeometry(5.6, 1.75),
-            new THREE.MeshBasicMaterial({ map: createPanelSignTexture('SIMORA GARAGE', 'INSPEKSI & GARANSI RESMI', '#1e3a8a', '#facc15') })
-        );
-        leftBanner.position.set(-20.85, 5.4, -2);
-        leftBanner.rotation.y = Math.PI / 2;
-        roomGroup.add(leftBanner);
+        // Strip LED tipis horizontal di tembok belakang & dinding samping
+        const backTopLed = new THREE.Mesh(new THREE.BoxGeometry(34.5, 0.06, 0.05), floorLedRedMat);
+        backTopLed.position.set(0, 5.65, BACK_WALL_Z + 0.04);
+        roomGroup.add(backTopLed);
 
-        const rightBanner = new THREE.Mesh(
-            new THREE.PlaneGeometry(5.6, 1.75),
-            new THREE.MeshBasicMaterial({ map: createPanelSignTexture('SHOWROOM 3D', 'BELI & JUAL MOTOR TERPERCAYA', '#243c7e', '#4c8b6f') })
-        );
-        rightBanner.position.set(20.85, 5.4, -2);
-        rightBanner.rotation.y = -Math.PI / 2;
-        roomGroup.add(rightBanner);
+        const backTopBloom = new THREE.Mesh(new THREE.PlaneGeometry(35.0, 0.45), floorBloomRedMat);
+        backTopBloom.position.set(0, 5.65, BACK_WALL_Z + 0.07);
+        roomGroup.add(backTopBloom);
 
-        // Tiang lift hidrolik biru di sepanjang dinding luar kiri & kanan
-        [-6.0, 1.0, 7.5].forEach(function (lz) {
-            const liftL = createHydraulicLiftPost();
-            liftL.position.set(-16.8, 0, lz);
-            roomGroup.add(liftL);
+        [-ROOM_HALF_W + 0.05, ROOM_HALF_W - 0.05].forEach(function (wx) {
+            const rotY = wx < 0 ? Math.PI / 2 : -Math.PI / 2;
+            const sideLed = new THREE.Mesh(new THREE.PlaneGeometry(26, 0.055), floorLedRedMat);
+            sideLed.position.set(wx, 5.65, 2.0);
+            sideLed.rotation.y = rotY;
+            roomGroup.add(sideLed);
+
+            const sideBaseLed = new THREE.Mesh(new THREE.PlaneGeometry(26, 0.045), floorLedWhiteMat);
+            sideBaseLed.position.set(wx, 0.14, 2.0);
+            sideBaseLed.rotation.y = rotY;
+            roomGroup.add(sideBaseLed);
         });
-        [-6.0, 1.0, 7.5].forEach(function (rz) {
-            const liftR = createHydraulicLiftPost();
-            liftR.position.set(16.8, 0, rz);
-            liftR.rotation.y = Math.PI;
-            roomGroup.add(liftR);
+
+        // Papan Utama "SHOWROOM MOTOR SIMORA" (teks utuh, tidak terpotong, glow tipis)
+        const heroSignFrame = new THREE.Mesh(
+            new THREE.BoxGeometry(11.4, 2.1, 0.14),
+            new THREE.MeshStandardMaterial({ color: 0x090b10, roughness: 0.3, metalness: 0.7 })
+        );
+        heroSignFrame.position.set(0, 6.85, BACK_WALL_Z + 0.07);
+        roomGroup.add(heroSignFrame);
+
+        const heroSignFace = new THREE.Mesh(
+            new THREE.PlaneGeometry(11.1, 1.92),
+            new THREE.MeshBasicMaterial({ map: createHeroHeaderSignTexture() })
+        );
+        heroSignFace.position.set(0, 6.85, BACK_WALL_Z + 0.15);
+        roomGroup.add(heroSignFace);
+
+        const heroSignHalo = new THREE.Mesh(
+            new THREE.PlaneGeometry(12.2, 2.6),
+            new THREE.MeshBasicMaterial({
+                map: redBloomTex,
+                transparent: true,
+                opacity: 0.28,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            })
+        );
+        heroSignHalo.position.set(0, 6.85, BACK_WALL_Z + 0.16);
+        roomGroup.add(heroSignHalo);
+
+        // Plafon gelap elegan + lampu linear LED (BUKAN grid putih)
+        const ceilingMat = new THREE.MeshStandardMaterial({ color: 0x0d1017, roughness: 0.88, metalness: 0.08 });
+        const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(36, 30), ceilingMat);
+        ceiling.rotation.x = Math.PI / 2;
+        ceiling.position.set(0, CEILING_Y, 3);
+        roomGroup.add(ceiling);
+
+        // Lampu linear plafon dengan housing gelap & bloom tipis
+        const linearHousingGeo = new THREE.BoxGeometry(10.5, 0.08, 0.16);
+        const linearHousingMat = new THREE.MeshStandardMaterial({ color: 0x181c24, roughness: 0.4, metalness: 0.6 });
+        const linearGlowGeo = new THREE.PlaneGeometry(10.3, 0.10);
+        const linearHaloGeo = new THREE.PlaneGeometry(11.2, 0.75);
+        const linearHaloMat = new THREE.MeshBasicMaterial({
+            map: whiteBloomTex,
+            transparent: true,
+            opacity: 0.34,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+        });
+
+        [-8.0, -2.5, 3.0].forEach(function (lz) {
+            [-7.2, 7.2].forEach(function (lx) {
+                const bar = new THREE.Mesh(linearHousingGeo, linearHousingMat);
+                bar.position.set(lx, CEILING_Y - 0.05, lz);
+                roomGroup.add(bar);
+
+                const strip = new THREE.Mesh(linearGlowGeo, floorLedWhiteMat);
+                strip.rotation.x = Math.PI / 2;
+                strip.position.set(lx, CEILING_Y - 0.095, lz);
+                roomGroup.add(strip);
+
+                const halo = new THREE.Mesh(linearHaloGeo, linearHaloMat);
+                halo.rotation.x = Math.PI / 2;
+                halo.position.set(lx, CEILING_Y - 0.10, lz);
+                roomGroup.add(halo);
+            });
         });
 
         scene.add(roomGroup);
 
-        // Grup dinamis: Lobby (Tirai Kiri/Kanan + Area Bengkel + Meja Kasir) vs Ruang Podium Merk
+        // =========================================================================
+        // 5. GRUP DINAMIS: LOBBY (6 Tirai Tembok + Kasir Tengah + 2 Podium Display)
+        // =========================================================================
         const lobbyGroup = new THREE.Group();
         const brandStageGroup = new THREE.Group();
         scene.add(lobbyGroup);
@@ -671,347 +532,281 @@
         const clickableCurtains = [];
         const clickablePodiums = [];
         const curtainRefs = {};
-        let projectedLabels = []; // { worldPos, motor, el }
+        let projectedLabels = [];
 
-        // Bangun Meja Kasir & Resepsionis di pojok tengah belakang + Area Bengkel Motor simetris
-        function buildWorkshopAndCashier() {
-            // 1. Meja Kasir & Resepsionis di pojok tengah belakang (menghadap lurus ke pengunjung)
+        // Helper geometry kain velvet berlipat bergelombang (dipakai ulang untuk performa 60 FPS)
+        function createVelvetCurtainGeometry(halfWidth, height, side) {
+            const geo = new THREE.PlaneGeometry(halfWidth, height, 20, 14);
+            const pos = geo.attributes.position;
+            for (let i = 0; i < pos.count; i++) {
+                const px = pos.getX(i);
+                const py = pos.getY(i);
+                // u = 0 di sisi luar (pivot), u = 1 di tengah pertemuan tirai
+                const u = side < 0
+                    ? (px + halfWidth / 2) / halfWidth
+                    : (halfWidth / 2 - px) / halfWidth;
+                // v = 0 menyentuh lantai (y = 0), v = 1 di rel atas
+                const v = (py + height / 2) / height;
+
+                const localX = side < 0 ? (u * halfWidth) : (-u * halfWidth);
+                const localY = v * height;
+                // Lipatan velvet bergelombang dalam & lembut
+                const wave1 = Math.sin(u * Math.PI * 9) * (0.075 + (1 - v) * 0.02);
+                const wave2 = Math.sin(u * Math.PI * 18 + 0.5) * 0.018;
+                const localZ = wave1 + wave2;
+
+                pos.setXYZ(i, localX, localY, localZ);
+            }
+            geo.computeVertexNormals();
+            return geo;
+        }
+
+        // Helper motor display bergaya showroom (duduk presisi di atas podium, tidak melayang)
+        function createShowroomDisplayBike(bodyColorHex) {
+            const bike = new THREE.Group();
+            const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColorHex, roughness: 0.22, metalness: 0.65 });
+            const darkMat = new THREE.MeshStandardMaterial({ color: 0x11151c, roughness: 0.5, metalness: 0.55 });
+            const chromeMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.2, metalness: 0.9 });
+            const tireMat = new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 0.85, metalness: 0.08 });
+
+            // Roda depan & belakang (radius luar = 0.26 + 0.07 = 0.33 -> posisi y = 0.33 tepat menyentuh permukaan podium!)
+            const wheelGeo = new THREE.TorusGeometry(0.26, 0.07, 12, 24);
+            const rimGeo = new THREE.CylinderGeometry(0.21, 0.21, 0.06, 16);
+            [-0.64, 0.64].forEach(function (wx) {
+                const tire = new THREE.Mesh(wheelGeo, tireMat);
+                tire.position.set(wx, 0.33, 0);
+                tire.castShadow = true;
+                bike.add(tire);
+
+                const rim = new THREE.Mesh(rimGeo, chromeMat);
+                rim.rotation.x = Math.PI / 2;
+                rim.position.set(wx, 0.33, 0);
+                bike.add(rim);
+            });
+
+            // Blok mesin & rangka tengah
+            const engine = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.38, 0.28), darkMat);
+            engine.position.set(0, 0.44, 0);
+            engine.castShadow = true;
+            bike.add(engine);
+
+            // Tangki & bodi fairing aerodinamis
+            const tank = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.28, 0.36), bodyMat);
+            tank.position.set(0.08, 0.78, 0);
+            tank.rotation.z = -0.14;
+            tank.castShadow = true;
+            bike.add(tank);
+
+            const frontFairing = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.44, 0.34), bodyMat);
+            frontFairing.position.set(0.48, 0.78, 0);
+            frontFairing.rotation.z = -0.35;
+            frontFairing.castShadow = true;
+            bike.add(frontFairing);
+
+            // Jok & buntut sport
+            const seat = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.12, 0.28), darkMat);
+            seat.position.set(-0.34, 0.74, 0);
+            seat.rotation.z = 0.08;
+            bike.add(seat);
+
+            const tail = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.16, 0.24), bodyMat);
+            tail.position.set(-0.62, 0.84, 0);
+            tail.rotation.z = 0.25;
+            bike.add(tail);
+
+            // Fork depan & setang
+            const fork = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.72, 10), chromeMat);
+            fork.position.set(0.54, 0.64, 0);
+            fork.rotation.z = 0.34;
+            bike.add(fork);
+
+            const handlebar = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.62, 10), darkMat);
+            handlebar.rotation.x = Math.PI / 2;
+            handlebar.position.set(0.40, 0.98, 0);
+            bike.add(handlebar);
+
+            // Knalpot krom
+            const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.04, 0.72, 12), chromeMat);
+            exhaust.rotation.z = Math.PI / 2 + 0.16;
+            exhaust.position.set(-0.42, 0.34, 0.20);
+            bike.add(exhaust);
+
+            // Lampu depan LED putih & lampu belakang LED merah menyala
+            const headlight = new THREE.Mesh(
+                new THREE.BoxGeometry(0.06, 0.14, 0.22),
+                new THREE.MeshBasicMaterial({ color: 0xffffff })
+            );
+            headlight.position.set(0.68, 0.82, 0);
+            bike.add(headlight);
+
+            const taillight = new THREE.Mesh(
+                new THREE.BoxGeometry(0.05, 0.08, 0.18),
+                new THREE.MeshBasicMaterial({ color: 0xef4444 })
+            );
+            taillight.position.set(-0.85, 0.88, 0);
+            bike.add(taillight);
+
+            return bike;
+        }
+
+        // Bangun Meja Kasir Modern di Tengah (dengan Logo SIMORA menyala) + 2 Podium Display Berputar
+        function buildCenterCashierAndDisplays() {
+            displayPodiums.length = 0;
+
+            // --- MEJA KASIR TENGAH (Tepat di antara 3 tirai kiri & 3 tirai kanan) ---
             const cashier = new THREE.Group();
-            cashier.position.set(0, 0, -10.2);
-            cashier.rotation.y = 0;
+            cashier.position.set(0, 0, BACK_WALL_Z + 1.05);
 
-            const blueMat = new THREE.MeshStandardMaterial({ color: 0x243c7e, roughness: 0.48, metalness: 0.15 });
-            const greenMat = new THREE.MeshStandardMaterial({ color: 0x4c8b6f, roughness: 0.52, metalness: 0.12 });
-            const topMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.35, metalness: 0.1 });
-            const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45, metalness: 0.35 });
+            const obsidianMat = new THREE.MeshStandardMaterial({ color: 0x11151d, roughness: 0.32, metalness: 0.55 });
+            const metalTrimMat = new THREE.MeshStandardMaterial({ color: 0x2a3140, roughness: 0.28, metalness: 0.8 });
+            const counterTopMat = new THREE.MeshStandardMaterial({ color: 0x1c212c, roughness: 0.22, metalness: 0.45 });
 
-            // Badan meja kasir utama
-            const body = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.04, 0.82), blueMat);
+            // Badan meja kasir (menyentuh lantai y = 0)
+            const body = new THREE.Mesh(new THREE.BoxGeometry(3.5, 1.04, 0.92), obsidianMat);
             body.position.set(0, 0.52, 0);
             body.castShadow = true;
             body.receiveShadow = true;
             cashier.add(body);
 
-            // Strip aksen hijau sage di bagian tengah depan meja
-            const strip = new THREE.Mesh(new THREE.BoxGeometry(2.84, 0.14, 0.84), greenMat);
-            strip.position.set(0, 0.78, 0);
-            cashier.add(strip);
+            // LED underglow merah di kaki meja kasir
+            const underLed = new THREE.Mesh(new THREE.BoxGeometry(3.46, 0.04, 0.94), floorLedRedMat);
+            underLed.position.set(0, 0.03, 0);
+            cashier.add(underLed);
 
-            // Permukaan meja (countertop)
-            const counterTop = new THREE.Mesh(new THREE.BoxGeometry(2.96, 0.08, 0.96), topMat);
-            counterTop.position.set(0, 1.08, 0);
-            counterTop.castShadow = true;
-            counterTop.receiveShadow = true;
-            cashier.add(counterTop);
+            const underBloom = new THREE.Mesh(new THREE.PlaneGeometry(4.0, 1.45), floorBloomRedMat);
+            underBloom.rotation.x = -Math.PI / 2;
+            underBloom.position.set(0, 0.012, 0.15);
+            cashier.add(underBloom);
 
-            // Sekat transaksi atas di sisi depan
-            const ledge = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.22, 0.24), topMat);
-            ledge.position.set(0, 1.22, 0.34);
-            ledge.castShadow = true;
+            // Top counter elegan + sekat transaksi
+            const top = new THREE.Mesh(new THREE.BoxGeometry(3.68, 0.07, 1.04), counterTopMat);
+            top.position.set(0, 1.075, 0);
+            top.castShadow = true;
+            top.receiveShadow = true;
+            cashier.add(top);
+
+            const ledge = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.18, 0.22), metalTrimMat);
+            ledge.position.set(0, 1.20, 0.38);
             cashier.add(ledge);
 
-            // Papan depan "KASIR SIMORA"
-            const frontPlaque = new THREE.Mesh(
-                new THREE.PlaneGeometry(2.2, 0.56),
-                new THREE.MeshBasicMaterial({ map: createPanelSignTexture('KASIR SIMORA', 'KLIK UNTUK PEMBAYARAN', '#111827', '#dc2626') })
+            // Logo SIMORA menyala di bagian depan meja kasir + bloom tipis
+            const logoFace = new THREE.Mesh(
+                new THREE.PlaneGeometry(2.8, 0.88),
+                new THREE.MeshBasicMaterial({ map: createCashierLogoTexture() })
             );
-            frontPlaque.position.set(0, 0.42, 0.425);
-            cashier.add(frontPlaque);
+            logoFace.position.set(0, 0.54, 0.468);
+            cashier.add(logoFace);
 
-            // Monitor POS Kasir + layar nyala
-            const stand = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.26, 0.08), darkMat);
-            stand.position.set(-0.48, 1.24, -0.05);
-            cashier.add(stand);
-
-            const monitor = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.40, 0.05), darkMat);
-            monitor.position.set(-0.48, 1.46, -0.05);
-            monitor.rotation.y = 0.22;
-            monitor.castShadow = true;
-            cashier.add(monitor);
-
-            const screenTex = createPanelSignTexture('POS KASIR', 'SIAP MELAYANI', '#064e3b', '#10b981');
-            const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.34), new THREE.MeshBasicMaterial({ map: screenTex }));
-            screen.position.set(-0.48, 1.46, -0.02);
-            screen.rotation.y = 0.22;
-            cashier.add(screen);
-
-            // Laci kasir & printer struk di kanan meja
-            const cashDrawer = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.12, 0.44), darkMat);
-            cashDrawer.position.set(0.58, 1.18, -0.08);
-            cashier.add(cashDrawer);
-
-            const printer = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.24), darkMat);
-            printer.position.set(0.95, 1.20, 0.05);
-            cashier.add(printer);
-
-            // Sosok petugas kasir berdiri di belakang meja (seragam merah SIMORA)
-            const staff = new THREE.Group();
-            staff.position.set(0.05, 0, -0.78);
-            const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 0.85, 12), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 }));
-            legs.position.y = 0.425;
-            staff.add(legs);
-            const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.17, 0.68, 12), new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.65 }));
-            torso.position.y = 1.18;
-            torso.castShadow = true;
-            staff.add(torso);
-            const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 12), new THREE.MeshStandardMaterial({ color: 0xf1c7a6, roughness: 0.7 }));
-            head.position.y = 1.68;
-            head.castShadow = true;
-            staff.add(head);
-            const hair = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.85 }));
-            hair.position.set(0, 1.71, -0.02);
-            staff.add(hair);
-            cashier.add(staff);
-
-            // Tiang & papan gantung "KASIR / RESEPSIONIS"
-            const poleMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.35, metalness: 0.75 });
-            [-1.15, 1.15].forEach(function (px) {
-                const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.75, 10), poleMat);
-                pole.position.set(px, 1.98, -0.35);
-                cashier.add(pole);
-            });
-            const topSign = new THREE.Mesh(
-                new THREE.BoxGeometry(2.55, 0.72, 0.08),
-                [
-                    blueMat, blueMat, blueMat, blueMat,
-                    new THREE.MeshBasicMaterial({ map: createPanelSignTexture('KASIR & RESEPSIONIS', 'KERANJANG & PEMBAYARAN', '#243c7e', '#4c8b6f') }),
-                    blueMat
-                ]
+            const logoHalo = new THREE.Mesh(
+                new THREE.PlaneGeometry(3.3, 1.2),
+                new THREE.MeshBasicMaterial({
+                    map: redBloomTex,
+                    transparent: true,
+                    opacity: 0.32,
+                    blending: THREE.AdditiveBlending,
+                    depthWrite: false
+                })
             );
-            topSign.position.set(0, 2.86, -0.35);
-            topSign.castShadow = true;
-            cashier.add(topSign);
+            logoHalo.position.set(0, 0.54, 0.475);
+            cashier.add(logoHalo);
+
+            // Monitor POS Kasir ramping di atas meja
+            const monitorStand = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.24, 0.07), metalTrimMat);
+            monitorStand.position.set(-0.65, 1.22, -0.05);
+            cashier.add(monitorStand);
+
+            const monitorBody = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.36, 0.04), obsidianMat);
+            monitorBody.position.set(-0.65, 1.42, -0.05);
+            monitorBody.rotation.y = 0.2;
+            cashier.add(monitorBody);
+
+            const monitorScreen = new THREE.Mesh(
+                new THREE.PlaneGeometry(0.52, 0.30),
+                new THREE.MeshBasicMaterial({ color: 0x10b981 })
+            );
+            monitorScreen.position.set(-0.65, 1.42, -0.025);
+            monitorScreen.rotation.y = 0.2;
+            cashier.add(monitorScreen);
+
+            // Spotlight khusus meja kasir (non-shadow)
+            const cashierSpot = new THREE.SpotLight(0xfff5eb, 1.25, 13, Math.PI / 5, 0.55, 1.2);
+            cashierSpot.position.set(0, 6.2, BACK_WALL_Z + 3.2);
+            cashierSpot.target.position.set(0, 1.0, BACK_WALL_Z + 1.05);
+            lobbyGroup.add(cashierSpot);
+            lobbyGroup.add(cashierSpot.target);
 
             // Hitbox klik meja kasir -> arahkan ke Keranjang / Pembayaran
             const hit = new THREE.Mesh(
-                new THREE.BoxGeometry(3.1, 3.2, 1.6),
+                new THREE.BoxGeometry(3.7, 2.2, 1.4),
                 new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
             );
-            hit.position.set(0, 1.6, 0);
+            hit.position.set(0, 1.1, 0);
             hit.userData = { type: 'cashier' };
             cashier.add(hit);
             clickableCurtains.push(hit);
             lobbyGroup.add(cashier);
 
-            // 2. Area Servis Bengkel Nyata mengapit Meja Kasir di pojok tengah & area tengah bengkel
-            // Dua meja hidrolik angkat motor simetris (kiri & kanan lorong tengah)
-            [-3.6, 3.6].forEach(function (bx) {
-                const liftTable = createMotorcycleLiftTable();
-                liftTable.position.set(bx, 0, -4.0);
-                liftTable.rotation.y = bx < 0 ? 0.25 : -0.25;
-                lobbyGroup.add(liftTable);
+            // --- 2 MOTOR DISPLAY DI PODIUM BERPUTAR (Tengah Ruangan, Tidak Menghalangi Tirai) ---
+            const sharedPodiumGeo = new THREE.CylinderGeometry(1.55, 1.72, 0.24, 40);
+            const sharedRingGeo = new THREE.TorusGeometry(1.56, 0.032, 10, 48);
+            const podiumMat = new THREE.MeshStandardMaterial({ color: 0x12161f, roughness: 0.28, metalness: 0.65 });
+
+            const displays = [
+                { x: -4.4, z: -3.2, color: 0xdc2626, rotSpeed: 0.0045 },
+                { x: 4.4,  z: -3.2, color: 0xf1f5f9, rotSpeed: -0.0045 }
+            ];
+
+            displays.forEach(function (cfg) {
+                const pod = new THREE.Group();
+                pod.position.set(cfg.x, 0, cfg.z);
+
+                const base = new THREE.Mesh(sharedPodiumGeo, podiumMat);
+                base.position.y = 0.12;
+                base.castShadow = true;
+                base.receiveShadow = true;
+                pod.add(base);
+
+                const ring = new THREE.Mesh(sharedRingGeo, floorLedRedMat);
+                ring.rotation.x = Math.PI / 2;
+                ring.position.y = 0.245;
+                pod.add(ring);
+
+                const podBloom = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 3.8), floorBloomRedMat);
+                podBloom.rotation.x = -Math.PI / 2;
+                podBloom.position.y = 0.01;
+                pod.add(podBloom);
+
+                const bike = createShowroomDisplayBike(cfg.color);
+                bike.position.y = 0.24; // Roda menempel presisi di permukaan atas podium
+                pod.add(bike);
+
+                // Spotlight fokus ke podium display (non-shadow)
+                const dSpot = new THREE.SpotLight(0xffffff, 1.15, 12, Math.PI / 5.5, 0.6, 1.3);
+                dSpot.position.set(cfg.x, 6.8, cfg.z + 1.4);
+                dSpot.target.position.set(cfg.x, 0.7, cfg.z);
+                lobbyGroup.add(dSpot);
+                lobbyGroup.add(dSpot.target);
+
+                pod.userData.rotSpeed = cfg.rotSpeed;
+                displayPodiums.push(pod);
+                lobbyGroup.add(pod);
             });
-
-            // Meja kerja mekanik + papan kunci perkakas (pegboard) di pojok belakang kiri
-            const bench = createMechanicWorkbench();
-            bench.position.set(-5.8, 0, -11.5);
-            bench.rotation.y = 0.18;
-            lobbyGroup.add(bench);
-
-            // Rak ban motor & deretan botol oli di pojok belakang kanan
-            const tireRack = createTireAndOilRack();
-            tireRack.position.set(5.8, 0, -11.5);
-            tireRack.rotation.y = -0.18;
-            lobbyGroup.add(tireRack);
-
-            // Kompresor angin bengkel warna merah di sisi kiri kasir
-            const compressor = createAirCompressor();
-            compressor.position.set(-3.1, 0, -10.8);
-            compressor.rotation.y = 0.35;
-            lobbyGroup.add(compressor);
-
-            // Troli perkakas mekanik hijau di sisi kanan kasir
-            const trolley = createToolTrolley();
-            trolley.position.set(3.2, 0, -10.6);
-            trolley.rotation.y = -0.35;
-            lobbyGroup.add(trolley);
-        }
-
-        // Helper membuat papan nama tirai (canvas texture kontras tinggi)
-        function createCurtainSignTexture(label, unitCount) {
-            const c = document.createElement('canvas');
-            c.width = 512;
-            c.height = 180;
-            const ctx = c.getContext('2d');
-            ctx.fillStyle = '#111827';
-            ctx.fillRect(0, 0, 512, 180);
-            ctx.fillStyle = '#dc2626';
-            ctx.fillRect(0, 0, 512, 12);
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 4;
-            ctx.strokeRect(6, 16, 500, 158);
-
-            ctx.fillStyle = '#ffffff';
-            ctx.font = 'bold 46px Montserrat, Arial, sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText(label.toUpperCase(), 256, 86);
-
-            ctx.fillStyle = unitCount > 0 ? '#86efac' : '#fca5a5';
-            ctx.font = 'bold 30px Inter, Arial, sans-serif';
-            ctx.fillText(unitCount > 0 ? (unitCount + ' Unit Tersedia') : 'Belum ada unit', 256, 142);
-
-            const tex = new THREE.CanvasTexture(c);
-            tex.encoding = THREE.sRGBEncoding;
-            return tex;
-        }
-
-        // Helper tekstur kain tirai luar (karamel/emas hangat + lis cokelat tua di ujung bawah)
-        function createOuterDrapeTexture(hasUnits) {
-            const c = document.createElement('canvas');
-            c.width = 128;
-            c.height = 256;
-            const ctx = c.getContext('2d');
-
-            const baseHex = hasUnits ? '#b67d3d' : '#7d6e5d';
-            const shadeHex = hasUnits ? '#966128' : '#635648';
-            const trimHex = hasUnits ? '#4e2c18' : '#332c25';
-
-            ctx.fillStyle = baseHex;
-            ctx.fillRect(0, 0, 128, 256);
-
-            // Garis lipatan kain vertikal halus agar efek drape makin realistis
-            for (let i = 0; i < 128; i += 8) {
-                const grad = ctx.createLinearGradient(i, 0, i + 8, 0);
-                grad.addColorStop(0, shadeHex);
-                grad.addColorStop(0.5, baseHex);
-                grad.addColorStop(1, shadeHex);
-                ctx.fillStyle = grad;
-                ctx.globalAlpha = 0.28;
-                ctx.fillRect(i, 0, 8, 256);
-            }
-            ctx.globalAlpha = 1;
-
-            // Lis tepi bawah gelap (matching referensi gorden)
-            ctx.fillStyle = trimHex;
-            ctx.fillRect(0, 232, 128, 24);
-
-            const tex = new THREE.CanvasTexture(c);
-            tex.encoding = THREE.sRGBEncoding;
-            return tex;
-        }
-
-        // Helper tirai dalam krem berlipat vertikal (pivot di sisi luar agar saat dibuka mengerut alami)
-        function createPleatedInnerCurtain(halfWidth, height, side) {
-            const segX = 24;
-            const segY = 18;
-            const geo = new THREE.PlaneGeometry(halfWidth, height, segX, segY);
-            const pos = geo.attributes.position;
-
-            for (let i = 0; i < pos.count; i++) {
-                const px = pos.getX(i); // -halfWidth/2 .. +halfWidth/2
-                const py = pos.getY(i); // -height/2 .. +height/2
-
-                // u = 0 di sisi luar (pivot), u = 1 di tengah pertemuan tirai
-                const u = side < 0
-                    ? (px + halfWidth / 2) / halfWidth
-                    : (halfWidth / 2 - px) / halfWidth;
-                // v = 0 di bawah (lantai), v = 1 di atas (rel)
-                const v = (py + height / 2) / height;
-
-                // Geser X sehingga pivot x=0 berada di sisi luar
-                const localX = side < 0 ? (u * halfWidth) : (-u * halfWidth);
-                const localY = v * height;
-
-                // Lipatan vertikal bergelombang + sedikit efek mengembang di lantai
-                const primaryFold = Math.sin(u * Math.PI * 11) * (0.075 + (1 - v) * 0.025);
-                const secondaryFold = Math.sin(u * Math.PI * 22 + 0.6) * 0.02;
-                const floorPool = Math.pow(1 - v, 3.2) * (0.075 + 0.035 * Math.sin(u * Math.PI * 8));
-                const localZ = primaryFold + secondaryFold + floorPool;
-
-                // Sedikit gelombang ujung bawah menyentuh lantai
-                const hemRipple = (1 - v) < 0.08 ? Math.sin(u * Math.PI * 11) * 0.025 * (1 - v / 0.08) : 0;
-
-                pos.setXYZ(i, localX, localY + hemRipple, localZ);
-            }
-
-            geo.computeVertexNormals();
-            return geo;
-        }
-
-        // Helper gorden luar tie-back (diikat di sisi luar pada ketinggian tengah, ekor menjuntai dengan lis bawah)
-        function createTiedBackOuterDrape(side, height) {
-            const segX = 20;
-            const segY = 26;
-            const geo = new THREE.PlaneGeometry(1, 1, segX, segY);
-            const pos = geo.attributes.position;
-
-            const outerEdgeX = side * 1.56;
-            const topWidth = 1.24;    // lebar atas (menyisakan tirai krem di tengah)
-            const pinchWidth = 0.16;  // lebar saat diikat di pinggir
-            const bottomWidth = 0.52; // lebar ekor bawah yang menjuntai
-            const tieV = 0.50;        // tinggi titik ikatan (~50% tinggi gorden)
-
-            for (let i = 0; i < pos.count; i++) {
-                // u = 0 di sisi luar, u = 1 di tepi dalam gorden
-                const rawU = pos.getX(i) + 0.5;
-                const u = side < 0 ? rawU : (1 - rawU);
-                // v = 0 di bawah, v = 1 di atas
-                const v = pos.getY(i) + 0.5;
-
-                let widthAtV;
-                let yOffset = 0;
-                let zDepth = 0.10;
-
-                if (v >= tieV) {
-                    // Bagian atas: melengkung lembut dari rel menuju titik ikatan di samping
-                    const s = (v - tieV) / (1 - tieV); // 0 di ikatan .. 1 di rel atas
-                    const curve = Math.pow(s, 0.68);
-                    widthAtV = pinchWidth + (topWidth - pinchWidth) * curve;
-
-                    // Efek lengkungan swag/juntai kain di bagian dalam atas ikatan
-                    yOffset = -Math.sin(s * Math.PI) * Math.pow(u, 1.15) * 0.28;
-
-                    // Volume lipatan menggembung di sekitar ikatan
-                    const pleat = Math.sin(u * Math.PI * 8) * (0.045 + 0.03 * s);
-                    const swell = Math.sin((1 - s) * Math.PI * 0.85) * Math.sin(u * Math.PI) * 0.13;
-                    zDepth = 0.09 + pleat + swell;
-                } else {
-                    // Bagian bawah: ekor gorden menjuntai & melebar lembut dengan tepi diagonal bertingkat
-                    const t = (tieV - v) / tieV; // 0 di ikatan .. 1 di lantai
-                    const flare = Math.pow(t, 0.82);
-                    widthAtV = pinchWidth + (bottomWidth - pinchWidth) * flare;
-
-                    // Tepi dalam ekor lebih tinggi (membentuk siluet diagonal khas gorden tie-back)
-                    yOffset = Math.pow(u, 1.1) * 0.88 * t;
-
-                    const pleat = Math.sin(u * Math.PI * 6 + t * 1.4) * (0.04 + 0.035 * t);
-                    const forwardCascade = 0.08 + 0.06 * Math.sin(u * Math.PI) * (1 - 0.35 * t);
-                    zDepth = forwardCascade + pleat;
-                }
-
-                // Posisi X bergerak ke arah dalam (menuju 0) dari outerEdgeX
-                const inwardDir = -side;
-                const px = outerEdgeX + inwardDir * (u * widthAtV);
-                const py = Math.max(0.02, v * height + yOffset);
-
-                pos.setXYZ(i, px, py, zDepth);
-            }
-
-            geo.computeVertexNormals();
-            return geo;
         }
 
         function resetCurtainPose(ref) {
             if (!ref) return;
-            if (ref.leftPanel) {
-                ref.leftPanel.scale.x = 1;
-                ref.leftPanel.position.x = -1.54;
+            ref.hoverAmount = 0;
+            if (ref.leftPanel) ref.leftPanel.scale.x = 1;
+            if (ref.rightPanel) ref.rightPanel.scale.x = 1;
+            if (ref.frameLedMat) {
+                ref.frameLedMat.color.setHex(ref.hasUnits ? 0x991b1b : 0x262c38);
             }
-            if (ref.rightPanel) {
-                ref.rightPanel.scale.x = 1;
-                ref.rightPanel.position.x = 1.54;
-            }
-            if (ref.leftOuter) {
-                ref.leftOuter.position.x = 0;
-                ref.leftOuter.rotation.y = 0;
-            }
-            if (ref.rightOuter) {
-                ref.rightOuter.position.x = 0;
-                ref.rightOuter.rotation.y = 0;
+            if (ref.warmGlowMat) {
+                ref.warmGlowMat.opacity = ref.hasUnits ? 0.55 : 0.12;
             }
         }
 
-        // Bangun Tirai Merk terpisah di Sisi Kiri & Kanan Bengkel + Meja Kasir di Pojok Tengah Belakang
+        // Bangun 6 Tirai Pintu Showroom MENEMPEL RATA DI TEMBOK BELAKANG (3 kiri kasir, 3 kanan kasir)
         function buildLobbyCurtains() {
             disposeObject3D(lobbyGroup);
             lobbyGroup.clear();
@@ -1026,176 +821,210 @@
                 { key: 'lainnya', label: 'Merk Lainnya', unit_count: 0, is_lainnya: true }
             ];
 
-            const count = list.length;
-            const leftCount = Math.ceil(count / 2);
-            const rightCount = count - leftCount;
-            const curtainHeight = 3.92;
-            const rodY = 4.10;
+            // Posisi simetris di tembok belakang: 3 di kiri kasir, 3 di kanan kasir
+            const wallSlotsX = [-11.4, -8.0, -4.6, 4.6, 8.0, 11.4];
+            const doorW = 2.72;
+            const doorH = 4.18;
+            const halfW = doorW / 2;
 
-            list.forEach(function (item, idx) {
-                const isLeft = idx < leftCount;
-                const sideSign = isLeft ? -1 : 1;
-                const localIdx = isLeft ? idx : (idx - leftCount);
-                const sideTotal = isLeft ? leftCount : Math.max(1, rightCount);
-                const t = sideTotal > 1 ? (localIdx / (sideTotal - 1)) : 0.5;
+            // Geometri & material yang dipakai ulang (60 FPS friendly)
+            const leftVelvetGeo = createVelvetCurtainGeometry(halfW + 0.02, doorH, -1);
+            const rightVelvetGeo = createVelvetCurtainGeometry(halfW + 0.02, doorH, 1);
+            const jambGeo = new THREE.BoxGeometry(0.16, doorH + 0.16, 0.34);
+            const headerGeo = new THREE.BoxGeometry(doorW + 0.32, 0.18, 0.34);
+            const rodGeo = new THREE.CylinderGeometry(0.024, 0.024, doorW + 0.06, 12);
+            const cavityGeo = new THREE.PlaneGeometry(doorW - 0.04, doorH);
+            const warmPlaneGeo = new THREE.PlaneGeometry(doorW - 0.10, doorH - 0.10);
+            const lightboxFrameGeo = new THREE.BoxGeometry(doorW + 0.16, 0.92, 0.14);
+            const lightboxFaceGeo = new THREE.PlaneGeometry(doorW + 0.04, 0.82);
+            const lightboxHaloGeo = new THREE.PlaneGeometry(doorW + 0.65, 1.35);
+            const ledSideGeo = new THREE.BoxGeometry(0.032, doorH, 0.04);
+            const ledTopGeo = new THREE.BoxGeometry(doorW, 0.032, 0.04);
+            const hitGeo = new THREE.BoxGeometry(doorW + 0.30, doorH + 1.35, 0.55);
 
-                // Terpisah rapi di Kiri (3 tirai) & Kanan (3 tirai) dari belakang (-6.8) ke depan (+2.0)
-                const z = -6.8 + t * 8.8;
-                const x = sideSign * (7.6 + t * 1.6);
+            const frameMat = new THREE.MeshStandardMaterial({ color: 0x0b0e14, roughness: 0.35, metalness: 0.72 });
+            const rodMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.22, metalness: 0.9 });
+            const cavityMat = new THREE.MeshBasicMaterial({ color: 0x09080a });
+            const hitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
+
+            list.slice(0, 6).forEach(function (item, idx) {
+                const x = wallSlotsX[idx] !== undefined ? wallSlotsX[idx] : (-11.4 + idx * 4.56);
                 const hasUnits = item.unit_count > 0;
 
+                // Booth menempel langsung di tembok belakang (y = 0 menyentuh lantai, z = BACK_WALL_Z)
                 const booth = new THREE.Group();
-                booth.position.set(x, 0, z);
-                booth.rotation.y = -sideSign * (Math.PI * 0.36);
-                booth.scale.setScalar(0.84);
+                booth.position.set(x, 0, BACK_WALL_Z);
 
-                // Rel gorden metalik ganda (depan & belakang) + ujung finial + cincin gantung
-                const rodMat = new THREE.MeshStandardMaterial({
-                    color: 0xd1d5db,
-                    roughness: 0.25,
-                    metalness: 0.85
+                // 1. Ceruk belakang gelap + cahaya hangat dari dalam pintu showroom
+                const cavity = new THREE.Mesh(cavityGeo, cavityMat);
+                cavity.position.set(0, doorH / 2, 0.02);
+                booth.add(cavity);
+
+                const warmGlowMat = new THREE.MeshBasicMaterial({
+                    map: warmGlowTex,
+                    color: hasUnits ? 0xffc878 : 0x334155,
+                    transparent: true,
+                    opacity: hasUnits ? 0.55 : 0.12,
+                    blending: THREE.AdditiveBlending,
+                    depthWrite: false
                 });
-                const frontRod = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 3.36, 14), rodMat);
-                frontRod.rotation.z = Math.PI / 2;
-                frontRod.position.set(0, rodY, 0.11);
-                booth.add(frontRod);
+                const warmGlow = new THREE.Mesh(warmPlaneGeo, warmGlowMat);
+                warmGlow.position.set(0, doorH / 2, 0.05);
+                booth.add(warmGlow);
 
-                const backRod = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 3.28, 12), rodMat);
-                backRod.rotation.z = Math.PI / 2;
-                backRod.position.set(0, rodY - 0.02, -0.04);
-                booth.add(backRod);
+                // 2. Kusen pintu showroom menempel di tembok (kiri, kanan, atas — tanpa alas lantai!)
+                const leftJamb = new THREE.Mesh(jambGeo, frameMat);
+                leftJamb.position.set(-halfW - 0.08, (doorH + 0.16) / 2, 0.17);
+                leftJamb.castShadow = true;
+                leftJamb.receiveShadow = true;
+                booth.add(leftJamb);
 
-                // Finial bulat di kiri & kanan rel
-                [-1.70, 1.70].forEach(function (fx) {
-                    const finial = new THREE.Mesh(new THREE.SphereGeometry(0.052, 12, 10), rodMat);
-                    finial.position.set(fx, rodY, 0.11);
-                    booth.add(finial);
+                const rightJamb = new THREE.Mesh(jambGeo, frameMat);
+                rightJamb.position.set(halfW + 0.08, (doorH + 0.16) / 2, 0.17);
+                rightJamb.castShadow = true;
+                rightJamb.receiveShadow = true;
+                booth.add(rightJamb);
+
+                const topHeader = new THREE.Mesh(headerGeo, frameMat);
+                topHeader.position.set(0, doorH + 0.09, 0.17);
+                topHeader.castShadow = true;
+                booth.add(topHeader);
+
+                // Strip LED tipis di sisi dalam kusen (menyala lebih terang saat hover!)
+                const frameLedMat = new THREE.MeshBasicMaterial({
+                    color: hasUnits ? 0x991b1b : 0x262c38
                 });
+                const ledL = new THREE.Mesh(ledSideGeo, frameLedMat);
+                ledL.position.set(-halfW + 0.015, doorH / 2, 0.31);
+                booth.add(ledL);
 
-                // Cincin gorden kecil berjejer di sepanjang rel
-                const ringGeo = new THREE.TorusGeometry(0.042, 0.008, 6, 12);
-                for (let r = -1.48; r <= 1.49; r += 0.24) {
-                    const ring = new THREE.Mesh(ringGeo, rodMat);
-                    ring.rotation.y = Math.PI / 2;
-                    ring.position.set(r, rodY - 0.03, 0.11);
-                    booth.add(ring);
-                }
+                const ledR = new THREE.Mesh(ledSideGeo, frameLedMat);
+                ledR.position.set(halfW - 0.015, doorH / 2, 0.31);
+                booth.add(ledR);
 
-                // Papan nama merk + jumlah unit di atas rel gorden
-                const sign = new THREE.Mesh(
-                    new THREE.PlaneGeometry(3.0, 1.05),
-                    new THREE.MeshBasicMaterial({ map: createCurtainSignTexture(item.label, item.unit_count) })
-                );
-                sign.position.set(0, 4.78, 0.14);
-                booth.add(sign);
+                const ledT = new THREE.Mesh(ledTopGeo, frameLedMat);
+                ledT.position.set(0, doorH - 0.01, 0.31);
+                booth.add(ledT);
 
-                // Lapis 1 (Dalam): Tirai krem/putih gading berlipat vertikal (kiri & kanan, mengerut saat dibuka)
-                const innerMat = new THREE.MeshStandardMaterial({
-                    color: hasUnits ? 0xf5efe6 : 0xe5e7eb,
-                    roughness: 0.88,
-                    metalness: 0.02,
+                // 3. Rel tirai metalik di bagian atas kusen
+                const rod = new THREE.Mesh(rodGeo, rodMat);
+                rod.rotation.z = Math.PI / 2;
+                rod.position.set(0, doorH - 0.04, 0.21);
+                booth.add(rod);
+
+                // 4. Kain velvet merah tua berlipat (aktif) atau abu gelap (belum ada unit), menyentuh lantai y = 0
+                const velvetMat = new THREE.MeshStandardMaterial({
+                    color: hasUnits ? 0x8f111c : 0x262b33,
+                    roughness: hasUnits ? 0.80 : 0.88,
+                    metalness: hasUnits ? 0.08 : 0.04,
+                    emissive: hasUnits ? 0x1a0306 : 0x000000,
+                    emissiveIntensity: 0.5,
                     side: THREE.DoubleSide
                 });
 
                 const leftPanel = new THREE.Group();
-                leftPanel.position.set(-1.54, 0.14, -0.04);
-                const leftInnerMesh = new THREE.Mesh(createPleatedInnerCurtain(1.55, curtainHeight, -1), innerMat);
-                leftInnerMesh.castShadow = true;
-                leftInnerMesh.receiveShadow = true;
-                leftPanel.add(leftInnerMesh);
+                leftPanel.position.set(-halfW, 0, 0.19);
+                const leftMesh = new THREE.Mesh(leftVelvetGeo, velvetMat);
+                leftMesh.castShadow = true;
+                leftMesh.receiveShadow = true;
+                leftPanel.add(leftMesh);
                 booth.add(leftPanel);
 
                 const rightPanel = new THREE.Group();
-                rightPanel.position.set(1.54, 0.14, -0.04);
-                const rightInnerMesh = new THREE.Mesh(createPleatedInnerCurtain(1.55, curtainHeight, 1), innerMat);
-                rightInnerMesh.castShadow = true;
-                rightInnerMesh.receiveShadow = true;
-                rightPanel.add(rightInnerMesh);
+                rightPanel.position.set(halfW, 0, 0.19);
+                const rightMesh = new THREE.Mesh(rightVelvetGeo, velvetMat);
+                rightMesh.castShadow = true;
+                rightMesh.receiveShadow = true;
+                rightPanel.add(rightMesh);
                 booth.add(rightPanel);
 
-                // Lapis 2 (Luar): Gorden luar tie-back karamel/emas hangat dengan lis cokelat tua di ujung bawah
-                const outerTex = createOuterDrapeTexture(hasUnits);
-                const outerMat = new THREE.MeshStandardMaterial({
-                    map: outerTex,
-                    roughness: 0.78,
-                    metalness: 0.05,
-                    side: THREE.DoubleSide
-                });
-                const tieBandMat = new THREE.MeshStandardMaterial({
-                    color: hasUnits ? 0x5c361d : 0x3b332b,
-                    roughness: 0.7,
-                    metalness: 0.08
-                });
+                // 5. Lightbox papan nama merk menempel di tembok tepat di atas tirai
+                const lbFrame = new THREE.Mesh(lightboxFrameGeo, frameMat);
+                lbFrame.position.set(0, doorH + 0.72, 0.08);
+                booth.add(lbFrame);
 
-                const leftOuter = new THREE.Group();
-                leftOuter.position.set(0, 0.14, 0);
-                const leftDrapeMesh = new THREE.Mesh(createTiedBackOuterDrape(-1, curtainHeight), outerMat);
-                leftDrapeMesh.castShadow = true;
-                leftDrapeMesh.receiveShadow = true;
-                leftOuter.add(leftDrapeMesh);
-
-                // Tali ikatan (tie-back) di sisi kiri
-                const leftTie = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.022, 8, 16, Math.PI * 1.15), tieBandMat);
-                leftTie.position.set(-1.46, curtainHeight * 0.50, 0.14);
-                leftTie.rotation.set(Math.PI / 2, 0.25, -0.35);
-                leftOuter.add(leftTie);
-                booth.add(leftOuter);
-
-                const rightOuter = new THREE.Group();
-                rightOuter.position.set(0, 0.14, 0);
-                const rightDrapeMesh = new THREE.Mesh(createTiedBackOuterDrape(1, curtainHeight), outerMat);
-                rightDrapeMesh.castShadow = true;
-                rightDrapeMesh.receiveShadow = true;
-                rightOuter.add(rightDrapeMesh);
-
-                // Tali ikatan (tie-back) di sisi kanan
-                const rightTie = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.022, 8, 16, Math.PI * 1.15), tieBandMat);
-                rightTie.position.set(1.46, curtainHeight * 0.50, 0.14);
-                rightTie.rotation.set(Math.PI / 2, -0.25, Math.PI + 0.35);
-                rightOuter.add(rightTie);
-                booth.add(rightOuter);
-
-                // Alas kecil di bawah tirai
-                const base = new THREE.Mesh(
-                    new THREE.BoxGeometry(3.35, 0.14, 1.0),
-                    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 })
+                const lbFace = new THREE.Mesh(
+                    lightboxFaceGeo,
+                    new THREE.MeshBasicMaterial({ map: createCurtainLightboxTexture(item.label, item.unit_count) })
                 );
-                base.position.set(0, 0.07, 0);
-                base.receiveShadow = true;
-                booth.add(base);
+                lbFace.position.set(0, doorH + 0.72, 0.155);
+                booth.add(lbFace);
 
-                // Hitbox transparan untuk memudahkan klik
-                const hit = new THREE.Mesh(
-                    new THREE.BoxGeometry(3.3, 5.2, 0.65),
-                    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+                // Selective bloom halus pada lightbox aktif
+                if (hasUnits) {
+                    const lbHalo = new THREE.Mesh(
+                        lightboxHaloGeo,
+                        new THREE.MeshBasicMaterial({
+                            map: redBloomTex,
+                            transparent: true,
+                            opacity: 0.26,
+                            blending: THREE.AdditiveBlending,
+                            depthWrite: false
+                        })
+                    );
+                    lbHalo.position.set(0, doorH + 0.72, 0.165);
+                    booth.add(lbHalo);
+                }
+
+                // 6. Spotlight di tiap tirai (non-shadow agar tetap 60 FPS)
+                const spot = new THREE.SpotLight(
+                    hasUnits ? 0xfff3e0 : 0x94a3b8,
+                    hasUnits ? 1.55 : 0.35,
+                    12,
+                    Math.PI / 5.2,
+                    0.58,
+                    1.25
                 );
-                hit.position.set(0, 2.6, 0.12);
+                spot.position.set(x, 6.4, BACK_WALL_Z + 2.6);
+                spot.target.position.set(x, 2.0, BACK_WALL_Z + 0.15);
+                lobbyGroup.add(spot);
+                lobbyGroup.add(spot.target);
+
+                // 7. Hitbox transparan untuk hover & klik
+                const hit = new THREE.Mesh(hitGeo, hitMat);
+                hit.position.set(0, (doorH + 1.1) / 2, 0.25);
                 hit.userData = { type: 'curtain', brand: item };
                 booth.add(hit);
                 clickableCurtains.push(hit);
 
-                curtainRefs[item.key] = { booth, leftPanel, rightPanel, leftOuter, rightOuter, item };
+                curtainRefs[item.key] = {
+                    booth: booth,
+                    leftPanel: leftPanel,
+                    rightPanel: rightPanel,
+                    frameLedMat: frameLedMat,
+                    warmGlowMat: warmGlowMat,
+                    hasUnits: hasUnits,
+                    hoverAmount: 0,
+                    item: item
+                };
                 lobbyGroup.add(booth);
             });
 
-            // Tambahkan Meja Kasir di pojok tengah belakang & Area Bengkel Motor simetris
-            buildWorkshopAndCashier();
+            // Meja kasir di tengah + 2 motor display di podium berputar
+            buildCenterCashierAndDisplays();
         }
 
-        // Pengaturan kamera halus + orbit drag/scroll
+        // =========================================================================
+        // 6. KAMERA HALUS + BATASAN AMAN (Tidak Tembus Tembok / Lantai)
+        // =========================================================================
+        const initCam = getLobbyCameraPreset();
         const camState = {
-            pos: new THREE.Vector3(0, 3.8, 12.2),
-            targetPos: new THREE.Vector3(0, 3.8, 12.2),
-            look: new THREE.Vector3(0, 2.2, -5.5),
-            targetLook: new THREE.Vector3(0, 2.2, -5.5),
-            orbitYaw: 0,
-            orbitPitch: 0.18,
-            orbitRadius: 6.2
+            pos: initCam.pos.clone(),
+            targetPos: initCam.pos.clone(),
+            look: initCam.look.clone(),
+            targetLook: initCam.look.clone()
         };
+
+        function clampCameraTarget() {
+            camState.targetPos.x = Math.max(-11.5, Math.min(11.5, camState.targetPos.x));
+            camState.targetPos.y = Math.max(1.35, Math.min(CEILING_Y - 1.4, camState.targetPos.y));
+            camState.targetPos.z = Math.max(BACK_WALL_Z + 5.5, Math.min(15.5, camState.targetPos.z));
+        }
 
         function setCameraGoal(pos, look) {
             camState.targetPos.copy(pos);
             camState.targetLook.copy(look);
+            clampCameraTarget();
         }
 
         function setZoneText(text) {
@@ -1220,7 +1049,6 @@
             if (markersContainer) markersContainer.innerHTML = '';
         }
 
-        // Bebaskan memori seluruh podium merk sebelumnya
         function clearBrandStage() {
             clearMarkers();
             disposeObject3D(brandStageGroup);
@@ -1228,14 +1056,16 @@
             clickablePodiums.length = 0;
         }
 
-        // Posisi 6 podium yang lega, tidak saling menutupi
+        // =========================================================================
+        // 7. RUANG MERK & PODIUM MOTOR (Fungsi Existing Tetap Utuh 100%)
+        // =========================================================================
         const PODIUM_SLOTS = [
-            { x: -6.4, z: -2.4, rotY: 0.35 },
-            { x: 0.0,  z: -3.2, rotY: 0.0  },
-            { x: 6.4,  z: -2.4, rotY: -0.35 },
-            { x: -5.4, z: 3.2,  rotY: 0.28 },
-            { x: 0.0,  z: 2.6,  rotY: 0.0  },
-            { x: 5.4,  z: 3.2,  rotY: -0.28 }
+            { x: -6.2, z: -2.6, rotY: 0.35 },
+            { x: 0.0,  z: -3.4, rotY: 0.0  },
+            { x: 6.2,  z: -2.6, rotY: -0.35 },
+            { x: -5.2, z: 2.8,  rotY: 0.28 },
+            { x: 0.0,  z: 2.2,  rotY: 0.0  },
+            { x: 5.2,  z: 2.8,  rotY: -0.28 }
         ];
 
         const textureLoader = new THREE.TextureLoader();
@@ -1246,18 +1076,17 @@
             gltfLoader.setDRACOLoader(draco);
         }
 
-        // Buat tampilan foto studio 3D di atas podium untuk motor tanpa file model 3D
         function createPhotoDisplayMesh(fotoUrl, onDone) {
             const group = new THREE.Group();
             const frame = new THREE.Mesh(
                 new THREE.BoxGeometry(2.35, 1.55, 0.1),
-                new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.3 })
+                new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.5 })
             );
             frame.position.y = 1.15;
             frame.castShadow = true;
             group.add(frame);
 
-            const placeholderMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.6 });
+            const placeholderMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.55 });
             const frontPlane = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.4), placeholderMat);
             frontPlane.position.set(0, 1.15, 0.06);
             group.add(frontPlane);
@@ -1283,7 +1112,6 @@
             return group;
         }
 
-        // Lazy-load model 3D GLB ke atas podium hanya saat motor dipilih/diinspeksi
         function loadMotor3DIntoPodium(podiumGroup, motor) {
             if (!motor.has_3d_model || !motor.model_3d_url || !gltfLoader || podiumGroup.userData.modelLoaded) {
                 return;
@@ -1323,11 +1151,17 @@
             );
         }
 
-        // Render maksimal 6 podium untuk halaman aktif
         function renderBrandPodiumsPage() {
             clearBrandStage();
             const start = currentPage * MAX_PODIUMS;
             const pageItems = brandMotors.slice(start, start + MAX_PODIUMS);
+
+            const podiumBaseGeo = new THREE.CylinderGeometry(1.72, 1.88, 0.32, 36);
+            const podiumRingGeo = new THREE.TorusGeometry(1.74, 0.036, 10, 48);
+            const podiumHitGeo = new THREE.CylinderGeometry(1.85, 1.85, 2.3, 14);
+            const podiumBaseMat = new THREE.MeshStandardMaterial({ color: 0x11151d, roughness: 0.3, metalness: 0.55 });
+            const podiumRingMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+            const podiumHitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
 
             pageItems.forEach(function (motor, idx) {
                 const slot = PODIUM_SLOTS[idx];
@@ -1336,34 +1170,22 @@
                 podiumGroup.rotation.y = slot.rotY;
                 podiumGroup.userData = { motor: motor, modelLoaded: false };
 
-                // Podium silinder elegan dengan aksen ring merah
-                const base = new THREE.Mesh(
-                    new THREE.CylinderGeometry(1.75, 1.9, 0.32, 36),
-                    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.45 })
-                );
+                const base = new THREE.Mesh(podiumBaseGeo, podiumBaseMat);
                 base.position.y = 0.16;
                 base.castShadow = true;
                 base.receiveShadow = true;
                 podiumGroup.add(base);
 
-                const ring = new THREE.Mesh(
-                    new THREE.TorusGeometry(1.76, 0.04, 12, 48),
-                    new THREE.MeshBasicMaterial({ color: 0xdc2626 })
-                );
+                const ring = new THREE.Mesh(podiumRingGeo, podiumRingMat);
                 ring.rotation.x = Math.PI / 2;
                 ring.position.y = 0.32;
                 podiumGroup.add(ring);
 
-                // Tampilkan foto terlebih dahulu (ringan; model 3D di-lazy-load saat motor dipilih)
                 const photoVisual = createPhotoDisplayMesh(motor.foto_url);
                 photoVisual.name = 'motorVisual';
                 podiumGroup.add(photoVisual);
 
-                // Hitbox klik podium
-                const hit = new THREE.Mesh(
-                    new THREE.CylinderGeometry(1.85, 1.85, 2.3, 16),
-                    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
-                );
+                const hit = new THREE.Mesh(podiumHitGeo, podiumHitMat);
                 hit.position.y = 1.15;
                 hit.userData = { type: 'podium', motor: motor, podiumGroup: podiumGroup };
                 podiumGroup.add(hit);
@@ -1371,7 +1193,6 @@
 
                 brandStageGroup.add(podiumGroup);
 
-                // Label harga & nama (HTML overlay dengan anti-potong & anti-tumpuk)
                 if (markersContainer) {
                     const btn = document.createElement('button');
                     btn.type = 'button';
@@ -1391,7 +1212,6 @@
                 }
             });
 
-            // Perbarui kontrol pagination (maks 6 podium per halaman)
             const totalPages = Math.max(1, Math.ceil(brandMotors.length / MAX_PODIUMS));
             if (podiumPager) {
                 podiumPager.style.display = brandMotors.length > MAX_PODIUMS ? 'flex' : 'none';
@@ -1409,7 +1229,6 @@
             });
         }
 
-        // Render daftar motor merk di panel kiri (foto, nama, tahun, harga)
         function renderBrandMotorListUI() {
             if (!brandMotorList) return;
             if (!brandMotors.length) {
@@ -1454,7 +1273,6 @@
             });
         }
 
-        // Inspeksi satu motor di podium 3D + lazy-load model 3D bila tersedia
         function inspectMotorOnPodium(motor, podiumGroup) {
             inspectedMotor = motor;
             currentMode = 'inspect';
@@ -1494,7 +1312,6 @@
             if (detailBtn) detailBtn.href = motor.detail_url || '#';
         }
 
-        // Muat motor merk dari API dan tampilkan di ruang merk
         function enterBrandRoom(brandItem, subMerk) {
             activeBrand = brandItem;
             activeSubMerk = subMerk || 'all';
@@ -1507,7 +1324,7 @@
             if (welcomeCard) welcomeCard.classList.add('vs-minimized');
             if (inspectDrawer) inspectDrawer.classList.remove('open');
 
-            setCameraGoal(new THREE.Vector3(0, 4.6, 11.4), new THREE.Vector3(0, 1.1, -0.4));
+            setCameraGoal(new THREE.Vector3(0, 4.4, 11.2), new THREE.Vector3(0, 1.1, -0.5));
             setZoneText('Ruang Merk: ' + brandItem.label);
 
             if (brandListTitle) brandListTitle.textContent = brandItem.label;
@@ -1515,12 +1332,10 @@
                 brandCatalogLink.href = endpoints.catalog + '?merk=' + encodeURIComponent(brandItem.key);
             }
 
-            // Highlight tombol merk aktif di menu 2D
             document.querySelectorAll('.vs-brand-pill').forEach(function (pill) {
                 pill.classList.toggle('active', pill.dataset.brandKey === brandItem.key);
             });
 
-            // Filter sub-merk khusus "Merk Lainnya"
             if (subMerkBar) {
                 if (brandItem.is_lainnya && Array.isArray(brandItem.sub_merks) && brandItem.sub_merks.length > 0) {
                     subMerkBar.style.display = 'flex';
@@ -1566,11 +1381,10 @@
                 });
         }
 
-        // Buka tirai merk dengan animasi ~1 detik (bisa dilewati)
         function openBrandCurtain(brandItem) {
             if (!brandItem) return;
             closeStationPanels();
-            clearBrandStage(); // Bebaskan memori merk lama sebelum pindah merk
+            clearBrandStage();
             if (inspectDrawer) inspectDrawer.classList.remove('open');
 
             const ref = curtainRefs[brandItem.key];
@@ -1580,21 +1394,22 @@
             }
 
             currentMode = 'curtain_opening';
+            hoveredCurtainKey = null;
             if (welcomeCard) welcomeCard.classList.add('vs-minimized');
             showLoading('Membuka tirai ' + brandItem.label + '...', true);
 
+            // Kamera maju mendekat lurus ke pintu tirai di tembok belakang
             const targetPos = ref.booth.position.clone();
-            const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(ref.booth.quaternion);
             setCameraGoal(
-                targetPos.clone().add(forward.multiplyScalar(5.2)).add(new THREE.Vector3(0, 2.5, 0)),
-                targetPos.clone().add(new THREE.Vector3(0, 2.3, 0))
+                new THREE.Vector3(targetPos.x, 2.35, targetPos.z + 5.6),
+                new THREE.Vector3(targetPos.x, 2.25, targetPos.z)
             );
 
             curtainAnim = {
                 ref: ref,
                 brand: brandItem,
                 startTime: performance.now(),
-                duration: 1000
+                duration: 950
             };
         }
 
@@ -1603,15 +1418,13 @@
             const brand = curtainAnim.brand;
             const ref = curtainAnim.ref;
             curtainAnim = null;
-            if (ref) {
-                resetCurtainPose(ref);
-            }
+            if (ref) resetCurtainPose(ref);
             enterBrandRoom(brand, 'all');
         }
 
-        // Kembali ke Lobby Tirai Merk & bebaskan memori podium
         function returnToLobby() {
             curtainAnim = null;
+            hoveredCurtainKey = null;
             hideLoading();
             clearBrandStage();
             closeStationPanels();
@@ -1632,7 +1445,8 @@
                 pill.classList.remove('active');
             });
 
-            setCameraGoal(new THREE.Vector3(0, 3.8, 12.2), new THREE.Vector3(0, 2.2, -5.5));
+            const preset = getLobbyCameraPreset();
+            setCameraGoal(preset.pos, preset.look);
             setZoneText('Lobby Tirai Merk');
 
             try {
@@ -1654,7 +1468,6 @@
             });
         }
 
-        // Kompatibilitas navigasi menu header (Beranda, Motor, Cara Beli, Tentang, Kontak)
         window.vsNavigateMenu = function (menuKey) {
             closeStationPanels();
             if (menuKey === 'beranda' || menuKey === 'overview') {
@@ -1745,7 +1558,7 @@
             if (inspectDrawer) inspectDrawer.classList.remove('open');
             if (activeBrand) {
                 currentMode = 'brand';
-                setCameraGoal(new THREE.Vector3(0, 4.6, 11.4), new THREE.Vector3(0, 1.1, -0.4));
+                setCameraGoal(new THREE.Vector3(0, 4.4, 11.2), new THREE.Vector3(0, 1.1, -0.5));
                 setZoneText('Ruang Merk: ' + activeBrand.label);
                 if (brandListPanel) brandListPanel.classList.add('open');
             } else {
@@ -1767,7 +1580,6 @@
             });
         }
 
-        // Tambah ke keranjang tunggal di header via /cart/sync-showroom
         const addToCart3dBtn = document.getElementById('vsAddToCart3dBtn');
         if (addToCart3dBtn) {
             addToCart3dBtn.addEventListener('click', function () {
@@ -1815,9 +1627,18 @@
         if (resetCamBtn) {
             resetCamBtn.addEventListener('click', function () {
                 if (currentMode === 'lobby') {
-                    setCameraGoal(new THREE.Vector3(0, 3.8, 12.2), new THREE.Vector3(0, 2.2, -5.5));
+                    const preset = getLobbyCameraPreset();
+                    setCameraGoal(preset.pos, preset.look);
                 } else if (currentMode === 'brand') {
-                    setCameraGoal(new THREE.Vector3(0, 4.6, 11.4), new THREE.Vector3(0, 1.1, -0.4));
+                    setCameraGoal(new THREE.Vector3(0, 4.4, 11.2), new THREE.Vector3(0, 1.1, -0.5));
+                } else if (currentMode === 'inspect' && inspectedMotor) {
+                    const hit = clickablePodiums.find(function (h) {
+                        return h.userData.motor && h.userData.motor.id_produk === inspectedMotor.id_produk;
+                    });
+                    if (hit && hit.userData.podiumGroup) {
+                        const p = hit.userData.podiumGroup.position;
+                        setCameraGoal(new THREE.Vector3(p.x, 2.25, p.z + 4.4), new THREE.Vector3(p.x, 1.15, p.z));
+                    }
                 }
             });
         }
@@ -1833,17 +1654,54 @@
             });
         }
 
-        // Interaksi pointer (drag untuk geser sudut pandang, klik untuk buka tirai/inspeksi, wheel untuk zoom)
+        // =========================================================================
+        // 8. INTERAKSI POINTER (Hover Tirai, Drag Putar Kamera Terbatas, Klik, Zoom)
+        // =========================================================================
         const raycaster = new THREE.Raycaster();
         const mouse = new THREE.Vector2();
         let isDragging = false;
         let dragMoved = false;
         let prevPointer = { x: 0, y: 0 };
 
+        function updateMouseCoords(e) {
+            const rect = renderer.domElement.getBoundingClientRect();
+            mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        }
+
         renderer.domElement.addEventListener('pointerdown', function (e) {
             isDragging = true;
             dragMoved = false;
             prevPointer = { x: e.clientX, y: e.clientY };
+            renderer.domElement.style.cursor = 'grabbing';
+        });
+
+        renderer.domElement.addEventListener('pointermove', function (e) {
+            if (isDragging) return;
+            updateMouseCoords(e);
+            raycaster.setFromCamera(mouse, camera);
+
+            if (currentMode === 'lobby') {
+                const hits = raycaster.intersectObjects(clickableCurtains, false);
+                if (hits.length > 0) {
+                    const ud = hits[0].object.userData || {};
+                    hoveredCurtainKey = ud.brand ? ud.brand.key : null;
+                    hoveredCashier = ud.type === 'cashier';
+                    renderer.domElement.style.cursor = 'pointer';
+                    return;
+                }
+                hoveredCurtainKey = null;
+                hoveredCashier = false;
+                renderer.domElement.style.cursor = 'grab';
+            } else if (currentMode === 'brand' || currentMode === 'inspect') {
+                const hits = raycaster.intersectObjects(clickablePodiums, false);
+                renderer.domElement.style.cursor = hits.length > 0 ? 'pointer' : 'grab';
+            }
+        });
+
+        renderer.domElement.addEventListener('pointerleave', function () {
+            hoveredCurtainKey = null;
+            hoveredCashier = false;
         });
 
         window.addEventListener('pointermove', function (e) {
@@ -1853,18 +1711,18 @@
             if (Math.abs(dx) > 4 || Math.abs(dy) > 4) dragMoved = true;
             prevPointer = { x: e.clientX, y: e.clientY };
 
-            camState.targetPos.x = Math.max(-12, Math.min(12, camState.targetPos.x - dx * 0.018));
-            camState.targetPos.y = Math.max(1.8, Math.min(8.0, camState.targetPos.y + dy * 0.012));
+            camState.targetPos.x -= dx * 0.018;
+            camState.targetPos.y += dy * 0.012;
+            clampCameraTarget();
         });
 
         window.addEventListener('pointerup', function (e) {
             if (!isDragging) return;
             isDragging = false;
+            renderer.domElement.style.cursor = (hoveredCurtainKey || hoveredCashier) ? 'pointer' : 'grab';
             if (dragMoved) return;
 
-            const rect = renderer.domElement.getBoundingClientRect();
-            mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-            mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+            updateMouseCoords(e);
             raycaster.setFromCamera(mouse, camera);
 
             if (currentMode === 'lobby') {
@@ -1887,10 +1745,13 @@
 
         renderer.domElement.addEventListener('wheel', function (e) {
             e.preventDefault();
-            camState.targetPos.z = Math.max(4.5, Math.min(16.5, camState.targetPos.z + e.deltaY * 0.008));
+            camState.targetPos.z += e.deltaY * 0.008;
+            clampCameraTarget();
         }, { passive: false });
 
-        // Proyeksi label harga dengan clamping viewport + anti-tumpuk vertikal
+        // =========================================================================
+        // 9. PROYEKSI LABEL HARGA & LOOP ANIMASI 60 FPS
+        // =========================================================================
         function updateProjectedPriceLabels() {
             if (!projectedLabels.length || currentMode !== 'brand') {
                 projectedLabels.forEach(function (item) { item.el.style.display = 'none'; });
@@ -1909,11 +1770,9 @@
                 let sx = (v.x * 0.5 + 0.5) * width;
                 let sy = (-v.y * 0.5 + 0.5) * height;
 
-                // Clamp agar label harga tidak terpotong di tepi layar
                 sx = Math.max(96, Math.min(width - 96, sx));
                 sy = Math.max(92, Math.min(height - 76, sy));
 
-                // Hindari tumpukan dengan label lain
                 for (let i = 0; i < placed.length; i++) {
                     const other = placed[i];
                     if (Math.abs(sx - other.x) < 155 && Math.abs(sy - other.y) < 48) {
@@ -1928,32 +1787,56 @@
             });
         }
 
-        // Loop animasi utama
         function animate(now) {
             requestAnimationFrame(animate);
 
-            // Animasi buka tirai ~1 detik (tirai dalam krem mengerut ke samping, gorden luar menyibak lembut)
+            // Animasi hover tirai (sedikit terbuka + kusen menyala) saat di Lobby
+            if (currentMode === 'lobby') {
+                Object.keys(curtainRefs).forEach(function (key) {
+                    const ref = curtainRefs[key];
+                    const targetHover = (hoveredCurtainKey === key) ? 1 : 0;
+                    ref.hoverAmount += (targetHover - ref.hoverAmount) * 0.14;
+
+                    const partScale = 1 - ref.hoverAmount * 0.14;
+                    if (ref.leftPanel) ref.leftPanel.scale.x = partScale;
+                    if (ref.rightPanel) ref.rightPanel.scale.x = partScale;
+
+                    if (ref.frameLedMat) {
+                        if (ref.hoverAmount > 0.08) {
+                            ref.frameLedMat.color.setHex(ref.hasUnits ? 0xff4d4d : 0x64748b);
+                        } else {
+                            ref.frameLedMat.color.setHex(ref.hasUnits ? 0x991b1b : 0x262c38);
+                        }
+                    }
+                    if (ref.warmGlowMat) {
+                        const baseOp = ref.hasUnits ? 0.55 : 0.12;
+                        ref.warmGlowMat.opacity = baseOp + ref.hoverAmount * (ref.hasUnits ? 0.35 : 0.12);
+                    }
+                });
+
+                // Putar perlahan 2 podium display di tengah ruangan
+                for (let i = 0; i < displayPodiums.length; i++) {
+                    displayPodiums[i].rotation.y += displayPodiums[i].userData.rotSpeed || 0.004;
+                }
+            }
+
+            // Animasi buka tirai halus ke samping saat diklik (~0.95 detik)
             if (curtainAnim) {
                 const elapsed = now - curtainAnim.startTime;
                 const progress = Math.min(1, elapsed / curtainAnim.duration);
                 const ease = 1 - Math.pow(1 - progress, 3);
                 const ref = curtainAnim.ref;
-                if (ref.leftPanel) ref.leftPanel.scale.x = Math.max(0.14, 1 - ease * 0.86);
-                if (ref.rightPanel) ref.rightPanel.scale.x = Math.max(0.14, 1 - ease * 0.86);
-                if (ref.leftOuter) {
-                    ref.leftOuter.position.x = -ease * 0.22;
-                    ref.leftOuter.rotation.y = ease * 0.16;
-                }
-                if (ref.rightOuter) {
-                    ref.rightOuter.position.x = ease * 0.22;
-                    ref.rightOuter.rotation.y = -ease * 0.16;
-                }
+                const openScale = Math.max(0.10, 1 - ease * 0.90);
+                if (ref.leftPanel) ref.leftPanel.scale.x = openScale;
+                if (ref.rightPanel) ref.rightPanel.scale.x = openScale;
+                if (ref.frameLedMat) ref.frameLedMat.color.setHex(0xffffff);
+                if (ref.warmGlowMat) ref.warmGlowMat.opacity = 0.92;
                 if (progress >= 1) {
                     finishCurtainAnimationImmediately();
                 }
             }
 
-            // Putar perlahan podium yang sedang diinspeksi
+            // Putar perlahan podium motor yang sedang diinspeksi
             if (currentMode === 'inspect' && autoRotateInspected && inspectedMotor) {
                 brandStageGroup.children.forEach(function (podium) {
                     if (podium.userData && podium.userData.motor && podium.userData.motor.id_produk === inspectedMotor.id_produk) {
@@ -1978,13 +1861,16 @@
             camera.aspect = w / h;
             camera.updateProjectionMatrix();
             renderer.setSize(w, h);
+            if (currentMode === 'lobby') {
+                const preset = getLobbyCameraPreset();
+                setCameraGoal(preset.pos, preset.look);
+            }
         });
 
         buildLobbyCurtains();
         brandStageGroup.visible = false;
         animate(performance.now());
 
-        // Cek query ?menu= saat pertama kali dibuka
         const initMenu = new URLSearchParams(window.location.search).get('menu');
         if (initMenu) {
             window.vsNavigateMenu(initMenu);

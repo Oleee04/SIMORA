@@ -1806,20 +1806,57 @@ body.ui-mode-simple .motor-actions .btn-detail-motor {
     gap: 5px;
 }
 
-/* Kartu Sambutan Kecil di Sudut Kiri Bawah (Tidak Menutupi Tirai / Motor) */
+/* Tombol HUD kanan atas (Info & Fullscreen) & label zona kontras tinggi di background gelap */
+.vs-hud-icon-btn {
+    background: rgba(15, 23, 42, 0.88) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 255, 255, 0.28) !important;
+    border-radius: 10px;
+    padding: 7px 11px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.vs-hud-icon-btn:hover {
+    background: #dc2626 !important;
+    border-color: #ffffff !important;
+    color: #ffffff !important;
+}
+
+.vs-zone-label {
+    background: rgba(15, 23, 42, 0.86) !important;
+    color: #f8fafc !important;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* Kartu Sambutan Mini di Sudut Kiri Bawah (Diperkecil agar tidak menutupi tirai) */
 .vs-welcome-compact {
     position: absolute;
-    left: 16px;
-    bottom: 58px;
+    left: 14px;
+    bottom: 54px;
     z-index: 12;
-    width: 280px;
-    max-width: calc(100% - 32px);
-    background: rgba(15, 23, 42, 0.94);
+    width: 224px;
+    max-width: calc(100% - 28px);
+    background: rgba(11, 14, 21, 0.88);
     border: 1px solid rgba(255, 255, 255, 0.22);
-    border-radius: 14px;
-    padding: 14px 16px;
+    border-radius: 12px;
+    padding: 10px 12px;
     color: #ffffff;
-    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.42);
+    backdrop-filter: blur(8px);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
 }
 
 .vs-welcome-compact.vs-minimized {
@@ -1830,44 +1867,63 @@ body.ui-mode-simple .motor-actions .btn-detail-motor {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 6px;
+    margin-bottom: 4px;
 }
 
 .vs-welcome-badge {
-    font-size: 10.5px;
+    font-size: 9.5px;
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.5px;
     color: #fca5a5;
 }
 
+.vs-welcome-close {
+    background: rgba(255, 255, 255, 0.1);
+    border: none;
+    color: #e2e8f0;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 11px;
+}
+
+.vs-welcome-close:hover {
+    background: #dc2626;
+    color: #ffffff;
+}
+
 .vs-welcome-title {
-    margin: 0 0 6px;
-    font-size: 17px;
+    margin: 0 0 4px;
+    font-size: 13.5px;
     font-weight: 900;
     color: #ffffff;
     line-height: 1.2;
 }
 
 .vs-welcome-text {
-    margin: 0 0 10px;
-    font-size: 12.5px;
-    line-height: 1.45;
-    color: #e2e8f0;
+    margin: 0 0 8px;
+    font-size: 11px;
+    line-height: 1.4;
+    color: #cbd5e1;
 }
 
 .vs-welcome-actions {
     display: flex;
-    gap: 8px;
+    gap: 6px;
 }
 
 .vs-welcome-btn-red,
 .vs-welcome-btn-outline {
     flex: 1;
     text-align: center;
-    padding: 7px 10px;
-    border-radius: 8px;
-    font-size: 12px;
+    padding: 5px 8px;
+    border-radius: 7px;
+    font-size: 11px;
     font-weight: 800;
     text-decoration: none !important;
 }
