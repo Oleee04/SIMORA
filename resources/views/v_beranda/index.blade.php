@@ -21,7 +21,11 @@
                                 {{ $row->merk ?? '-' }}
                             </span>
 
-                            @if ($row->status == 'Tersedia')
+                            @if ($row->isUnggulanAktif())
+                                <span class="motor-badge" style="background:#dc2626;color:#ffffff;">
+                                    <i class="fa fa-star"></i> Unggulan
+                                </span>
+                            @elseif ($row->status == 'Tersedia')
                                 <span class="motor-badge badge-ready">
                                     {{ $row->status }}
                                 </span>

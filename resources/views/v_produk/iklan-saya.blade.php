@@ -115,6 +115,12 @@
 
                     @if ($st === 'Tayang')
                         <a href="{{ route('produk.detail', $row->id_produk) }}" class="iklan-btn">Lihat</a>
+                        <form action="{{ route('iklan.saya.sundul', $row->id_produk) }}" method="POST" style="margin:0;">
+                            @csrf
+                            <button type="submit" class="iklan-btn red" title="Naikkan iklan ke urutan atas (1x per 24 jam)">
+                                <i class="fa fa-arrow-up"></i> Sundul
+                            </button>
+                        </form>
                         <form action="{{ route('iklan.saya.status', $row->id_produk) }}" method="POST" style="margin:0;">
                             @csrf
                             <input type="hidden" name="status_iklan" value="Dipesan">

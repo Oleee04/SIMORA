@@ -57,6 +57,9 @@ class Produk extends Model
         'harga_nego',
         'status',
         'status_iklan',
+        'is_unggulan',
+        'unggulan_sampai',
+        'terakhir_disundul_at',
         'alasan_tolak',
         'reviewed_by',
         'reviewed_at',
@@ -77,11 +80,33 @@ class Produk extends Model
     protected $casts = [
         'reviewed_at' => 'datetime',
         'kedaluwarsa_at' => 'datetime',
+        'unggulan_sampai' => 'datetime',
+        'terakhir_disundul_at' => 'datetime',
+        'is_unggulan' => 'boolean',
         'harga_nego' => 'boolean',
         'ada_stnk' => 'boolean',
         'ada_bpkb' => 'boolean',
         'ada_faktur' => 'boolean',
     ];
+
+    public function isUnggulanAktif(): bool
+    {
+        if (!$this->is_unggulan) {
+            return false;
+        }
+
+        return $this->unggulan_sampai === null || $this->unggulan_sampai->isFuture();
+    }
+
+    /**
+     * Urutan default marketplace: Iklan Unggulan aktif paling atas, lalu terbaru disundul/diperbarui.
+     */
+    public function scopeUrutanMarketplace($query)
+    {
+        return $query
+            ->orderByRaw('CASE WHEN is_unggulan = 1 AND (unggulan_sampai IS NULL OR unggulan_sampai > ?) THEN 0 ELSE 1 END ASC', [now()])
+            ->orderByRaw('COALESCE(terakhir_disundul_at, updated_at) DESC');
+    }
 
     /**
      * Apakah unit ini memakai keranjang & kasir (Titip Jual / Showroom) atau langsung ke penjual (Jual Sendiri).

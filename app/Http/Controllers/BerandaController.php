@@ -237,7 +237,7 @@ class BerandaController extends Controller
         // Produk yang tampil di halaman beranda/customer (hanya yang sudah lolos review & tayang)
         $produk = Produk::with('user')
             ->tayang()
-            ->orderBy('updated_at', 'desc')
+            ->urutanMarketplace()
             ->paginate(6); 
 
         // Total motor yang sudah terjual

@@ -1036,6 +1036,24 @@
                                             </form>
                                         @endif
 
+                                        @if ($statusIklan === 'Tayang')
+                                            <form
+                                                method="POST"
+                                                action="{{ route('backend.produk.unggulan', $row->id_produk) }}"
+                                                style="display:inline-block; margin:0;"
+                                            >
+                                                @csrf
+                                                <button
+                                                    type="submit"
+                                                    class="btn-action"
+                                                    style="background:{{ $row->isUnggulanAktif() ? '#dc2626' : '#fef3c7' }};color:{{ $row->isUnggulanAktif() ? '#ffffff' : '#92400e' }};border:1px solid #f59e0b;"
+                                                    title="{{ $row->isUnggulanAktif() ? 'Cabut Iklan Unggulan' : 'Jadikan Iklan Unggulan (7 hari)' }}"
+                                                >
+                                                    <i class="fas fa-star"></i>
+                                                </button>
+                                            </form>
+                                        @endif
+
                                         <a
                                             href="{{ route('backend.produk.edit', $row->id_produk) }}"
                                             class="btn-action btn-edit"

@@ -119,6 +119,9 @@ Route::middleware(['auth', 'role:admin,superadmin'])->group(function () {
     Route::post('backend/produk/{id}/reject', [ProdukController::class, 'reject'])
         ->name('backend.produk.reject');
 
+    Route::post('backend/produk/{id}/unggulan', [ProdukController::class, 'toggleUnggulan'])
+        ->name('backend.produk.unggulan');
+
     Route::get('backend/produk/{id}/dokumen', [ProdukController::class, 'downloadDokumen'])
         ->name('backend.produk.dokumen');
 
@@ -209,6 +212,8 @@ Route::middleware('auth')->group(function () {
         ->name('iklan.saya.update');
     Route::post('/iklan-saya/{id}/status', [IklanSayaController::class, 'updateStatus'])
         ->name('iklan.saya.status');
+    Route::post('/iklan-saya/{id}/sundul', [IklanSayaController::class, 'sundul'])
+        ->name('iklan.saya.sundul');
     Route::post('/iklan-saya/bulk', [IklanSayaController::class, 'bulkAction'])
         ->name('iklan.saya.bulk');
 

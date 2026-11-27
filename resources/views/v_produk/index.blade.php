@@ -188,6 +188,11 @@
                     <div class="motor-image">
                         <div class="motor-badge-area">
                             <span class="motor-badge badge-merk">{{ $row->merk ?? '-' }}</span>
+                            @if ($row->isUnggulanAktif())
+                                <span class="motor-badge" style="background:#dc2626;color:#ffffff;">
+                                    <i class="fa fa-star" aria-hidden="true"></i> Unggulan
+                                </span>
+                            @endif
                             @if ($row->status_pajak)
                                 <span class="motor-badge {{ $row->status_pajak === 'Hidup' ? 'badge-ready' : 'badge-sold' }}">
                                     Pajak {{ $row->status_pajak }}

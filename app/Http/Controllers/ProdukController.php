@@ -403,6 +403,37 @@ class ProdukController extends Controller
     }
 
     /**
+     * Admin mengaktifkan atau menonaktifkan status Iklan Unggulan.
+     */
+    public function toggleUnggulan(Request $request, string $id)
+    {
+        $produk = Produk::findOrFail($id);
+        $durasiHari = (int) $request->input('durasi_hari', 7);
+        $durasiHari = max(1, min(90, $durasiHari));
+
+        $aktifkan = !$produk->isUnggulanAktif();
+        $produk->update([
+            'is_unggulan' => $aktifkan,
+            'unggulan_sampai' => $aktifkan ? now()->addDays($durasiHari) : null,
+        ]);
+
+        if ($produk->id_user && $aktifkan) {
+            Notifikasi::kirim(
+                $produk->id_user,
+                'status_iklan',
+                'Iklan Anda Menjadi Unggulan',
+                'Iklan motor "' . $produk->nama_motor . '" kini tampil sebagai Iklan Unggulan selama ' . $durasiHari . ' hari.',
+                route('produk.detail', $produk->id_produk)
+            );
+        }
+
+        return redirect()->route('backend.produk.index')
+            ->with('success', $aktifkan
+                ? 'Iklan "' . $produk->nama_motor . '" dijadikan Unggulan selama ' . $durasiHari . ' hari.'
+                : 'Status Unggulan untuk "' . $produk->nama_motor . '" telah dicabut.');
+    }
+
+    /**
      * Admin mengunduh / melihat dokumen surat rahasia (STNK/BPKB) dari storage privat.
      */
     public function downloadDokumen(string $id)
@@ -607,7 +638,7 @@ class ProdukController extends Controller
             $query->orderByRaw('jarak_km IS NULL ASC')
                 ->orderBy('jarak_km', 'asc');
         } else {
-            $query->orderBy('updated_at', 'desc');
+            $query->urutanMarketplace();
         }
 
         $produk = $query
@@ -708,7 +739,7 @@ class ProdukController extends Controller
         }
 
         $motors = $query
-            ->orderBy('updated_at', 'desc')
+            ->urutanMarketplace()
             ->get()
             ->values()
             ->map(function ($item) {

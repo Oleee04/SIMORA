@@ -188,6 +188,30 @@ class IklanSayaController extends Controller
             ->with('success', $updated . ' unit berhasil diperbarui.');
     }
 
+    /**
+     * Sundul iklan (menaikkan iklan ke urutan atas, cooldown 24 jam).
+     */
+    public function sundul(string $id)
+    {
+        $produk = Produk::findOrFail($id);
+        $this->ensureOwner($produk);
+
+        if ($produk->status_iklan !== 'Tayang' || $produk->status !== 'Tersedia') {
+            return redirect()->back()->with('error', 'Hanya iklan yang sedang Tayang yang dapat disundul.');
+        }
+
+        if ($produk->terakhir_disundul_at && $produk->terakhir_disundul_at->gt(now()->subHours(24))) {
+            return redirect()->back()->with('error', 'Iklan ini baru saja disundul. Anda dapat menyundul kembali setelah 24 jam.');
+        }
+
+        $produk->update([
+            'terakhir_disundul_at' => now(),
+        ]);
+
+        return redirect()->route('iklan.saya.index')
+            ->with('success', 'Iklan "' . $produk->nama_motor . '" berhasil disundul ke urutan atas.');
+    }
+
     private function ensureOwner(Produk $produk): void
     {
         if ($produk->id_user !== Auth::user()->id_user) {
