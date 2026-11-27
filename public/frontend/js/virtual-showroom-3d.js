@@ -83,10 +83,10 @@
         let autoRotateInspected = true;
         let curtainAnim = null;
 
-        // Three.js Scene (Warna arsitektural netral-hangat, TIDAK terlalu putih, bayangan tegas)
+        // Three.js Scene (Interior Workshop/Showroom cerah & bersih sesuai referensi + bayangan realistis)
         const scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x1e2430);
-        scene.fog = new THREE.Fog(0x1e2430, 26, 60);
+        scene.background = new THREE.Color(0xdbe2ea);
+        scene.fog = new THREE.Fog(0xdbe2ea, 32, 72);
 
         const camera = new THREE.PerspectiveCamera(
             48,
@@ -102,46 +102,46 @@
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         renderer.outputEncoding = THREE.sRGBEncoding;
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.02;
+        renderer.toneMappingExposure = 0.98;
         container.innerHTML = '';
         container.appendChild(renderer.domElement);
 
-        // Pencahayaan seimbang agar lantai & dinding punya gradasi bayangan nyata
-        const ambientLight = new THREE.AmbientLight(0xf1f5f9, 0.45);
+        // Pencahayaan showroom cerah merata dengan bayangan lantai & objek yang tegas
+        const ambientLight = new THREE.AmbientLight(0xf8fafc, 0.56);
         scene.add(ambientLight);
 
-        const hemiLight = new THREE.HemisphereLight(0xf8fafc, 0x334155, 0.45);
-        hemiLight.position.set(0, 14, 0);
+        const hemiLight = new THREE.HemisphereLight(0xffffff, 0x94a3b8, 0.52);
+        hemiLight.position.set(0, 12, 0);
         scene.add(hemiLight);
 
-        const keyLight = new THREE.DirectionalLight(0xffffff, 1.05);
-        keyLight.position.set(8, 15, 11);
+        const keyLight = new THREE.DirectionalLight(0xfffdf8, 0.95);
+        keyLight.position.set(7, 14, 11);
         keyLight.castShadow = true;
         keyLight.shadow.mapSize.width = 2048;
         keyLight.shadow.mapSize.height = 2048;
         keyLight.shadow.camera.near = 1;
-        keyLight.shadow.camera.far = 45;
-        keyLight.shadow.camera.left = -18;
-        keyLight.shadow.camera.right = 18;
-        keyLight.shadow.camera.top = 14;
-        keyLight.shadow.camera.bottom = -14;
-        keyLight.shadow.bias = -0.0006;
+        keyLight.shadow.camera.far = 48;
+        keyLight.shadow.camera.left = -20;
+        keyLight.shadow.camera.right = 20;
+        keyLight.shadow.camera.top = 15;
+        keyLight.shadow.camera.bottom = -15;
+        keyLight.shadow.bias = -0.0005;
         scene.add(keyLight);
 
-        const rimLight = new THREE.DirectionalLight(0xfee2e2, 0.32);
+        const rimLight = new THREE.DirectionalLight(0xe0f2fe, 0.35);
         rimLight.position.set(-10, 9, -8);
         scene.add(rimLight);
 
-        // Tekstur lantai berpola ubin showroom abu-gelap (tidak silau putih)
+        // Tekstur lantai epoxy/beton bengkel-showroom terang & bersih
         function createFloorTexture() {
             const c = document.createElement('canvas');
             c.width = 512;
             c.height = 512;
             const ctx = c.getContext('2d');
-            ctx.fillStyle = '#333b48';
+            ctx.fillStyle = '#cfd5dc';
             ctx.fillRect(0, 0, 512, 512);
-            ctx.strokeStyle = '#262d38';
-            ctx.lineWidth = 4;
+            ctx.strokeStyle = '#b6bec9';
+            ctx.lineWidth = 3;
             for (let i = 0; i <= 512; i += 128) {
                 ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
                 ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
@@ -154,25 +154,28 @@
             return tex;
         }
 
-        // Tekstur dinding panel arsitektural abu-hangat + garis aksen merah SIMORA
+        // Tekstur dinding 3 warna khas referensi: abu terang (atas), hijau sage (tengah), biru navy (bawah)
         function createWallTexture() {
             const c = document.createElement('canvas');
             c.width = 512;
             c.height = 256;
             const ctx = c.getContext('2d');
-            const grad = ctx.createLinearGradient(0, 0, 0, 256);
-            grad.addColorStop(0, '#475569');
-            grad.addColorStop(0.6, '#64748b');
-            grad.addColorStop(1, '#334155');
-            ctx.fillStyle = grad;
-            ctx.fillRect(0, 0, 512, 256);
-            ctx.fillStyle = '#dc2626';
-            ctx.fillRect(0, 224, 512, 10);
-            ctx.strokeStyle = 'rgba(15, 23, 42, 0.25)';
-            ctx.lineWidth = 3;
+            // Atas: abu-putih bersih
+            ctx.fillStyle = '#e3e7ec';
+            ctx.fillRect(0, 0, 512, 162);
+            // Garis panel vertikal halus
+            ctx.strokeStyle = 'rgba(100, 116, 139, 0.18)';
+            ctx.lineWidth = 2;
             for (let x = 0; x <= 512; x += 128) {
-                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 224); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 162); ctx.stroke();
             }
+            // Strip tengah: hijau sage/teal
+            ctx.fillStyle = '#4c8b6f';
+            ctx.fillRect(0, 162, 512, 24);
+            // Bawah (wainscot): biru royal/navy
+            ctx.fillStyle = '#243c7e';
+            ctx.fillRect(0, 186, 512, 70);
+
             const tex = new THREE.CanvasTexture(c);
             tex.wrapS = THREE.RepeatWrapping;
             tex.repeat.set(4, 1);
@@ -180,46 +183,245 @@
             return tex;
         }
 
-        // Bangun ruang showroom TANPA pilar penghalang
+        // Tekstur plafon akustik grid kotak-kotak putih-abu seperti referensi
+        function createCeilingTexture() {
+            const c = document.createElement('canvas');
+            c.width = 512;
+            c.height = 512;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#e8ecf1';
+            ctx.fillRect(0, 0, 512, 512);
+            ctx.strokeStyle = '#aeb7c4';
+            ctx.lineWidth = 4;
+            for (let i = 0; i <= 512; i += 64) {
+                ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+            }
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(6, 5);
+            tex.encoding = THREE.sRGBEncoding;
+            return tex;
+        }
+
+        // Helper papan teks/banner dinding & kasir
+        function createPanelSignTexture(title, subtitle, bgHex, accentHex) {
+            const c = document.createElement('canvas');
+            c.width = 512;
+            c.height = 160;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = bgHex || '#1e3a8a';
+            ctx.fillRect(0, 0, 512, 160);
+            ctx.fillStyle = accentHex || '#facc15';
+            ctx.fillRect(0, 0, 512, 14);
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(8, 20, 496, 132);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 42px Montserrat, Arial, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(title, 256, 82);
+
+            if (subtitle) {
+                ctx.fillStyle = '#e2e8f0';
+                ctx.font = 'bold 24px Inter, Arial, sans-serif';
+                ctx.fillText(subtitle, 256, 126);
+            }
+            const tex = new THREE.CanvasTexture(c);
+            tex.encoding = THREE.sRGBEncoding;
+            return tex;
+        }
+
+        // Helper tiang lift hidrolik biru + motor merah + kaki hijau (dipasang di tepi dinding agar bebas penghalang)
+        function createHydraulicLiftPost() {
+            const g = new THREE.Group();
+            const blueMat = new THREE.MeshStandardMaterial({ color: 0x263f8c, roughness: 0.42, metalness: 0.35 });
+            const greenMat = new THREE.MeshStandardMaterial({ color: 0x4c8b6f, roughness: 0.5, metalness: 0.25 });
+            const redMat = new THREE.MeshStandardMaterial({ color: 0xc83737, roughness: 0.4, metalness: 0.3 });
+
+            // Tiang utama biru
+            const col = new THREE.Mesh(new THREE.BoxGeometry(0.38, 4.4, 0.36), blueMat);
+            col.position.set(0, 2.2, 0);
+            col.castShadow = true;
+            col.receiveShadow = true;
+            g.add(col);
+
+            // Tutup atas tiang
+            const cap = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.16, 0.50), blueMat);
+            cap.position.set(0, 4.46, 0);
+            g.add(cap);
+
+            // Motor hidrolik merah di samping atas
+            const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.42, 12), redMat);
+            motor.rotation.z = Math.PI / 2;
+            motor.position.set(0.30, 3.82, 0.08);
+            g.add(motor);
+
+            // Lengan & pelat dasar hijau
+            const basePlate = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.10, 0.95), greenMat);
+            basePlate.position.set(0, 0.05, 0);
+            basePlate.receiveShadow = true;
+            g.add(basePlate);
+
+            const arm1 = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.12, 0.22), greenMat);
+            arm1.position.set(0.55, 0.14, 0.32);
+            arm1.rotation.y = -0.25;
+            g.add(arm1);
+
+            const arm2 = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.12, 0.22), greenMat);
+            arm2.position.set(0.55, 0.14, -0.32);
+            arm2.rotation.y = 0.25;
+            g.add(arm2);
+
+            return g;
+        }
+
+        // Helper troli perkakas hijau-baja di sisi kiri depan (aksen referensi workshop)
+        function createToolTrolley() {
+            const g = new THREE.Group();
+            const frameMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.35, metalness: 0.7 });
+            const shelfMat = new THREE.MeshStandardMaterial({ color: 0x4c8b6f, roughness: 0.55, metalness: 0.2 });
+            const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
+
+            // 3 rak hijau
+            [0.24, 0.68, 1.12].forEach(function (ry) {
+                const shelf = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.06, 0.72), shelfMat);
+                shelf.position.set(0, ry, 0);
+                shelf.castShadow = true;
+                shelf.receiveShadow = true;
+                g.add(shelf);
+            });
+
+            // 4 tiang sudut baja
+            [[-0.68, -0.32], [0.68, -0.32], [-0.68, 0.32], [0.68, 0.32]].forEach(function (pt) {
+                const leg = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.16, 0.05), frameMat);
+                leg.position.set(pt[0], 0.64, pt[1]);
+                g.add(leg);
+                const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.05, 10), darkMat);
+                wheel.rotation.x = Math.PI / 2;
+                wheel.position.set(pt[0], 0.07, pt[1]);
+                g.add(wheel);
+            });
+
+            // Kotak perkakas di rak atas
+            const box = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.22, 0.34), new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.45 }));
+            box.position.set(-0.32, 1.26, 0);
+            box.castShadow = true;
+            g.add(box);
+
+            return g;
+        }
+
+        // Bangun ruang showroom-workshop cerah TANPA pilar penghalang di area tengah
         const roomGroup = new THREE.Group();
         const floor = new THREE.Mesh(
             new THREE.PlaneGeometry(42, 34),
-            new THREE.MeshStandardMaterial({ map: createFloorTexture(), roughness: 0.45, metalness: 0.15 })
+            new THREE.MeshStandardMaterial({ map: createFloorTexture(), roughness: 0.52, metalness: 0.08 })
         );
         floor.rotation.x = -Math.PI / 2;
         floor.receiveShadow = true;
         roomGroup.add(floor);
 
-        const wallMat = new THREE.MeshStandardMaterial({ map: createWallTexture(), roughness: 0.72, metalness: 0.08 });
-        const backWall = new THREE.Mesh(new THREE.PlaneGeometry(42, 11), wallMat);
-        backWall.position.set(0, 5.5, -13);
+        // Plafon grid akustik
+        const ceiling = new THREE.Mesh(
+            new THREE.PlaneGeometry(42, 34),
+            new THREE.MeshStandardMaterial({ map: createCeilingTexture(), roughness: 0.85, metalness: 0.02 })
+        );
+        ceiling.rotation.x = Math.PI / 2;
+        ceiling.position.set(0, 8.6, 2);
+        roomGroup.add(ceiling);
+
+        // Deretan lampu neon/LED plafon seperti referensi
+        const lightBodyMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.4, metalness: 0.4 });
+        const lightTubeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+        for (let lx = -12; lx <= 12; lx += 8) {
+            for (let lz = -7; lz <= 9; lz += 8) {
+                const fixture = new THREE.Group();
+                const body = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.12, 0.42), lightBodyMat);
+                fixture.add(body);
+                const tube = new THREE.Mesh(new THREE.PlaneGeometry(2.05, 0.30), lightTubeMat);
+                tube.rotation.x = Math.PI / 2;
+                tube.position.y = -0.065;
+                fixture.add(tube);
+                fixture.position.set(lx, 8.52, lz);
+                roomGroup.add(fixture);
+            }
+        }
+
+        // Balok rangka baja atas (truss beam) di sekeliling dinding atas
+        const trussMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.4, metalness: 0.65 });
+        const backTruss = new THREE.Mesh(new THREE.BoxGeometry(42, 0.28, 0.28), trussMat);
+        backTruss.position.set(0, 7.6, -12.8);
+        roomGroup.add(backTruss);
+
+        const wallMat = new THREE.MeshStandardMaterial({ map: createWallTexture(), roughness: 0.72, metalness: 0.06 });
+        const backWall = new THREE.Mesh(new THREE.PlaneGeometry(42, 8.8), wallMat);
+        backWall.position.set(0, 4.4, -13);
         backWall.receiveShadow = true;
         roomGroup.add(backWall);
 
-        const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(34, 11), wallMat);
-        leftWall.position.set(-21, 5.5, 4);
+        const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(34, 8.8), wallMat);
+        leftWall.position.set(-21, 4.4, 4);
         leftWall.rotation.y = Math.PI / 2;
         leftWall.receiveShadow = true;
         roomGroup.add(leftWall);
 
-        const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(34, 11), wallMat);
-        rightWall.position.set(21, 5.5, 4);
+        const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(34, 8.8), wallMat);
+        rightWall.position.set(21, 4.4, 4);
         rightWall.rotation.y = -Math.PI / 2;
         rightWall.receiveShadow = true;
         roomGroup.add(rightWall);
 
-        // Karpet aksen merah tengah (identitas SIMORA)
+        // Banner dinding kiri & kanan (identitas bengkel & showroom SIMORA)
+        const leftBanner = new THREE.Mesh(
+            new THREE.PlaneGeometry(5.6, 1.75),
+            new THREE.MeshBasicMaterial({ map: createPanelSignTexture('SIMORA GARAGE', 'INSPEKSI & GARANSI RESMI', '#1e3a8a', '#facc15') })
+        );
+        leftBanner.position.set(-20.85, 5.4, -2);
+        leftBanner.rotation.y = Math.PI / 2;
+        roomGroup.add(leftBanner);
+
+        const rightBanner = new THREE.Mesh(
+            new THREE.PlaneGeometry(5.6, 1.75),
+            new THREE.MeshBasicMaterial({ map: createPanelSignTexture('SHOWROOM 3D', 'BELI & JUAL MOTOR TERPERCAYA', '#243c7e', '#4c8b6f') })
+        );
+        rightBanner.position.set(20.85, 5.4, -2);
+        rightBanner.rotation.y = -Math.PI / 2;
+        roomGroup.add(rightBanner);
+
+        // Tiang lift hidrolik biru di sisi kiri & kanan luar (memberi nuansa referensi tanpa menghalangi tirai/podium)
+        [-5.5, 1.5, 7.5].forEach(function (lz) {
+            const liftL = createHydraulicLiftPost();
+            liftL.position.set(-16.2, 0, lz);
+            roomGroup.add(liftL);
+        });
+        [-4.5, 4.5].forEach(function (rz) {
+            const liftR = createHydraulicLiftPost();
+            liftR.position.set(16.8, 0, rz);
+            liftR.rotation.y = Math.PI;
+            roomGroup.add(liftR);
+        });
+
+        // Troli perkakas hijau di sisi kiri depan
+        const trolley = createToolTrolley();
+        trolley.position.set(-7.6, 0, 2.6);
+        trolley.rotation.y = 0.55;
+        roomGroup.add(trolley);
+
+        // Karpet jalur tengah lembut menuju tirai merk
         const runner = new THREE.Mesh(
-            new THREE.PlaneGeometry(3.2, 18),
-            new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.85, metalness: 0.02 })
+            new THREE.PlaneGeometry(2.8, 15.5),
+            new THREE.MeshStandardMaterial({ color: 0x3b4d6b, roughness: 0.85, metalness: 0.02 })
         );
         runner.rotation.x = -Math.PI / 2;
-        runner.position.set(0, 0.015, 2);
+        runner.position.set(0, 0.015, 2.2);
         runner.receiveShadow = true;
         roomGroup.add(runner);
         scene.add(roomGroup);
 
-        // Grup dinamis: Lobby Tirai vs Ruang Podium Merk
+        // Grup dinamis: Lobby Tirai + Meja Kasir vs Ruang Podium Merk
         const lobbyGroup = new THREE.Group();
         const brandStageGroup = new THREE.Group();
         scene.add(lobbyGroup);
@@ -229,6 +431,127 @@
         const clickablePodiums = [];
         const curtainRefs = {};
         let projectedLabels = []; // { worldPos, motor, el }
+
+        // Bangun Meja Kasir & Resepsionis SIMORA di sisi kanan depan Lobby (dapat diklik ke Keranjang/Kasir)
+        function buildCashierStation() {
+            const cashier = new THREE.Group();
+            cashier.position.set(6.9, 0, 2.2);
+            cashier.rotation.y = -0.78;
+
+            const blueMat = new THREE.MeshStandardMaterial({ color: 0x243c7e, roughness: 0.48, metalness: 0.15 });
+            const greenMat = new THREE.MeshStandardMaterial({ color: 0x4c8b6f, roughness: 0.52, metalness: 0.12 });
+            const topMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.35, metalness: 0.1 });
+            const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45, metalness: 0.35 });
+
+            // Badan meja kasir utama
+            const body = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.04, 0.82), blueMat);
+            body.position.set(0, 0.52, 0);
+            body.castShadow = true;
+            body.receiveShadow = true;
+            cashier.add(body);
+
+            // Strip aksen hijau sage di bagian tengah depan meja
+            const strip = new THREE.Mesh(new THREE.BoxGeometry(2.84, 0.14, 0.84), greenMat);
+            strip.position.set(0, 0.78, 0);
+            cashier.add(strip);
+
+            // Permukaan meja (countertop)
+            const counterTop = new THREE.Mesh(new THREE.BoxGeometry(2.96, 0.08, 0.96), topMat);
+            counterTop.position.set(0, 1.08, 0);
+            counterTop.castShadow = true;
+            counterTop.receiveShadow = true;
+            cashier.add(counterTop);
+
+            // Sekat transaksi atas di sisi depan
+            const ledge = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.22, 0.24), topMat);
+            ledge.position.set(0, 1.22, 0.34);
+            ledge.castShadow = true;
+            cashier.add(ledge);
+
+            // Papan depan "KASIR SIMORA"
+            const frontPlaque = new THREE.Mesh(
+                new THREE.PlaneGeometry(2.2, 0.56),
+                new THREE.MeshBasicMaterial({ map: createPanelSignTexture('KASIR SIMORA', 'KLIK UNTUK PEMBAYARAN', '#111827', '#dc2626') })
+            );
+            frontPlaque.position.set(0, 0.42, 0.425);
+            cashier.add(frontPlaque);
+
+            // Monitor POS Kasir + layar nyala
+            const stand = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.26, 0.08), darkMat);
+            stand.position.set(-0.48, 1.24, -0.05);
+            cashier.add(stand);
+
+            const monitor = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.40, 0.05), darkMat);
+            monitor.position.set(-0.48, 1.46, -0.05);
+            monitor.rotation.y = 0.22;
+            monitor.castShadow = true;
+            cashier.add(monitor);
+
+            const screenTex = createPanelSignTexture('POS KASIR', 'SIAP MELAYANI', '#064e3b', '#10b981');
+            const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.34), new THREE.MeshBasicMaterial({ map: screenTex }));
+            screen.position.set(-0.48, 1.46, -0.02);
+            screen.rotation.y = 0.22;
+            cashier.add(screen);
+
+            // Laci kasir & printer struk di kanan meja
+            const cashDrawer = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.12, 0.44), darkMat);
+            cashDrawer.position.set(0.58, 1.18, -0.08);
+            cashier.add(cashDrawer);
+
+            const printer = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.24), darkMat);
+            printer.position.set(0.95, 1.20, 0.05);
+            cashier.add(printer);
+
+            // Sosok petugas kasir berdiri di belakang meja (seragam merah SIMORA seperti resepsionis di referensi)
+            const staff = new THREE.Group();
+            staff.position.set(0.05, 0, -0.78);
+            const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 0.85, 12), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 }));
+            legs.position.y = 0.425;
+            staff.add(legs);
+            const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.17, 0.68, 12), new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.65 }));
+            torso.position.y = 1.18;
+            torso.castShadow = true;
+            staff.add(torso);
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 12), new THREE.MeshStandardMaterial({ color: 0xf1c7a6, roughness: 0.7 }));
+            head.position.y = 1.68;
+            head.castShadow = true;
+            staff.add(head);
+            const hair = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.85 }));
+            hair.position.set(0, 1.71, -0.02);
+            staff.add(hair);
+            cashier.add(staff);
+
+            // Tiang & papan gantung "KASIR / RESEPSIONIS" di atas meja agar langsung terlihat
+            const poleMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.35, metalness: 0.75 });
+            [-1.15, 1.15].forEach(function (px) {
+                const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.75, 10), poleMat);
+                pole.position.set(px, 1.98, -0.35);
+                cashier.add(pole);
+            });
+            const topSign = new THREE.Mesh(
+                new THREE.BoxGeometry(2.55, 0.72, 0.08),
+                [
+                    blueMat, blueMat, blueMat, blueMat,
+                    new THREE.MeshBasicMaterial({ map: createPanelSignTexture('KASIR & RESEPSIONIS', 'KERANJANG & PEMBAYARAN', '#243c7e', '#4c8b6f') }),
+                    blueMat
+                ]
+            );
+            topSign.position.set(0, 2.86, -0.35);
+            topSign.castShadow = true;
+            cashier.add(topSign);
+
+            // Hitbox klik meja kasir -> arahkan ke Keranjang / Pembayaran
+            const hit = new THREE.Mesh(
+                new THREE.BoxGeometry(3.1, 3.2, 1.6),
+                new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+            );
+            hit.position.set(0, 1.6, 0);
+            hit.userData = { type: 'cashier' };
+            cashier.add(hit);
+            clickableCurtains.push(hit);
+
+            lobbyGroup.add(cashier);
+        }
 
         // Helper membuat papan nama tirai (canvas texture kontras tinggi)
         function createCurtainSignTexture(label, unitCount) {
@@ -574,6 +897,9 @@
                 curtainRefs[item.key] = { booth, leftPanel, rightPanel, leftOuter, rightOuter, item };
                 lobbyGroup.add(booth);
             });
+
+            // Tambahkan Meja Kasir & Resepsionis di sisi kanan depan Lobby
+            buildCashierStation();
         }
 
         // Pengaturan kamera halus + orbit drag/scroll
@@ -1263,8 +1589,13 @@
 
             if (currentMode === 'lobby') {
                 const hits = raycaster.intersectObjects(clickableCurtains, false);
-                if (hits.length > 0 && hits[0].object.userData.brand) {
-                    openBrandCurtain(hits[0].object.userData.brand);
+                if (hits.length > 0) {
+                    const ud = hits[0].object.userData || {};
+                    if (ud.type === 'cashier') {
+                        window.location.href = endpoints.cart || '/keranjang';
+                    } else if (ud.brand) {
+                        openBrandCurtain(ud.brand);
+                    }
                 }
             } else if (currentMode === 'brand' || currentMode === 'inspect') {
                 const hits = raycaster.intersectObjects(clickablePodiums, false);
