@@ -119,32 +119,32 @@
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         renderer.outputEncoding = THREE.sRGBEncoding;
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.08;
+        renderer.toneMappingExposure = 0.98;
         renderer.physicallyCorrectLights = false;
         container.innerHTML = '';
         container.appendChild(renderer.domElement);
 
-        // Environment Map prosedural studio gelap (pantulan cat & krom PBR tanpa file HDR eksternal)
+        // Environment Map studio gelap mewah (strip refleksi ramping agar krom & cat motor berkilau tanpa membuat lantai/tirai pucat)
         try {
             const pmremGenerator = new THREE.PMREMGenerator(renderer);
             pmremGenerator.compileEquirectangularShader();
             const envScene = new THREE.Scene();
-            envScene.background = new THREE.Color(0x0b0e15);
-            const envStripMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-            const envRedMat = new THREE.MeshBasicMaterial({ color: 0xdc2626 });
-            [-4, 4].forEach(function (ex) {
-                const strip = new THREE.Mesh(new THREE.PlaneGeometry(10, 1.4), envStripMat);
-                strip.position.set(ex, 6, 0);
+            envScene.background = new THREE.Color(0x040508);
+            const envStripMat = new THREE.MeshBasicMaterial({ color: 0xd8e0ec });
+            const envRedMat = new THREE.MeshBasicMaterial({ color: 0x991b1b });
+            [-3.8, 3.8].forEach(function (ex) {
+                const strip = new THREE.Mesh(new THREE.PlaneGeometry(7.5, 0.45), envStripMat);
+                strip.position.set(ex, 6.5, 0);
                 strip.rotation.x = Math.PI / 2;
                 envScene.add(strip);
             });
-            const sideLightL = new THREE.Mesh(new THREE.PlaneGeometry(12, 2.5), envStripMat);
-            sideLightL.position.set(-8, 2.5, 0);
+            const sideLightL = new THREE.Mesh(new THREE.PlaneGeometry(8, 0.65), envStripMat);
+            sideLightL.position.set(-9, 3.0, 0);
             sideLightL.rotation.y = Math.PI / 2;
             envScene.add(sideLightL);
 
-            const sideLightR = new THREE.Mesh(new THREE.PlaneGeometry(12, 1.8), envRedMat);
-            sideLightR.position.set(8, 2.5, 0);
+            const sideLightR = new THREE.Mesh(new THREE.PlaneGeometry(8, 0.55), envRedMat);
+            sideLightR.position.set(9, 2.8, 0);
             sideLightR.rotation.y = -Math.PI / 2;
             envScene.add(sideLightR);
 
@@ -169,17 +169,17 @@
         }
 
         // =========================================================================
-        // 2. PENCAHAYAAN (Ambient rendah, 1 key light soft-shadow, spotlight per tirai)
+        // 2. PENCAHAYAAN (Ambient rendah, 1 key light soft-shadow, spotlight dramatis)
         // =========================================================================
-        const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.24);
+        const ambientLight = new THREE.AmbientLight(0xcbd5e1, 0.15);
         scene.add(ambientLight);
 
-        const hemiLight = new THREE.HemisphereLight(0xf1f5f9, 0x090b10, 0.26);
+        const hemiLight = new THREE.HemisphereLight(0xe2e8f0, 0x05070a, 0.16);
         hemiLight.position.set(0, CEILING_Y, 0);
         scene.add(hemiLight);
 
         // Satu-satunya lampu penghasil bayangan agar performa tetap stabil 60 FPS
-        const keyLight = new THREE.DirectionalLight(0xfff7ed, 0.72);
+        const keyLight = new THREE.DirectionalLight(0xfff7ed, 0.62);
         keyLight.position.set(4, 11, 10);
         keyLight.castShadow = true;
         keyLight.shadow.mapSize.width = 2048;
@@ -221,24 +221,90 @@
         const whiteBloomTex = createGlowTexture('rgba(255,255,255,0.55)', 'rgba(226,232,240,0.14)');
         const warmGlowTex = createGlowTexture('rgba(255,214,153,0.95)', 'rgba(234,138,52,0.38)');
 
+        // Tekstur kain velvet mewah (merah marun gelap bergradasi lipatan atau charcoal gelap)
+        function createVelvetTexture(hasUnits) {
+            const c = document.createElement('canvas');
+            c.width = 256;
+            c.height = 256;
+            const ctx = c.getContext('2d');
+            const base = hasUnits ? '#5c0810' : '#1b2029';
+            const deep = hasUnits ? '#310308' : '#0f1218';
+            const ridge = hasUnits ? '#82101b' : '#2a313e';
+
+            ctx.fillStyle = base;
+            ctx.fillRect(0, 0, 256, 256);
+
+            // Gradasi lipatan velvet vertikal agar kedalaman kain terasa nyata
+            for (let x = 0; x < 256; x += 28) {
+                const g = ctx.createLinearGradient(x, 0, x + 28, 0);
+                g.addColorStop(0, deep);
+                g.addColorStop(0.5, ridge);
+                g.addColorStop(1, deep);
+                ctx.fillStyle = g;
+                ctx.globalAlpha = 0.62;
+                ctx.fillRect(x, 0, 28, 256);
+            }
+            ctx.globalAlpha = 1;
+
+            // Bayangan halus di bagian bawah & atas dekat rel
+            const vg = ctx.createLinearGradient(0, 0, 0, 256);
+            vg.addColorStop(0, 'rgba(0,0,0,0.45)');
+            vg.addColorStop(0.18, 'rgba(0,0,0,0)');
+            vg.addColorStop(0.82, 'rgba(0,0,0,0)');
+            vg.addColorStop(1, 'rgba(0,0,0,0.48)');
+            ctx.fillStyle = vg;
+            ctx.fillRect(0, 0, 256, 256);
+
+            const tex = new THREE.CanvasTexture(c);
+            tex.encoding = THREE.sRGBEncoding;
+            return tex;
+        }
+
+        // Tekstur dek podium karbon-hitam elegan untuk turntable motor unggulan
+        function createCarbonDeckTexture() {
+            const c = document.createElement('canvas');
+            c.width = 256;
+            c.height = 256;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#090b10';
+            ctx.fillRect(0, 0, 256, 256);
+
+            // Cincin konsentris halus pada meja putar podium
+            ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+            ctx.lineWidth = 2;
+            [40, 76, 108].forEach(function (r) {
+                ctx.beginPath();
+                ctx.arc(128, 128, r, 0, Math.PI * 2);
+                ctx.stroke();
+            });
+            ctx.strokeStyle = 'rgba(220,38,38,0.28)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(128, 128, 118, 0, Math.PI * 2);
+            ctx.stroke();
+
+            const tex = new THREE.CanvasTexture(c);
+            tex.encoding = THREE.sRGBEncoding;
+            return tex;
+        }
+
         // Lantai epoxy gelap mengkilap dengan nat halus
         function createDarkEpoxyFloorTexture() {
             const c = document.createElement('canvas');
             c.width = 512;
             c.height = 512;
             const ctx = c.getContext('2d');
-            ctx.fillStyle = '#141820';
+            ctx.fillStyle = '#0b0e14';
             ctx.fillRect(0, 0, 512, 512);
 
-            // Variasi kilap epoxy super halus
             const grad = ctx.createLinearGradient(0, 0, 512, 512);
-            grad.addColorStop(0, 'rgba(255,255,255,0.035)');
-            grad.addColorStop(0.5, 'rgba(0,0,0,0.04)');
-            grad.addColorStop(1, 'rgba(255,255,255,0.025)');
+            grad.addColorStop(0, 'rgba(255,255,255,0.025)');
+            grad.addColorStop(0.5, 'rgba(0,0,0,0.06)');
+            grad.addColorStop(1, 'rgba(255,255,255,0.02)');
             ctx.fillStyle = grad;
             ctx.fillRect(0, 0, 512, 512);
 
-            ctx.strokeStyle = '#0c0f15';
+            ctx.strokeStyle = '#05070b';
             ctx.lineWidth = 2;
             for (let i = 0; i <= 512; i += 128) {
                 ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
@@ -400,11 +466,12 @@
         // =========================================================================
         const roomGroup = new THREE.Group();
 
-        // Lantai epoxy gelap mengkilap
+        // Lantai epoxy gelap mengkilap (envMapIntensity dijaga rendah agar tetap hitam mewah & tidak pucat)
         const floorMat = new THREE.MeshStandardMaterial({
             map: createDarkEpoxyFloorTexture(),
-            roughness: 0.22,
-            metalness: 0.38
+            roughness: 0.28,
+            metalness: 0.22,
+            envMapIntensity: 0.28
         });
         const floor = new THREE.Mesh(new THREE.PlaneGeometry(36, 30), floorMat);
         floor.rotation.x = -Math.PI / 2;
@@ -443,8 +510,9 @@
         // Tembok panel charcoal gelap
         const wallMat = new THREE.MeshStandardMaterial({
             map: createDarkPanelWallTexture(),
-            roughness: 0.65,
-            metalness: 0.18
+            roughness: 0.72,
+            metalness: 0.12,
+            envMapIntensity: 0.22
         });
 
         const backWall = new THREE.Mesh(new THREE.PlaneGeometry(36, CEILING_Y), wallMat);
@@ -584,8 +652,8 @@
                 const localX = side < 0 ? (u * halfWidth) : (-u * halfWidth);
                 const localY = v * height;
                 // Lipatan velvet bergelombang dalam & lembut
-                const wave1 = Math.sin(u * Math.PI * 9) * (0.075 + (1 - v) * 0.02);
-                const wave2 = Math.sin(u * Math.PI * 18 + 0.5) * 0.018;
+                const wave1 = Math.sin(u * Math.PI * 9) * (0.105 + (1 - v) * 0.025);
+                const wave2 = Math.sin(u * Math.PI * 18 + 0.5) * 0.022;
                 const localZ = wave1 + wave2;
 
                 pos.setXYZ(i, localX, localY, localZ);
@@ -690,9 +758,9 @@
             const cashier = new THREE.Group();
             cashier.position.set(0, 0, BACK_WALL_Z + 1.05);
 
-            const obsidianMat = new THREE.MeshStandardMaterial({ color: 0x11151d, roughness: 0.32, metalness: 0.55 });
-            const metalTrimMat = new THREE.MeshStandardMaterial({ color: 0x2a3140, roughness: 0.28, metalness: 0.8 });
-            const counterTopMat = new THREE.MeshStandardMaterial({ color: 0x1c212c, roughness: 0.22, metalness: 0.45 });
+            const obsidianMat = new THREE.MeshStandardMaterial({ color: 0x090c12, roughness: 0.30, metalness: 0.45, envMapIntensity: 0.32 });
+            const metalTrimMat = new THREE.MeshStandardMaterial({ color: 0x1e2430, roughness: 0.26, metalness: 0.72, envMapIntensity: 0.42 });
+            const counterTopMat = new THREE.MeshStandardMaterial({ color: 0x12161f, roughness: 0.22, metalness: 0.38, envMapIntensity: 0.35 });
 
             // Badan meja kasir (menyentuh lantai y = 0)
             const body = new THREE.Mesh(new THREE.BoxGeometry(3.5, 1.04, 0.92), obsidianMat);
@@ -785,31 +853,47 @@
             heroGroup.position.set(HERO_CENTER.x, 0, HERO_CENTER.z);
 
             const podiumMat = new THREE.MeshStandardMaterial({
-                color: 0x0a0d14,
-                roughness: 0.14,
-                metalness: 0.78,
-                envMapIntensity: 1.4
+                color: 0x080a10,
+                roughness: 0.18,
+                metalness: 0.70,
+                envMapIntensity: 0.38
             });
-            const podiumBase = new THREE.Mesh(new THREE.CylinderGeometry(1.65, 1.82, PODIUM_TOP_Y, 48), podiumMat);
+            const podiumDeckMat = new THREE.MeshStandardMaterial({
+                map: createCarbonDeckTexture(),
+                roughness: 0.22,
+                metalness: 0.45,
+                envMapIntensity: 0.35
+            });
+            const podiumBase = new THREE.Mesh(
+                new THREE.CylinderGeometry(1.66, 1.84, PODIUM_TOP_Y, 56),
+                [podiumMat, podiumDeckMat, podiumMat]
+            );
             podiumBase.position.y = PODIUM_TOP_Y / 2;
             podiumBase.castShadow = true;
             podiumBase.receiveShadow = true;
             heroGroup.add(podiumBase);
 
+            // Dual ring LED merah SIMORA (bibir atas & dasar podium)
             const heroRingMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
-            const heroRing = new THREE.Mesh(new THREE.TorusGeometry(1.66, 0.032, 12, 56), heroRingMat);
+            const heroRing = new THREE.Mesh(new THREE.TorusGeometry(1.67, 0.028, 12, 56), heroRingMat);
             heroRing.rotation.x = Math.PI / 2;
             heroRing.position.y = PODIUM_TOP_Y + 0.005;
             heroGroup.add(heroRing);
 
+            const heroBottomRing = new THREE.Mesh(new THREE.TorusGeometry(1.84, 0.018, 8, 56), floorLedRedMat);
+            heroBottomRing.rotation.x = Math.PI / 2;
+            heroBottomRing.position.y = 0.018;
+            heroGroup.add(heroBottomRing);
+
             // Pantulan & glow merah halus di lantai sekitar podium
-            const heroFloorGlow = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 4.4), floorBloomRedMat);
+            const heroFloorGlow = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 4.6), floorBloomRedMat);
             heroFloorGlow.rotation.x = -Math.PI / 2;
-            heroFloorGlow.position.y = 0.01;
+            heroFloorGlow.position.y = 0.009;
             heroGroup.add(heroFloorGlow);
 
-            // Holder berputar untuk motor unggulan (placeholder tampil instan, lalu diganti GLB saat selesai muat)
+            // Holder berputar untuk motor unggulan (sudut awal 3/4 dramatis)
             const modelHolder = new THREE.Group();
+            modelHolder.rotation.y = Math.PI * 0.22;
             const placeholderBike = createShowroomDisplayBike(0xdc2626);
             placeholderBike.position.y = PODIUM_TOP_Y;
             modelHolder.add(placeholderBike);
@@ -924,7 +1008,7 @@
                                     const mats = Array.isArray(n.material) ? n.material : [n.material];
                                     mats.forEach(function (m) {
                                         if (m && typeof m.envMapIntensity !== 'undefined') {
-                                            m.envMapIntensity = 1.35;
+                                            m.envMapIntensity = 0.90;
                                         }
                                     });
                                 }
@@ -999,6 +1083,27 @@
             const cavityMat = new THREE.MeshBasicMaterial({ color: 0x09080a });
             const hitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
 
+            const activeVelvetTex = createVelvetTexture(true);
+            const emptyVelvetTex = createVelvetTexture(false);
+            const activeVelvetMat = new THREE.MeshStandardMaterial({
+                map: activeVelvetTex,
+                color: 0xffffff,
+                roughness: 0.92,
+                metalness: 0.0,
+                envMapIntensity: 0.12,
+                emissive: 0x140204,
+                emissiveIntensity: 0.45,
+                side: THREE.DoubleSide
+            });
+            const emptyVelvetMat = new THREE.MeshStandardMaterial({
+                map: emptyVelvetTex,
+                color: 0xffffff,
+                roughness: 0.94,
+                metalness: 0.0,
+                envMapIntensity: 0.10,
+                side: THREE.DoubleSide
+            });
+
             list.slice(0, 6).forEach(function (item, idx) {
                 const x = wallSlotsX[idx] !== undefined ? wallSlotsX[idx] : (-11.4 + idx * 4.56);
                 const hasUnits = item.unit_count > 0;
@@ -1065,14 +1170,7 @@
                 booth.add(rod);
 
                 // 4. Kain velvet merah tua berlipat (aktif) atau abu gelap (belum ada unit), menyentuh lantai y = 0
-                const velvetMat = new THREE.MeshStandardMaterial({
-                    color: hasUnits ? 0x8f111c : 0x262b33,
-                    roughness: hasUnits ? 0.80 : 0.88,
-                    metalness: hasUnits ? 0.08 : 0.04,
-                    emissive: hasUnits ? 0x1a0306 : 0x000000,
-                    emissiveIntensity: 0.5,
-                    side: THREE.DoubleSide
-                });
+                const velvetMat = hasUnits ? activeVelvetMat : emptyVelvetMat;
 
                 const leftPanel = new THREE.Group();
                 leftPanel.position.set(-halfW, 0, 0.19);
@@ -1118,14 +1216,14 @@
                     booth.add(lbHalo);
                 }
 
-                // 6. Spotlight di tiap tirai (non-shadow agar tetap 60 FPS)
+                // 6. Spotlight di tiap tirai (fokus dramatis, non-shadow agar tetap 60 FPS)
                 const spot = new THREE.SpotLight(
-                    hasUnits ? 0xfff3e0 : 0x94a3b8,
-                    hasUnits ? 1.55 : 0.35,
-                    12,
-                    Math.PI / 5.2,
-                    0.58,
-                    1.25
+                    hasUnits ? 0xfff0dc : 0x94a3b8,
+                    hasUnits ? 1.15 : 0.25,
+                    11,
+                    Math.PI / 6.2,
+                    0.72,
+                    1.35
                 );
                 spot.position.set(x, 6.4, BACK_WALL_Z + 2.6);
                 spot.target.position.set(x, 2.0, BACK_WALL_Z + 0.15);
