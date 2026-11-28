@@ -126,96 +126,50 @@
             min-height: 46px;
             padding: 0;
             margin: 0 auto 18px;
-            border-radius: 15px;
-            background: var(--primary);
-            border: 1px solid var(--primary);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 12px;
-            overflow: hidden;
-            transition: .28s ease;
-        }
-
-        .admin-brand-logo {
-            width: 46px;
-            height: 46px;
-            min-width: 46px;
-            border-radius: 15px;
-            background: var(--primary);
+            border-radius: 14px;
+            background: transparent;
             border: none;
             display: flex;
             align-items: center;
             justify-content: center;
-            transition: .28s ease;
             overflow: hidden;
+            transition: .28s ease;
         }
 
-        .admin-brand-logo img {
-            width: 34px;
-            height: 34px;
-            object-fit: contain;
-            display: block;
-            filter: brightness(0) invert(1);
-        }
-
-        .admin-brand-text {
+        .admin-brand-wordmark {
             display: none;
-            min-width: 0;
+            height: 34px;
+            width: auto;
+            object-fit: contain;
         }
 
-        .admin-brand-title {
-            color: #111827;
-            font-size: 17px;
-            font-weight: 850;
-            line-height: 1.15;
-            white-space: nowrap;
-            letter-spacing: -0.2px;
-        }
-
-        .admin-brand-title span {
-            color: var(--primary);
-        }
-
-        .admin-brand-subtitle {
-            margin-top: 5px;
-            color: #9ca3af;
-            font-size: 10px;
-            font-weight: 800;
-            letter-spacing: 1.4px;
-            text-transform: uppercase;
-            white-space: nowrap;
+        .admin-brand-mark {
+            display: block;
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            object-fit: contain;
         }
 
         .app-wrapper.sidebar-expanded .admin-brand-full {
             width: 100%;
-            min-height: 70px;
-            padding: 10px 4px;
-            margin: 0 0 16px;
+            min-height: 62px;
+            padding: 8px 10px 14px;
+            margin: 0 0 14px;
             border-radius: 0;
             background: transparent;
             border: none;
-            border-bottom: 1px solid #eef1f6;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
             justify-content: flex-start;
             overflow: visible;
         }
 
-        .app-wrapper.sidebar-expanded .admin-brand-logo {
-            width: 48px;
-            height: 48px;
-            min-width: 48px;
-            border-radius: 15px;
-            background: var(--primary);
-            box-shadow: 0 12px 24px rgba(220, 38, 38, .20);
-        }
-
-        .app-wrapper.sidebar-expanded .admin-brand-logo img {
-            width: 35px;
-            height: 35px;
-        }
-
-        .app-wrapper.sidebar-expanded .admin-brand-text {
+        .app-wrapper.sidebar-expanded .admin-brand-wordmark {
             display: block;
+        }
+
+        .app-wrapper.sidebar-expanded .admin-brand-mark {
+            display: none;
         }
 
         .icon-menu {
@@ -1560,20 +1514,10 @@
 
         <aside class="mini-sidebar">
 
-            <div class="admin-brand-full">
-                <div class="admin-brand-logo">
-                    <img src="{{ asset('image/simora-icon.svg') }}" alt="SIMORA" style="filter:none;width:42px;height:42px;border-radius:10px;">
-                </div>
-
-                <div class="admin-brand-text">
-                    <div class="admin-brand-title">
-                        SIMO<span>RA</span>
-                    </div>
-                    <div class="admin-brand-subtitle">
-                        Admin Panel
-                    </div>
-                </div>
-            </div>
+            <a href="{{ route('backend.beranda') }}" class="admin-brand-full" title="SIMORA Admin">
+                <img src="{{ asset('image/simora-logo-dark.svg') }}" alt="SIMORA" class="admin-brand-wordmark">
+                <img src="{{ asset('image/simora-icon.svg') }}" alt="SIMORA" class="admin-brand-mark">
+            </a>
 
             <ul class="icon-menu">
                 <li class="menu-section-title">
