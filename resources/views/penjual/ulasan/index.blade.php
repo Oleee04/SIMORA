@@ -36,7 +36,7 @@
         @forelse ($ulasanProduk as $up)
             <div style="padding:10px 0;border-bottom:1px solid #f1f5f9;">
                 <div style="display:flex;justify-content:space-between;font-size:13px;">
-                    <strong>{{ optional($up->user)->nama ?? 'Pembeli' }} — {{ optional($up->produk)->nama_motor ?? '-' }}</strong>
+                    <strong>{{ optional($up->user)->nama ?? 'Pembeli' }} — {{ optional(optional($up->orderItem)->produk)->nama_motor ?? '-' }}</strong>
                     <span style="color:#ca8a04;font-weight:800;">★ {{ $up->rating }}/5</span>
                 </div>
                 <p style="margin:4px 0 0;font-size:13.5px;color:#334155;">{{ $up->komentar }}</p>

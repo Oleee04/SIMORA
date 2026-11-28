@@ -650,8 +650,8 @@ class PenjualController extends Controller
             ->orderByDesc('created_at')
             ->get();
 
-        $ulasanProduk = Ulasan::with(['user', 'produk'])
-            ->whereHas('produk', fn ($q) => $q->where('id_user', $uid))
+        $ulasanProduk = Ulasan::with(['user', 'orderItem.produk'])
+            ->whereHas('orderItem.produk', fn ($q) => $q->where('id_user', $uid))
             ->orderByDesc('created_at')
             ->get();
 
