@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Customer;
+use App\Models\JanjiCek;
 use App\Models\Order;
 use App\Models\Produk;
 use App\Models\Payment;
@@ -22,7 +23,12 @@ class OrderController extends Controller
             ->orderBy('created_at', 'desc')
             ->get();
 
-        return view('backend.v_pesanan.index', compact('orders'));
+        $janjiCeks = JanjiCek::with(['produk', 'pembeli', 'penjual'])
+            ->orderBy('tanggal_cek', 'desc')
+            ->take(25)
+            ->get();
+
+        return view('backend.v_pesanan.index', compact('orders', 'janjiCeks'));
     }
 
     public function statusProses()
@@ -32,7 +38,12 @@ class OrderController extends Controller
             ->orderBy('created_at', 'desc')
             ->get();
 
-        return view('backend.v_pesanan.index', compact('orders'));
+        $janjiCeks = JanjiCek::with(['produk', 'pembeli', 'penjual'])
+            ->orderBy('tanggal_cek', 'desc')
+            ->take(25)
+            ->get();
+
+        return view('backend.v_pesanan.index', compact('orders', 'janjiCeks'));
     }
 
     public function statusSelesai()
@@ -42,7 +53,12 @@ class OrderController extends Controller
             ->orderBy('created_at', 'desc')
             ->get();
 
-        return view('backend.v_pesanan.index', compact('orders'));
+        $janjiCeks = JanjiCek::with(['produk', 'pembeli', 'penjual'])
+            ->orderBy('tanggal_cek', 'desc')
+            ->take(25)
+            ->get();
+
+        return view('backend.v_pesanan.index', compact('orders', 'janjiCeks'));
     }
 
     private function ensureOrderOwner(Order $order): void

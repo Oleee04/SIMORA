@@ -434,6 +434,9 @@
                                         <div>
                                             <div class="customer-name">
                                                 {{ $namaCustomer }}
+                                                @if ($row->user && $row->user->is_verified)
+                                                    <span class="badge bg-success ms-1" style="font-size:10.5px;"><i class="fas fa-check-circle"></i> Penjual Terverifikasi</span>
+                                                @endif
                                             </div>
 
                                             <span class="customer-sub">
@@ -459,6 +462,16 @@
                                             <i class="far fa-eye"></i>
                                             Detail
                                         </a>
+
+                                        @if ($row->user)
+                                            <form method="POST" action="{{ route('backend.user.verify', $row->user->id_user) }}" class="m-0">
+                                                @csrf
+                                                <button type="submit" class="btn-action" style="background:{{ $row->user->is_verified ? '#ecfdf5' : '#fef2f2' }};color:{{ $row->user->is_verified ? '#047857' : '#dc2626' }};border:1px solid {{ $row->user->is_verified ? '#a7f3d0' : '#fecaca' }};" title="{{ $row->user->is_verified ? 'Cabut Verifikasi Penjual' : 'Verifikasi Penjual' }}">
+                                                    <i class="fas fa-user-check"></i>
+                                                    {{ $row->user->is_verified ? 'Terverifikasi' : 'Verifikasi' }}
+                                                </button>
+                                            </form>
+                                        @endif
 
                                         <form method="POST" action="{{ route('backend.customer.destroy', $row->id_customer) }}" class="m-0">
                                             @csrf

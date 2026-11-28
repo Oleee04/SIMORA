@@ -192,4 +192,82 @@ class MarketplaceInteraksiController extends Controller
         return redirect()->route('backend.laporan_pengguna.index')
             ->with('success', 'Status laporan #' . $laporan->id . ' berhasil diperbarui.');
     }
+
+    /**
+     * Admin menyembunyikan iklan terkait laporan pengguna.
+     */
+    public function adminLaporanHideAd(int $id)
+    {
+        $laporan = Laporan::findOrFail($id);
+        $produkId = $laporan->id_produk ?: ($laporan->target_tipe === 'iklan' ? $laporan->target_id : null);
+
+        if (!$produkId) {
+            return redirect()->route('backend.laporan_pengguna.index')
+                ->with('error', 'Laporan ini tidak memiliki target iklan motor.');
+        }
+
+        $produk = Produk::find($produkId);
+        if (!$produk) {
+            return redirect()->route('backend.laporan_pengguna.index')
+                ->with('error', 'Iklan motor tidak ditemukan atau sudah dihapus.');
+        }
+
+        $produk->update([
+            'status_iklan' => 'Ditolak',
+            'alasan_tolak' => 'Iklan disembunyikan admin berdasarkan laporan #' . $laporan->id . ' (' . $laporan->alasan . ').',
+            'reviewed_by' => Auth::user()->id_user,
+            'reviewed_at' => now(),
+        ]);
+
+        $laporan->update([
+            'status' => 'selesai',
+            'catatan_admin' => 'Iklan ' . $produk->id_produk . ' disembunyikan oleh admin.',
+            'ditangani_oleh' => Auth::user()->id_user,
+        ]);
+
+        return redirect()->route('backend.laporan_pengguna.index')
+            ->with('success', 'Iklan "' . $produk->nama_motor . '" berhasil disembunyikan dan laporan #' . $laporan->id . ' diselesaikan.');
+    }
+
+    /**
+     * Admin memblokir akun penjual/pengguna terlapor (status = 0, tidak boleh memblokir Admin/SuperAdmin).
+     */
+    public function adminLaporanBlockUser(int $id)
+    {
+        $laporan = Laporan::findOrFail($id);
+        $targetUserId = $laporan->target_tipe === 'penjual' ? $laporan->target_id : null;
+
+        if (!$targetUserId && $laporan->id_produk) {
+            $targetUserId = Produk::where('id_produk', $laporan->id_produk)->value('id_user');
+        }
+
+        $targetUser = $targetUserId ? User::find($targetUserId) : null;
+        if (!$targetUser) {
+            return redirect()->route('backend.laporan_pengguna.index')
+                ->with('error', 'Akun terlapor tidak ditemukan.');
+        }
+
+        if ($targetUser->isAdmin()) {
+            return redirect()->route('backend.laporan_pengguna.index')
+                ->with('error', 'Akun Admin atau Super Admin tidak dapat diblokir dari menu laporan.');
+        }
+
+        $targetUser->update(['status' => 0]);
+
+        Produk::where('id_user', $targetUser->id_user)
+            ->where('status_iklan', 'Tayang')
+            ->update([
+                'status_iklan' => 'Ditolak',
+                'alasan_tolak' => 'Akun diblokir admin berdasarkan laporan #' . $laporan->id . '.',
+            ]);
+
+        $laporan->update([
+            'status' => 'selesai',
+            'catatan_admin' => 'Akun ' . $targetUser->nama . ' (' . $targetUser->id_user . ') diblokir.',
+            'ditangani_oleh' => Auth::user()->id_user,
+        ]);
+
+        return redirect()->route('backend.laporan_pengguna.index')
+            ->with('success', 'Akun "' . $targetUser->nama . '" berhasil diblokir dan iklan aktifnya disembunyikan.');
+    }
 }

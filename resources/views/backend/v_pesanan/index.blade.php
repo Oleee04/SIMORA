@@ -710,6 +710,54 @@
         </div>
     </div>
 
+    {{-- Daftar Janji Cek Motor --}}
+    <div class="table-card" style="margin-top:22px;padding:20px 22px;">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <div>
+                <h5 style="margin:0;font-weight:800;color:#111827;">Jadwal Janji Cek Motor</h5>
+                <p style="margin:4px 0 0;font-size:13px;color:#6b7280;">Pantauan jadwal inspeksi langsung antara pembeli dan penjual/showroom.</p>
+            </div>
+            <span class="badge bg-dark">{{ isset($janjiCeks) ? $janjiCeks->count() : 0 }} Jadwal</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0" style="font-size:13.5px;">
+                <thead style="background:#f9fafb;font-size:12px;text-transform:uppercase;color:#6b7280;">
+                    <tr>
+                        <th>Tanggal Cek</th>
+                        <th>Unit Motor</th>
+                        <th>Pembeli</th>
+                        <th>Penjual</th>
+                        <th>Lokasi / Catatan</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse (($janjiCeks ?? collect()) as $jc)
+                        <tr>
+                            <td class="fw-bold">{{ optional($jc->tanggal_cek)->format('d/m/Y H:i') ?? $jc->tanggal_cek }}</td>
+                            <td>{{ optional($jc->produk)->nama_motor ?? $jc->id_produk }}</td>
+                            <td>{{ optional($jc->pembeli)->nama ?? '-' }}</td>
+                            <td>{{ optional($jc->penjual)->nama ?? '-' }}</td>
+                            <td>
+                                <div>{{ $jc->lokasi ?? 'Showroom SIMORA' }}</div>
+                                @if ($jc->catatan)<small class="text-muted">{{ $jc->catatan }}</small>@endif
+                            </td>
+                            <td>
+                                <span class="badge {{ $jc->status === 'selesai' || $jc->status === 'diterima' ? 'bg-success' : ($jc->status === 'ditolak' || $jc->status === 'dibatalkan' ? 'bg-danger' : 'bg-warning text-dark') }}">
+                                    {{ ucfirst($jc->status ?? 'menunggu') }}
+                                </span>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-4">Belum ada jadwal janji cek motor.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+
 </div>
 
 @endsection

@@ -28,8 +28,13 @@
     <div class="kasir-head">
         <div>
             <h2>Menu <span>Kasir</span> Showroom</h2>
-            <p>Masuk sebagai <strong>{{ auth()->user()->nama }}</strong> ({{ auth()->user()->roleLabel() }}). Proses pembayaran dan serah terima unit showroom &amp; titip jual.</p>
+            <p>Masuk sebagai <strong>{{ auth()->user()->nama }}</strong> ({{ auth()->user()->roleLabel() }}). Khusus transaksi unit <strong>Showroom</strong> &amp; <strong>Titip Jual</strong>.</p>
         </div>
+        @if (auth()->user()->isAdmin())
+            <a href="{{ route('backend.beranda') }}" class="kasir-btn" style="text-decoration:none;padding:9px 14px;">
+                <i class="fa fa-arrow-left"></i> Kembali ke Panel Admin
+            </a>
+        @endif
     </div>
 
     @if (session('success'))

@@ -152,6 +152,10 @@ Route::middleware(['auth', 'role:admin,superadmin'])->group(function () {
         ->name('backend.laporan_pengguna.index');
     Route::post('backend/laporan-pengguna/{id}/status', [MarketplaceInteraksiController::class, 'adminLaporanStatus'])
         ->name('backend.laporan_pengguna.status');
+    Route::post('backend/laporan-pengguna/{id}/sembunyikan-iklan', [MarketplaceInteraksiController::class, 'adminLaporanHideAd'])
+        ->name('backend.laporan_pengguna.hide_ad');
+    Route::post('backend/laporan-pengguna/{id}/blokir-akun', [MarketplaceInteraksiController::class, 'adminLaporanBlockUser'])
+        ->name('backend.laporan_pengguna.block_user');
 
     // Route untuk menambahkan & menghapus foto produk
     Route::post('foto-produk/store', [ProdukController::class, 'storeFoto'])

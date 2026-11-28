@@ -14,7 +14,7 @@ class CustomerController extends Controller
 {
     public function index()
     {
-        $customer = Customer::orderBy('id_customer', 'desc')->get();
+        $customer = Customer::with('user')->orderBy('id_customer', 'desc')->get();
 
         return view('backend.v_customer.index', [
             'judul' => 'Customer',
