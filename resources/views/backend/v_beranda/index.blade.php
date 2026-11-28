@@ -844,106 +844,297 @@
                 <div>
                     <div class="sales-chart-title-row">
                         <div class="sales-chart-icon">
-                            <i class="fas fa-chart-line"></i>
+                            <i class="fas fa-diagram-project"></i>
                         </div>
-                        <div class="sales-chart-title">Penjualan Motor</div>
+                        <div class="sales-chart-title">Aliran Nilai &amp; Volume Unit</div>
                     </div>
 
                     <div>
-                        <span class="sales-chart-value">{{ $motorTerjualBulanIni ?? 0 }} Unit</span>
-                        <span class="sales-chart-growth">
-                            <i class="fas fa-arrow-up"></i> Bulan ini
+                        <span class="sales-chart-value" id="sankeyHeadlineValue">
+                            Rp {{ number_format($sankeyData['totalValue'] ?? 0, 0, ',', '.') }}
+                        </span>
+                        <span class="sales-chart-growth" id="sankeyHeadlineBadge">
+                            {{ $sankeyData['totalVolume'] ?? 0 }} Unit Aktif
                         </span>
                     </div>
 
                     <div class="sales-chart-date">
-                        {{ \Carbon\Carbon::now()->translatedFormat('d M Y') }} · Data transaksi berhasil
+                        {{ \Carbon\Carbon::now()->translatedFormat('d M Y') }} · Klik atau arahkan kursor ke bar untuk menyorot aliran
                     </div>
                 </div>
 
-                <div class="chart-filter">
-                    <a href="{{ request()->fullUrlWithQuery(['periode' => '1m']) }}" class="{{ $periodeAktif == '1m' ? 'active' : '' }}">
-                        1 Bulan
-                    </a>
-
-                    <a href="{{ request()->fullUrlWithQuery(['periode' => '6m']) }}" class="{{ $periodeAktif == '6m' ? 'active' : '' }}">
-                        6 Bulan
-                    </a>
-
-                    <a href="{{ request()->fullUrlWithQuery(['periode' => '1y']) }}" class="{{ $periodeAktif == '1y' ? 'active' : '' }}">
-                        1 Tahun
-                    </a>
+                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                    <div class="chart-filter" id="sankeyModeToggle">
+                        <a href="javascript:void(0)" class="active" data-mode="value">Value</a>
+                        <a href="javascript:void(0)" data-mode="volume">Volume</a>
+                    </div>
+                    <div class="chart-filter">
+                        <a href="{{ request()->fullUrlWithQuery(['periode' => '1m']) }}" class="{{ $periodeAktif == '1m' ? 'active' : '' }}">1M</a>
+                        <a href="{{ request()->fullUrlWithQuery(['periode' => '6m']) }}" class="{{ $periodeAktif == '6m' ? 'active' : '' }}">6M</a>
+                        <a href="{{ request()->fullUrlWithQuery(['periode' => '1y']) }}" class="{{ $periodeAktif == '1y' ? 'active' : '' }}">1Y</a>
+                    </div>
                 </div>
             </div>
 
-            <div class="chart-box">
-                <svg class="chart-svg" viewBox="0 0 1000 320" preserveAspectRatio="none">
-                    <defs>
-                        <linearGradient id="chartArea" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stop-color="#dc2626" stop-opacity="0.28"/>
-                            <stop offset="100%" stop-color="#dc2626" stop-opacity="0"/>
-                        </linearGradient>
-                    </defs>
+            <div class="sankey-shell" style="background:#0a0b10;border:1px solid rgba(255,255,255,0.08);border-radius:18px;padding:16px 18px 14px;position:relative;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding:0 4px;">
+                    <span style="font-size:12.5px;font-weight:800;color:#34d399;letter-spacing:0.02em;">Seri / Merk Unit</span>
+                    <span style="font-size:11.5px;color:#71717a;" id="sankeyFocusHint">Semua Aliran</span>
+                    <span style="font-size:12.5px;font-weight:800;color:#f87171;letter-spacing:0.02em;">Segmen Harga</span>
+                </div>
 
-                    {!! $yAxisLabels !!}
-                    {!! $gridLines !!}
-                    {!! $verticalLines !!}
+                <div style="width:100%;height:340px;position:relative;">
+                    <svg id="simoraSankeySvg" viewBox="0 0 820 340" style="width:100%;height:100%;display:block;overflow:visible;"></svg>
+                </div>
 
-                    @if (!empty($areaPoints))
-                        <polygon points="{{ $areaPoints }}" fill="url(#chartArea)"></polygon>
-                    @endif
-
-                    @if (!empty($linePoints))
-                        <polyline
-                            points="{{ $linePoints }}"
-                            fill="none"
-                            stroke="#dc2626"
-                            stroke-width="5"
-                            stroke-linecap="round"
-                            stroke-linejoin="round">
-                        </polyline>
-                    @endif
-
-                    @foreach ($points as $point)
-                        @if ($point['value'] > 0)
-                            <circle
-                                cx="{{ $point['x'] }}"
-                                cy="{{ $point['y'] }}"
-                                r="5"
-                                fill="#dc2626"
-                                stroke="#ffffff"
-                                stroke-width="3">
-                            </circle>
-                        @endif
-                    @endforeach
-
-                    @if (!empty($latestPoint))
-                        <circle
-                            cx="{{ $latestPoint['x'] }}"
-                            cy="{{ $latestPoint['y'] }}"
-                            r="7"
-                            fill="#ffffff"
-                            stroke="#e11d2e"
-                            stroke-width="4">
-                        </circle>
-                    @endif
-                </svg>
-            </div>
-
-            <div class="chart-months">
-                @foreach ($labels as $index => $label)
-                    @if ($periodeAktif == '1m')
-                        @if ($index % 5 == 0 || $index == count($labels) - 1)
-                            <span>{{ $label }}</span>
-                        @else
-                            <span></span>
-                        @endif
-                    @else
-                        <span>{{ $label }}</span>
-                    @endif
-                @endforeach
+                <div style="display:flex;justify-content:center;align-items:center;gap:20px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.06);font-size:12px;color:#9ca3af;">
+                    <span style="display:inline-flex;align-items:center;gap:6px;"><i style="width:10px;height:10px;border-radius:3px;background:#e11d2e;display:inline-block;"></i> Honda</span>
+                    <span style="display:inline-flex;align-items:center;gap:6px;"><i style="width:10px;height:10px;border-radius:3px;background:#3b82f6;display:inline-block;"></i> Yamaha</span>
+                    <span style="display:inline-flex;align-items:center;gap:6px;"><i style="width:10px;height:10px;border-radius:3px;background:#f59e0b;display:inline-block;"></i> Lainnya / Ekonomis</span>
+                </div>
             </div>
         </div>
+
+        <script>
+        (function () {
+            const raw = {!! json_encode($sankeyData ?? ['left' => [], 'right' => [], 'flows' => [], 'totalValue' => 0, 'totalVolume' => 0]) !!};
+            const svg = document.getElementById('simoraSankeySvg');
+            const hint = document.getElementById('sankeyFocusHint');
+            const toggleWrap = document.getElementById('sankeyModeToggle');
+            if (!svg) return;
+
+            let mode = 'value';
+            let activeNode = raw.left && raw.left.length ? { side: 'left', key: raw.left[0].key } : null;
+
+            const groupColors = {
+                'Honda': '#e11d2e',
+                'Yamaha': '#3b82f6',
+                'Lainnya': '#f59e0b',
+                'Ekonomis': '#f59e0b',
+                'Harian': '#3b82f6',
+                'Menengah': '#eab308',
+                'Premium': '#ef4444',
+                'Flagship': '#e11d2e',
+            };
+
+            function fmt(val, m) {
+                if (m === 'volume') return val + ' Unit';
+                if (val >= 1e9) return (val / 1e9).toFixed(2) + ' M';
+                if (val >= 1e6) return (val / 1e6).toFixed(1) + ' Jt';
+                return 'Rp ' + Math.round(val).toLocaleString('id-ID');
+            }
+
+            function el(tag, attrs, text) {
+                const n = document.createElementNS('http://www.w3.org/2000/svg', tag);
+                for (const k in attrs) n.setAttribute(k, attrs[k]);
+                if (text !== undefined) n.textContent = text;
+                return n;
+            }
+
+            function render() {
+                while (svg.firstChild) svg.removeChild(svg.firstChild);
+
+                const left = (raw.left || []).filter(n => n[mode] > 0);
+                const right = (raw.right || []).filter(n => n[mode] > 0);
+                const flows = (raw.flows || []).filter(f => f[mode] > 0);
+
+                if (!left.length || !right.length) {
+                    svg.appendChild(el('text', { x: 410, y: 170, 'text-anchor': 'middle', fill: '#71717a', 'font-size': 14, 'font-weight': 700 }, 'Belum ada data unit untuk ditampilkan'));
+                    return;
+                }
+
+                const W = 820, H = 340, padY = 8, gap = 10, barW = 14;
+                const leftX = 8, rightX = W - barW - 8;
+
+                function layoutSide(nodes) {
+                    const total = nodes.reduce((s, n) => s + n[mode], 0) || 1;
+                    const usable = H - padY * 2 - gap * Math.max(0, nodes.length - 1);
+                    let y = padY;
+                    const map = {};
+                    nodes.forEach(n => {
+                        const h = Math.max(22, (n[mode] / total) * usable);
+                        map[n.key] = { ...n, y, h, offset: 0, color: groupColors[n.group] || '#f59e0b' };
+                        y += h + gap;
+                    });
+                    // Normalize if min-heights overflowed
+                    const actualTotalH = y - gap - padY;
+                    if (actualTotalH > H - padY * 2) {
+                        const scale = (H - padY * 2) / actualTotalH;
+                        let cy = padY;
+                        nodes.forEach(n => {
+                            const item = map[n.key];
+                            item.h = Math.max(16, item.h * scale);
+                            item.y = cy;
+                            cy += item.h + gap * scale;
+                        });
+                    }
+                    return map;
+                }
+
+                const lMap = layoutSide(left);
+                const rMap = layoutSide(right);
+
+                const defs = el('defs', {});
+                svg.appendChild(defs);
+
+                const gRibbons = el('g', {});
+                const gNodes = el('g', {});
+                const gLabels = el('g', {});
+                svg.appendChild(gRibbons);
+                svg.appendChild(gNodes);
+                svg.appendChild(gLabels);
+
+                // Sort flows by source then target for clean stacking
+                const sortedFlows = [...flows].sort((a, b) => {
+                    const la = lMap[a.from]?.y ?? 0, lb = lMap[b.from]?.y ?? 0;
+                    if (la !== lb) return la - lb;
+                    return (rMap[a.to]?.y ?? 0) - (rMap[b.to]?.y ?? 0);
+                });
+
+                const activeFlowTotals = {};
+
+                sortedFlows.forEach((f, idx) => {
+                    const ln = lMap[f.from], rn = rMap[f.to];
+                    if (!ln || !rn) return;
+                    const lh = (f[mode] / (ln[mode] || 1)) * ln.h;
+                    const rh = (f[mode] / (rn[mode] || 1)) * rn.h;
+                    const y0 = ln.y + ln.offset;
+                    const y1 = rn.y + rn.offset;
+                    ln.offset += lh;
+                    rn.offset += rh;
+
+                    const isHighlighted = !activeNode ||
+                        (activeNode.side === 'left' && activeNode.key === f.from) ||
+                        (activeNode.side === 'right' && activeNode.key === f.to);
+
+                    if (isHighlighted && activeNode) {
+                        if (activeNode.side === 'left') activeFlowTotals[f.to] = (activeFlowTotals[f.to] || 0) + f[mode];
+                        if (activeNode.side === 'right') activeFlowTotals[f.from] = (activeFlowTotals[f.from] || 0) + f[mode];
+                    }
+
+                    const gradId = 'skg_' + idx;
+                    const grad = el('linearGradient', { id: gradId, x1: '0%', y1: '0%', x2: '100%', y2: '0%' });
+                    grad.appendChild(el('stop', { offset: '0%', 'stop-color': ln.color, 'stop-opacity': isHighlighted ? '0.88' : '0.14' }));
+                    grad.appendChild(el('stop', { offset: '100%', 'stop-color': rn.color, 'stop-opacity': isHighlighted ? '0.78' : '0.12' }));
+                    defs.appendChild(grad);
+
+                    const x0 = leftX + barW + 2;
+                    const x1 = rightX - 2;
+                    const cx = (x0 + x1) / 2;
+
+                    const d = [
+                        `M ${x0} ${y0}`,
+                        `C ${cx} ${y0}, ${cx} ${y1}, ${x1} ${y1}`,
+                        `L ${x1} ${y1 + rh}`,
+                        `C ${cx} ${y1 + rh}, ${cx} ${y0 + lh}, ${x0} ${y0 + lh}`,
+                        'Z'
+                    ].join(' ');
+
+                    const path = el('path', {
+                        d,
+                        fill: `url(#${gradId})`,
+                        style: 'transition: opacity .22s ease; cursor: pointer;'
+                    });
+                    path.appendChild(el('title', {}, `${ln.label} → ${rn.label}: ${fmt(f[mode], mode)}`));
+                    path.addEventListener('click', () => {
+                        activeNode = { side: 'left', key: f.from };
+                        render();
+                    });
+                    gRibbons.appendChild(path);
+                });
+
+                function drawNode(n, x, side) {
+                    const isSelected = activeNode && activeNode.side === side && activeNode.key === n.key;
+                    const isRelated = !activeNode || isSelected || activeFlowTotals[n.key] > 0;
+                    const rect = el('rect', {
+                        x, y: n.y, width: barW, height: n.h, rx: 5,
+                        fill: n.color,
+                        opacity: isRelated ? '1' : '0.28',
+                        style: 'cursor:pointer; transition: opacity .2s ease;'
+                    });
+                    rect.addEventListener('click', () => {
+                        if (isSelected) { activeNode = null; }
+                        else { activeNode = { side, key: n.key }; }
+                        render();
+                    });
+                    rect.addEventListener('mouseenter', () => {
+                        activeNode = { side, key: n.key };
+                        render();
+                    });
+                    gNodes.appendChild(rect);
+
+                    // Floating pill label (Stockbit style)
+                    const cy = n.y + n.h / 2;
+                    const displayVal = isSelected ? fmt(n[mode], mode) : (activeNode && activeFlowTotals[n.key] ? fmt(activeFlowTotals[n.key], mode) : fmt(n[mode], mode));
+                    const labelText = side === 'left' ? `${n.code}  ${displayVal}` : `${displayVal}  ${n.code}`;
+                    const pillW = Math.max(96, labelText.length * 7.4 + 20);
+                    const pillH = 26;
+                    const px = side === 'left' ? (leftX + barW + 10) : (rightX - pillW - 10);
+                    const py = Math.max(4, Math.min(H - pillH - 4, cy - pillH / 2));
+
+                    const showPill = isSelected || !activeNode || activeFlowTotals[n.key] > 0;
+                    if (showPill) {
+                        const g = el('g', { style: 'cursor:pointer;' });
+                        g.appendChild(el('rect', {
+                            x: px, y: py, width: pillW, height: pillH, rx: 7,
+                            fill: isSelected ? 'rgba(255,255,255,0.95)' : 'rgba(22,22,28,0.88)',
+                            stroke: isSelected ? n.color : 'rgba(255,255,255,0.14)',
+                            'stroke-width': isSelected ? '1.5' : '1'
+                        }));
+                        g.appendChild(el('text', {
+                            x: px + pillW / 2, y: py + 17,
+                            'text-anchor': 'middle',
+                            'font-size': 11.5,
+                            'font-weight': 800,
+                            fill: isSelected ? '#0f172a' : '#f4f4f5'
+                        }, labelText));
+                        g.addEventListener('click', () => {
+                            activeNode = isSelected ? null : { side, key: n.key };
+                            render();
+                        });
+                        gLabels.appendChild(g);
+                    } else {
+                        // Subtle dimmed code label
+                        const tx = side === 'left' ? (leftX + barW + 14) : (rightX - 14);
+                        gLabels.appendChild(el('text', {
+                            x: tx, y: cy + 4,
+                            'text-anchor': side === 'left' ? 'start' : 'end',
+                            'font-size': 11.5,
+                            'font-weight': 800,
+                            fill: n.color,
+                            opacity: '0.45',
+                            style: 'pointer-events:none;'
+                        }, n.code));
+                    }
+                }
+
+                left.forEach(n => drawNode(lMap[n.key], leftX, 'left'));
+                right.forEach(n => drawNode(rMap[n.key], rightX, 'right'));
+
+                if (hint) {
+                    if (activeNode) {
+                        const src = activeNode.side === 'left' ? lMap[activeNode.key] : rMap[activeNode.key];
+                        hint.textContent = src ? `Fokus: ${src.label} (${fmt(src[mode], mode)})` : 'Semua Aliran';
+                    } else {
+                        hint.textContent = 'Semua Aliran';
+                    }
+                }
+            }
+
+            if (toggleWrap) {
+                toggleWrap.querySelectorAll('a[data-mode]').forEach(btn => {
+                    btn.addEventListener('click', function () {
+                        mode = this.getAttribute('data-mode');
+                        toggleWrap.querySelectorAll('a').forEach(a => a.classList.remove('active'));
+                        this.classList.add('active');
+                        render();
+                    });
+                });
+            }
+
+            render();
+        })();
+        </script>
 
         <div class="card-ui table-card">
             <div class="panel-header">

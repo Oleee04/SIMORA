@@ -94,6 +94,110 @@ class BerandaController extends Controller
             }
         }
 
+        // Data Sankey Flow nyata (Sumber Seri/Merk -> Rentang Harga) untuk Mode Value (Rp) & Volume (Unit)
+        $produkQuery = Produk::query();
+        if ($periode === '1m') {
+            $produkQuery->where('created_at', '>=', Carbon::now()->subDays(30));
+        } elseif ($periode === '6m') {
+            $produkQuery->where('created_at', '>=', Carbon::now()->subMonths(6));
+        } elseif ($periode === '1y') {
+            $produkQuery->where('created_at', '>=', Carbon::now()->subYear());
+        }
+        $produkList = $produkQuery->get(['merk', 'model_motor', 'nama_motor', 'harga', 'tahun', 'status']);
+        if ($produkList->isEmpty()) {
+            $produkList = Produk::all(['merk', 'model_motor', 'nama_motor', 'harga', 'tahun', 'status']);
+        }
+
+        $classifyLeft = function ($p) {
+            $merk = strtoupper(trim((string) ($p->merk ?? 'LAINNYA')));
+            $model = strtoupper(trim((string) ($p->model_motor ?: $p->nama_motor ?: 'UNIT')));
+            if (str_contains($model, 'BEAT')) {
+                return ['key' => 'H_BEAT', 'code' => 'BEAT', 'label' => 'Honda Beat', 'group' => 'Honda'];
+            }
+            if (str_contains($model, 'VARIO')) {
+                return ['key' => 'H_VARIO', 'code' => 'VARIO', 'label' => 'Honda Vario', 'group' => 'Honda'];
+            }
+            if (str_contains($model, 'SCOOPY') || str_contains($model, 'GENIO')) {
+                return ['key' => 'H_SCOOPY', 'code' => 'SCPY', 'label' => 'Honda Scoopy', 'group' => 'Honda'];
+            }
+            if (str_contains($model, 'PCX') || str_contains($model, 'ADV') || str_contains($model, 'CB')) {
+                return ['key' => 'H_PREM', 'code' => 'PCX/CB', 'label' => 'Honda Premium', 'group' => 'Honda'];
+            }
+            if (str_contains($model, 'R15') || str_contains($model, 'VIXION') || str_contains($model, 'MT')) {
+                return ['key' => 'Y_SPORT', 'code' => 'R15/SP', 'label' => 'Yamaha Sport', 'group' => 'Yamaha'];
+            }
+            if (str_contains($model, 'NMAX') || str_contains($model, 'AEROX') || str_contains($model, 'LEXI')) {
+                return ['key' => 'Y_MAXI', 'code' => 'MAXI', 'label' => 'Yamaha Maxi', 'group' => 'Yamaha'];
+            }
+            if (str_contains($merk, 'YAMAHA')) {
+                return ['key' => 'Y_OTHER', 'code' => 'YMH', 'label' => 'Yamaha Matic', 'group' => 'Yamaha'];
+            }
+            if (str_contains($merk, 'HONDA')) {
+                return ['key' => 'H_OTHER', 'code' => 'HND', 'label' => 'Honda Lainnya', 'group' => 'Honda'];
+            }
+            return ['key' => 'OTHER_' . substr($merk, 0, 4), 'code' => substr($merk, 0, 4), 'label' => ucfirst(strtolower($merk)), 'group' => 'Lainnya'];
+        };
+
+        $classifyRight = function ($p) {
+            $h = (float) ($p->harga ?? 0);
+            if ($h < 13000000) {
+                return ['key' => 'P1', 'code' => '<13Jt', 'label' => '< Rp 13 Jt', 'group' => 'Ekonomis'];
+            }
+            if ($h < 16000000) {
+                return ['key' => 'P2', 'code' => '13-16Jt', 'label' => 'Rp 13-16 Jt', 'group' => 'Harian'];
+            }
+            if ($h < 20000000) {
+                return ['key' => 'P3', 'code' => '16-20Jt', 'label' => 'Rp 16-20 Jt', 'group' => 'Menengah'];
+            }
+            if ($h < 25000000) {
+                return ['key' => 'P4', 'code' => '20-25Jt', 'label' => 'Rp 20-25 Jt', 'group' => 'Premium'];
+            }
+            return ['key' => 'P5', 'code' => '>25Jt', 'label' => '> Rp 25 Jt', 'group' => 'Flagship'];
+        };
+
+        $leftNodesMap = [];
+        $rightNodesMap = [];
+        $flowsMap = [];
+        $totalNilaiStok = 0;
+
+        foreach ($produkList as $p) {
+            $l = $classifyLeft($p);
+            $r = $classifyRight($p);
+            $val = max(0, (float) ($p->harga ?? 0));
+            $totalNilaiStok += $val;
+
+            if (!isset($leftNodesMap[$l['key']])) {
+                $leftNodesMap[$l['key']] = $l + ['value' => 0, 'volume' => 0];
+            }
+            $leftNodesMap[$l['key']]['value'] += $val;
+            $leftNodesMap[$l['key']]['volume'] += 1;
+
+            if (!isset($rightNodesMap[$r['key']])) {
+                $rightNodesMap[$r['key']] = $r + ['value' => 0, 'volume' => 0];
+            }
+            $rightNodesMap[$r['key']]['value'] += $val;
+            $rightNodesMap[$r['key']]['volume'] += 1;
+
+            $fk = $l['key'] . '|' . $r['key'];
+            if (!isset($flowsMap[$fk])) {
+                $flowsMap[$fk] = ['from' => $l['key'], 'to' => $r['key'], 'value' => 0, 'volume' => 0];
+            }
+            $flowsMap[$fk]['value'] += $val;
+            $flowsMap[$fk]['volume'] += 1;
+        }
+
+        usort($leftNodesMap, fn($a, $b) => $b['value'] <=> $a['value']);
+        $rightOrder = ['P1' => 1, 'P2' => 2, 'P3' => 3, 'P4' => 4, 'P5' => 5];
+        usort($rightNodesMap, fn($a, $b) => ($rightOrder[$a['key']] ?? 9) <=> ($rightOrder[$b['key']] ?? 9));
+
+        $sankeyData = [
+            'left' => array_values($leftNodesMap),
+            'right' => array_values($rightNodesMap),
+            'flows' => array_values($flowsMap),
+            'totalValue' => $totalNilaiStok,
+            'totalVolume' => $produkList->count(),
+        ];
+
         // Hasil analisis TOPSIS
         $hasilTopsis = $this->hitungTopsisDashboard();
 
@@ -110,6 +214,7 @@ class BerandaController extends Controller
             'transaksiTerbaru' => $transaksiTerbaru,
             'grafikLabels' => $grafikLabels,
             'grafikPenjualan' => $grafikPenjualan,
+            'sankeyData' => $sankeyData,
             'hasilTopsis' => $hasilTopsis,
         ]); 
     } 
