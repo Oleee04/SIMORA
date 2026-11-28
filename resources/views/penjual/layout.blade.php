@@ -9,19 +9,17 @@
         :root {
             --red: #dc2626;
             --red-dark: #b91c1c;
-            --black: #0f172a;
+            --black: #111111;
             --white: #ffffff;
-            --bg: #f5f7fb;
-            --border: rgba(15, 23, 42, 0.08);
-            --muted: #64748b;
+            --bg: #f5f5f7;
+            --border: #e5e7eb;
+            --muted: #52525b;
         }
         * { box-sizing: border-box; }
         body {
             margin: 0;
-            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
-            background:
-                radial-gradient(circle at 85% 10%, rgba(220, 38, 38, 0.04) 0%, transparent 40%),
-                var(--bg);
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
             color: var(--black);
         }
         .seller-shell {
@@ -29,9 +27,10 @@
             min-height: 100vh;
         }
         .seller-sidebar {
-            width: 258px;
-            background: linear-gradient(180deg, #0b0f19 0%, #111827 100%);
-            color: var(--white);
+            width: 248px;
+            background: var(--white);
+            color: var(--black);
+            border-right: 1px solid var(--border);
             display: flex;
             flex-direction: column;
             flex-shrink: 0;
@@ -39,17 +38,16 @@
             top: 0;
             height: 100vh;
             overflow-y: auto;
-            border-right: 1px solid rgba(255, 255, 255, 0.07);
         }
         .seller-brand {
             padding: 20px 20px 16px;
-            border-bottom: 1px solid rgba(255,255,255,0.1);
+            border-bottom: 1px solid var(--border);
         }
         .seller-brand-title {
-            font-size: 20px;
-            font-weight: 900;
-            letter-spacing: -0.4px;
-            color: var(--white);
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: -0.3px;
+            color: var(--black);
             text-decoration: none;
             display: flex;
             align-items: center;
@@ -58,7 +56,7 @@
         .seller-brand-title span { color: var(--red); }
         .seller-brand-sub {
             font-size: 12px;
-            color: #a1a1aa;
+            color: var(--muted);
             margin-top: 4px;
         }
         .seller-nav {
@@ -66,33 +64,33 @@
             flex: 1;
             display: flex;
             flex-direction: column;
-            gap: 4px;
+            gap: 2px;
         }
         .seller-nav a {
             display: flex;
             align-items: center;
             gap: 11px;
-            padding: 10px 14px;
+            padding: 9px 13px;
             border-radius: 10px;
-            color: #e4e4e7;
+            color: #3f3f46;
             text-decoration: none;
-            font-size: 14px;
+            font-size: 13.5px;
             font-weight: 600;
             transition: background .15s ease, color .15s ease;
         }
         .seller-nav a:hover {
-            background: rgba(255,255,255,0.08);
-            color: var(--white);
+            background: #f4f4f5;
+            color: var(--black);
         }
         .seller-nav a.active {
-            background: var(--red);
-            color: var(--white);
+            background: #fef2f2;
+            color: var(--red);
             font-weight: 700;
         }
         .seller-nav a i { width: 18px; text-align: center; }
         .seller-sidebar-footer {
             padding: 14px;
-            border-top: 1px solid rgba(255,255,255,0.1);
+            border-top: 1px solid var(--border);
             display: flex;
             flex-direction: column;
             gap: 8px;
@@ -104,9 +102,7 @@
             flex-direction: column;
         }
         .seller-topbar {
-            background: rgba(255, 255, 255, 0.80);
-            backdrop-filter: blur(18px);
-            -webkit-backdrop-filter: blur(18px);
+            background: var(--white);
             border-bottom: 1px solid var(--border);
             padding: 14px 24px;
             display: flex;
@@ -124,12 +120,11 @@
             margin: 0 auto;
         }
         .card-clean {
-            background: rgba(255, 255, 255, 0.88);
-            backdrop-filter: blur(14px);
+            background: var(--white);
             border: 1px solid var(--border);
-            border-radius: 20px;
-            padding: 22px;
-            box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.06);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.03);
         }
         .btn-red {
             background: var(--red);
@@ -288,7 +283,7 @@
         </nav>
 
         <div class="seller-sidebar-footer">
-            <a href="{{ route('beranda') }}" class="btn-outline" style="background:transparent;color:#fff;border-color:rgba(255,255,255,0.2);justify-content:center;">
+            <a href="{{ route('beranda') }}" class="btn-outline" style="justify-content:center;">
                 <i class="fa-solid fa-globe"></i> Lihat Marketplace
             </a>
             <form action="{{ route('customer.logout') }}" method="POST" style="margin:0;">

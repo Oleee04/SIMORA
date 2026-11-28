@@ -86,14 +86,14 @@
                              onerror="this.onerror=null;this.src='{{ asset('image/no-image.png') }}';"
                              alt="{{ $spotlightUnit->nama_motor }}">
                     </div>
-                    <div style="font-size:11.5px;font-weight:700;color:#fca5a5;text-transform:uppercase;">
+                    <div style="font-size:11.5px;font-weight:800;color:#dc2626;text-transform:uppercase;">
                         {{ $spotlightUnit->merk }} • {{ $spotlightUnit->warna ?? 'Standar' }}
                     </div>
                     <h3 class="mp-spotlight-name">{{ $spotlightUnit->nama_motor }}</h3>
                     <div class="mp-spotlight-price">Rp {{ number_format($spotlightUnit->harga, 0, ',', '.') }}</div>
                     <div class="mp-spotlight-meta">
                         <span>{{ $spotlightUnit->tahun }} • {{ $spotlightUnit->kapasitas_mesin }} CC • {{ number_format($spotlightUnit->km, 0, ',', '.') }} KM</span>
-                        <span style="color:#ffffff;font-weight:700;">Detail &rarr;</span>
+                        <span style="color:#111;font-weight:900;">Detail &rarr;</span>
                     </div>
                 </a>
             @endif

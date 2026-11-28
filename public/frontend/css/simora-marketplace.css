@@ -1,32 +1,27 @@
 /* =========================================================================
-   SIMORA — MODERN IMMERSIVE LANDING PAGE
-   Style: Minimalist Foundation + Refined Glassmorphism
-   Palette: Obsidian (#0b0f19), Crimson (#dc2626), Pure White (#ffffff), Mist (#f5f7fb)
+   SIMORA MARKETPLACE — MINIMALIST UI DESIGN SYSTEM
+   Palette: White (#ffffff), Canvas (#fafafa), Ink (#111111), Accent Red (#dc2626)
+   Hairline 1px borders, generous whitespace, subtle elevation, high contrast
    ========================================================================= */
 
 :root {
     --simora-red: #dc2626;
-    --simora-red-soft: rgba(220, 38, 38, 0.10);
     --simora-red-dark: #b91c1c;
-    --simora-ink: #0f172a;
-    --simora-obsidian: #0b0f19;
+    --simora-red-soft: #fef2f2;
+    --simora-black: #111111;
     --simora-white: #ffffff;
-    --simora-canvas: #f5f7fb;
-    --simora-muted: #64748b;
-    --glass-bg: rgba(255, 255, 255, 0.78);
-    --glass-bg-strong: rgba(255, 255, 255, 0.90);
-    --glass-border: rgba(15, 23, 42, 0.07);
-    --glass-highlight: rgba(255, 255, 255, 0.85);
-    --shadow-soft: 0 10px 30px -10px rgba(15, 23, 42, 0.07), 0 4px 12px -4px rgba(15, 23, 42, 0.03);
-    --shadow-hover: 0 22px 44px -12px rgba(15, 23, 42, 0.12), 0 8px 18px -6px rgba(15, 23, 42, 0.05);
+    --simora-canvas: #fafafa;
+    --simora-surface: #f4f4f5;
+    --simora-border: #e5e7eb;
+    --simora-muted: #6b7280;
+    --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.04);
+    --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.04);
+    --shadow-md: 0 12px 28px rgba(0, 0, 0, 0.07);
 }
 
 body.simora-marketplace {
-    background:
-        radial-gradient(circle at 12% 8%, rgba(220, 38, 38, 0.045) 0%, transparent 38%),
-        radial-gradient(circle at 88% 14%, rgba(15, 23, 42, 0.04) 0%, transparent 40%),
-        var(--simora-canvas) !important;
-    color: var(--simora-ink) !important;
+    background: var(--simora-canvas) !important;
+    color: var(--simora-black) !important;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
 }
@@ -39,34 +34,33 @@ body.simora-marketplace .section {
 
 body.simora-marketplace .container {
     width: 100%;
-    max-width: 1240px !important;
+    max-width: 1200px !important;
 }
 
 /* =========================================================================
-   TOPBAR & FLOATING GLASSMORPHISM HEADER
+   TOPBAR & HEADER (ULTRA-CLEAN MINIMALIST)
    ========================================================================= */
 .simora-marketplace .topbar {
-    background: var(--simora-obsidian) !important;
-    color: rgba(255, 255, 255, 0.78) !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+    background: var(--simora-black) !important;
+    color: #d4d4d8 !important;
+    border-bottom: none !important;
     padding: 7px 0 !important;
     font-size: 12px !important;
 }
 
 .simora-marketplace .site-header {
-    background: rgba(255, 255, 255, 0.78) !important;
-    backdrop-filter: blur(20px) saturate(180%) !important;
-    -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
-    border-bottom: 1px solid rgba(15, 23, 42, 0.07) !important;
-    box-shadow: 0 4px 24px rgba(15, 23, 42, 0.04) !important;
+    background: rgba(255, 255, 255, 0.92) !important;
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--simora-border) !important;
+    box-shadow: none !important;
     position: sticky;
     top: 0;
     z-index: 900;
 }
 
 .simora-marketplace .header-wrap {
-    min-height: 72px !important;
-    gap: 18px !important;
+    min-height: 70px !important;
+    gap: 20px !important;
 }
 
 .simora-marketplace .brand {
@@ -78,7 +72,7 @@ body.simora-marketplace .container {
 
 .simora-marketplace .brand img,
 .simora-marketplace .simora-brand-logo {
-    height: 40px !important;
+    height: 38px !important;
     width: auto !important;
     max-width: 165px !important;
     object-fit: contain !important;
@@ -88,19 +82,19 @@ body.simora-marketplace .container {
 }
 
 .simora-marketplace .nav-menu {
-    gap: 8px !important;
+    gap: 22px !important;
 }
 
 .simora-marketplace .nav-menu > li > a {
-    color: #334155 !important;
+    color: #374151 !important;
     font-weight: 600 !important;
     font-size: 13.5px !important;
-    letter-spacing: 0.1px;
-    padding: 8px 13px !important;
-    border-radius: 999px !important;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+    padding: 6px 2px !important;
     position: relative;
     line-height: 1.4 !important;
-    transition: background .18s ease, color .18s ease;
+    transition: color .15s ease;
 }
 
 .simora-marketplace .nav-menu > li > a::after,
@@ -111,14 +105,12 @@ body.simora-marketplace .container {
 
 .simora-marketplace .nav-menu > li.active > a {
     color: var(--simora-red) !important;
-    background: var(--simora-red-soft) !important;
     font-weight: 700 !important;
-    border-bottom: none !important;
+    border-bottom: 2px solid var(--simora-red) !important;
 }
 
 .simora-marketplace .nav-menu > li > a:hover {
-    color: var(--simora-ink) !important;
-    background: rgba(15, 23, 42, 0.05) !important;
+    color: var(--simora-black) !important;
 }
 
 .simora-marketplace .nav-menu > li.nav-cta > a {
@@ -127,15 +119,15 @@ body.simora-marketplace .container {
     border-radius: 999px !important;
     padding: 8px 16px !important;
     border: none !important;
-    box-shadow: 0 6px 16px rgba(220, 38, 38, 0.25) !important;
+    box-shadow: none !important;
     font-size: 13px !important;
-    font-weight: 700 !important;
+    font-weight: 600 !important;
+    transition: background .15s ease;
 }
 
 .simora-marketplace .nav-menu > li.nav-cta > a:hover {
     background: var(--simora-red-dark) !important;
     color: var(--simora-white) !important;
-    transform: translateY(-1px);
 }
 
 .simora-marketplace .header-actions {
@@ -145,7 +137,7 @@ body.simora-marketplace .container {
 .simora-marketplace .header-actions a,
 .simora-marketplace .header-actions .dropdown-toggle,
 .simora-marketplace .header-action-link {
-    color: var(--simora-ink) !important;
+    color: var(--simora-black) !important;
     text-decoration: none !important;
 }
 
@@ -156,59 +148,57 @@ body.simora-marketplace .container {
 .simora-marketplace .header-cart-total,
 .simora-marketplace .header-login-text,
 .simora-marketplace .header-user-name {
-    color: var(--simora-ink) !important;
+    color: var(--simora-black) !important;
+    font-weight: 600 !important;
 }
 
 .simora-marketplace .header-cart {
-    background: rgba(255, 255, 255, 0.85) !important;
-    backdrop-filter: blur(12px);
-    border: 1px solid rgba(15, 23, 42, 0.09) !important;
+    background: var(--simora-white) !important;
+    border: 1px solid var(--simora-border) !important;
     border-radius: 999px !important;
-    padding: 4px 14px 4px 5px !important;
-    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05) !important;
+    padding: 5px 14px 5px 6px !important;
+    box-shadow: var(--shadow-xs) !important;
     position: relative;
     display: inline-flex !important;
     align-items: center !important;
     gap: 9px !important;
-    transition: transform .18s ease, box-shadow .18s ease;
+    transition: border-color .15s ease;
 }
 
 .simora-marketplace .header-cart:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08) !important;
+    border-color: var(--simora-black) !important;
 }
 
 .simora-marketplace .header-cart .circle-btn {
-    width: 34px !important;
-    height: 34px !important;
-    border-radius: 999px !important;
-    background: var(--simora-obsidian) !important;
+    width: 32px !important;
+    height: 32px !important;
+    border-radius: 50% !important;
+    background: var(--simora-surface) !important;
     border: none !important;
-    color: var(--simora-white) !important;
+    color: var(--simora-black) !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    flex-shrink: 0;
 }
 
 .simora-marketplace .header-cart .circle-btn i {
-    color: var(--simora-white) !important;
+    color: var(--simora-black) !important;
     font-size: 14px !important;
 }
 
 .simora-marketplace .header-cart-badge {
     position: absolute !important;
-    top: -4px !important;
-    right: -4px !important;
+    top: -5px !important;
+    right: -5px !important;
     left: auto !important;
-    min-width: 20px !important;
-    height: 20px !important;
+    min-width: 19px !important;
+    height: 19px !important;
     padding: 0 5px !important;
     border-radius: 999px !important;
     background: var(--simora-red) !important;
     color: var(--simora-white) !important;
     font-size: 10.5px !important;
-    font-weight: 800 !important;
+    font-weight: 700 !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -223,20 +213,20 @@ body.simora-marketplace .container {
 }
 
 .simora-marketplace .header-cart-total {
-    font-size: 12.5px !important;
-    font-weight: 800 !important;
-    color: var(--simora-ink) !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    color: var(--simora-black) !important;
     display: block;
     line-height: 1.2;
 }
 
 .simora-marketplace .header-login {
-    background: var(--simora-obsidian) !important;
+    background: var(--simora-black) !important;
     color: var(--simora-white) !important;
     border: none !important;
     border-radius: 999px !important;
     padding: 7px 16px !important;
-    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.16) !important;
+    box-shadow: none !important;
 }
 
 .simora-marketplace .header-login .header-login-text,
@@ -247,47 +237,39 @@ body.simora-marketplace .container {
 .simora-marketplace .header-login .circle-btn {
     width: 24px !important;
     height: 24px !important;
-    border-radius: 999px !important;
-    background: rgba(255, 255, 255, 0.16) !important;
+    background: rgba(255, 255, 255, 0.14) !important;
     border: none !important;
 }
 
 .simora-marketplace .header-profile-initial {
-    background: var(--simora-red) !important;
+    background: var(--simora-black) !important;
     color: var(--simora-white) !important;
-    border: 2px solid rgba(255, 255, 255, 0.9) !important;
-    box-shadow: 0 4px 12px rgba(220, 38, 38, 0.25);
+    border: none !important;
 }
 
 .simora-marketplace .mobile-toggle {
-    color: var(--simora-ink) !important;
-    border: 1px solid var(--glass-border) !important;
-    border-radius: 12px !important;
-    background: var(--glass-bg) !important;
+    color: var(--simora-black) !important;
+    border: 1px solid var(--simora-border) !important;
+    border-radius: 10px !important;
+    background: var(--simora-white) !important;
 }
 
 /* =========================================================================
-   IMMERSIVE GLASSMORPHISM HERO
+   MINIMALIST HERO
    ========================================================================= */
 .mp-hero {
-    background:
-        radial-gradient(circle at 82% 20%, rgba(220, 38, 38, 0.34) 0%, transparent 46%),
-        radial-gradient(circle at 18% 85%, rgba(239, 68, 68, 0.16) 0%, transparent 44%),
-        radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.06) 0%, transparent 50%),
-        linear-gradient(135deg, #090d16 0%, #111827 55%, #170d14 100%);
+    background: #141417;
     color: var(--simora-white);
-    border-radius: 32px;
-    padding: 46px 44px;
-    margin: 2px 0 42px;
-    border: 1px solid rgba(255, 255, 255, 0.10);
-    box-shadow: 0 28px 64px -16px rgba(15, 23, 42, 0.32);
+    border-radius: 24px;
+    padding: 40px 42px;
+    margin: 4px 0 40px;
+    border: 1px solid #26262a;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.08);
     position: relative;
     overflow: hidden;
 }
 
 .mp-hero-grid {
-    position: relative;
-    z-index: 2;
     display: grid;
     grid-template-columns: 1.38fr 0.62fr;
     gap: 32px;
@@ -297,96 +279,88 @@ body.simora-marketplace .container {
 .mp-hero-pill {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 7px;
     background: rgba(255, 255, 255, 0.08);
-    backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    color: #f8fafc;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #e4e4e7;
     font-size: 11.5px;
-    font-weight: 700;
-    letter-spacing: 0.6px;
-    text-transform: uppercase;
-    padding: 7px 15px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    padding: 5px 12px;
     border-radius: 999px;
-    margin-bottom: 18px;
+    margin-bottom: 16px;
 }
 
 .mp-hero-pill i {
-    color: #f87171;
+    color: var(--simora-red);
 }
 
 .mp-hero-title {
-    margin: 0 0 14px;
-    font-family: 'Montserrat', 'Inter', sans-serif;
-    font-size: clamp(30px, 3.8vw, 46px);
+    margin: 0 0 12px;
+    font-family: 'Inter', system-ui, sans-serif;
+    font-size: clamp(28px, 3.4vw, 42px);
     font-weight: 800;
-    line-height: 1.09;
-    letter-spacing: -1.2px;
+    line-height: 1.12;
+    letter-spacing: -1px;
     color: var(--simora-white);
 }
 
 .mp-hero-title span {
-    background: linear-gradient(90deg, #ff4d5a 0%, #f43f5e 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+    color: #ef4444;
 }
 
 .mp-hero-sub {
-    margin: 0 0 26px;
-    color: rgba(226, 232, 240, 0.82);
-    font-size: 15px;
+    margin: 0 0 24px;
+    color: #a1a1aa;
+    font-size: 14.5px;
     max-width: 600px;
     line-height: 1.65;
     font-weight: 400;
 }
 
 .mp-search-bar {
-    background: rgba(255, 255, 255, 0.94);
-    backdrop-filter: blur(16px);
-    border: 1px solid rgba(255, 255, 255, 0.65);
-    border-radius: 20px;
-    padding: 8px;
+    background: var(--simora-white);
+    border-radius: 14px;
+    padding: 6px;
     display: grid;
-    grid-template-columns: 1.55fr 0.9fr 0.9fr auto;
-    gap: 8px;
-    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.26);
+    grid-template-columns: 1.5fr 0.9fr 0.9fr auto;
+    gap: 6px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
 }
 
 .mp-search-input {
-    border: 1px solid rgba(15, 23, 42, 0.08);
-    border-radius: 13px;
-    padding: 12px 14px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    padding: 10px 13px;
     font-size: 13.5px;
     font-weight: 500;
-    color: var(--simora-ink);
-    background: #f8fafc;
+    color: var(--simora-black);
+    background: #f4f4f5;
     width: 100%;
-    transition: border-color .18s ease, background .18s ease;
+    transition: background .15s ease, border-color .15s ease;
 }
 
 .mp-search-input:focus {
     outline: none;
-    border-color: var(--simora-red);
+    border-color: var(--simora-black);
     background: var(--simora-white);
 }
 
 .mp-search-btn {
-    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+    background: var(--simora-red);
     color: var(--simora-white);
     border: none;
-    border-radius: 13px;
-    padding: 12px 22px;
+    border-radius: 10px;
+    padding: 10px 20px;
     font-size: 13.5px;
     font-weight: 700;
     cursor: pointer;
     white-space: nowrap;
-    box-shadow: 0 8px 20px rgba(220, 38, 38, 0.32);
-    transition: transform .18s ease, box-shadow .18s ease;
+    transition: background .15s ease;
 }
 
 .mp-search-btn:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 12px 26px rgba(220, 38, 38, 0.42);
+    background: var(--simora-red-dark);
 }
 
 .mp-hero-stats {
@@ -397,79 +371,74 @@ body.simora-marketplace .container {
 }
 
 .mp-hero-stat {
-    background: rgba(255, 255, 255, 0.06);
-    backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.11);
-    border-radius: 16px;
-    padding: 12px 14px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 11px 13px;
     display: flex;
     align-items: center;
-    gap: 11px;
+    gap: 10px;
 }
 
 .mp-hero-stat-icon {
-    width: 34px;
-    height: 34px;
-    border-radius: 11px;
-    background: rgba(220, 38, 38, 0.22);
-    color: #fca5a5;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: rgba(220, 38, 38, 0.16);
+    color: #ef4444;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 14px;
+    font-size: 13px;
     flex-shrink: 0;
 }
 
 .mp-hero-stat strong {
     font-size: 17px;
-    font-weight: 800;
+    font-weight: 700;
     color: var(--simora-white);
     display: block;
-    line-height: 1.15;
+    line-height: 1.1;
 }
 
 .mp-hero-stat span {
     font-size: 11px;
-    color: rgba(203, 213, 225, 0.78);
+    color: #a1a1aa;
     font-weight: 500;
 }
 
-/* HERO GLASS SPOTLIGHT CARD */
+/* HERO SPOTLIGHT CARD */
 .mp-hero-spotlight {
-    background: rgba(255, 255, 255, 0.10);
-    backdrop-filter: blur(22px) saturate(160%);
-    -webkit-backdrop-filter: blur(22px) saturate(160%);
-    color: var(--simora-white);
-    border-radius: 24px;
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    padding: 18px;
-    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.35);
+    background: var(--simora-white);
+    color: var(--simora-black);
+    border-radius: 18px;
+    padding: 16px;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.28);
     text-decoration: none !important;
     display: block;
-    transition: transform .25s ease, border-color .25s ease;
+    transition: transform .2s ease;
 }
 
 .mp-hero-spotlight:hover {
-    transform: translateY(-5px);
-    border-color: rgba(255, 255, 255, 0.34);
+    transform: translateY(-3px);
 }
 
 .mp-spotlight-top {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 12px;
+    margin-bottom: 10px;
 }
 
 .mp-spotlight-img {
-    height: 172px;
-    background: rgba(255, 255, 255, 0.94);
-    border-radius: 18px;
+    height: 162px;
+    background: #f8f9fa;
+    border-radius: 12px;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 14px;
-    margin-bottom: 14px;
+    padding: 12px;
+    margin-bottom: 12px;
 }
 
 .mp-spotlight-img img {
@@ -479,36 +448,36 @@ body.simora-marketplace .container {
 }
 
 .mp-spotlight-name {
-    font-size: 16.5px;
-    font-weight: 800;
-    color: var(--simora-white);
-    margin: 0 0 4px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--simora-black);
+    margin: 0 0 3px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
 .mp-spotlight-price {
-    font-size: 20px;
+    font-size: 19px;
     font-weight: 800;
-    color: #fca5a5;
-    margin-bottom: 8px;
+    color: var(--simora-red);
+    margin-bottom: 6px;
 }
 
 .mp-spotlight-meta {
     font-size: 12px;
     font-weight: 500;
-    color: rgba(226, 232, 240, 0.80);
+    color: var(--simora-muted);
     display: flex;
     justify-content: space-between;
     align-items: center;
 }
 
 /* =========================================================================
-   SECTION HEADERS & MINIMALIST GLASS BRANDS
+   SECTION HEADERS & MINIMAL BRAND TILES
    ========================================================================= */
 .mp-section {
-    margin-bottom: 46px;
+    margin-bottom: 44px;
 }
 
 .mp-section-head {
@@ -517,33 +486,30 @@ body.simora-marketplace .container {
     align-items: flex-end;
     flex-wrap: wrap;
     gap: 12px;
-    margin-bottom: 22px;
+    margin-bottom: 20px;
 }
 
 .mp-section-tag {
     display: inline-block;
-    background: rgba(15, 23, 42, 0.06);
-    color: var(--simora-ink);
+    color: var(--simora-muted);
     font-size: 11px;
     font-weight: 700;
-    letter-spacing: 0.9px;
-    padding: 5px 12px;
-    border-radius: 999px;
-    margin-bottom: 8px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
 }
 
 .mp-section-tag--red {
-    background: var(--simora-red-soft);
     color: var(--simora-red);
 }
 
 .mp-section-title {
     margin: 0;
-    font-family: 'Montserrat', 'Inter', sans-serif;
-    font-size: 26px;
+    font-family: 'Inter', system-ui, sans-serif;
+    font-size: 24px;
     font-weight: 800;
-    color: var(--simora-ink);
-    letter-spacing: -0.6px;
+    color: var(--simora-black);
+    letter-spacing: -0.5px;
 }
 
 .mp-section-title span {
@@ -552,51 +518,52 @@ body.simora-marketplace .container {
 
 .mp-brand-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
-    gap: 14px;
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    gap: 12px;
 }
 
 .mp-brand-card {
-    background: var(--glass-bg);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    border: 1px solid var(--glass-border);
-    border-radius: 18px;
-    padding: 14px 16px;
-    box-shadow: var(--shadow-soft);
+    background: var(--simora-white);
+    border: 1px solid var(--simora-border);
+    border-radius: 14px;
+    padding: 13px 15px;
+    box-shadow: var(--shadow-xs);
     text-decoration: none !important;
-    color: var(--simora-ink) !important;
+    color: var(--simora-black) !important;
     display: flex;
     align-items: center;
     gap: 12px;
-    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease, background .2s ease;
+    transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease;
 }
 
 .mp-brand-card:hover {
-    transform: translateY(-3px);
-    background: var(--simora-white);
-    box-shadow: var(--shadow-hover);
-    border-color: rgba(220, 38, 38, 0.28);
+    border-color: var(--simora-black);
+    box-shadow: var(--shadow-sm);
+    transform: translateY(-2px);
 }
 
 .mp-brand-mono {
-    width: 40px;
-    height: 40px;
-    border-radius: 12px;
-    background: var(--simora-obsidian);
-    color: var(--simora-white);
-    font-family: 'Montserrat', sans-serif;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: var(--simora-surface);
+    color: var(--simora-black);
     font-weight: 800;
-    font-size: 16px;
+    font-size: 15px;
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
 }
 
+.mp-brand-card:hover .mp-brand-mono {
+    background: var(--simora-red);
+    color: var(--simora-white);
+}
+
 .mp-brand-card--empty .mp-brand-mono {
-    background: #e2e8f0;
-    color: #64748b;
+    background: #f4f4f5;
+    color: #9ca3af;
 }
 
 .mp-brand-card strong {
@@ -613,67 +580,65 @@ body.simora-marketplace .container {
 }
 
 .mp-brand-card--empty span {
-    color: #94a3b8;
+    color: #9ca3af;
     font-weight: 500;
 }
 
 /* =========================================================================
-   MINIMALIST GLASS PRODUCT CARDS
+   MINIMALIST PRODUCT CARDS
    ========================================================================= */
 .mp-product-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 22px;
+    grid-template-columns: repeat(auto-fill, minmax(272px, 1fr));
+    gap: 20px;
 }
 
 .mp-card {
-    background: var(--glass-bg-strong);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    border: 1px solid var(--glass-border);
-    border-radius: 22px;
+    background: var(--simora-white);
+    border: 1px solid var(--simora-border);
+    border-radius: 16px;
     overflow: hidden;
-    box-shadow: var(--shadow-soft);
+    box-shadow: var(--shadow-xs);
     display: flex;
     flex-direction: column;
     text-decoration: none !important;
-    color: var(--simora-ink) !important;
-    transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+    color: var(--simora-black) !important;
+    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
 }
 
 .mp-card:hover {
-    transform: translateY(-5px);
-    box-shadow: var(--shadow-hover);
-    border-color: rgba(220, 38, 38, 0.25);
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-md);
+    border-color: #d1d5db;
 }
 
 .mp-card-media {
     position: relative;
-    height: 210px;
-    background: linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
+    height: 196px;
+    background: #f8f9fa;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 16px;
-    border-bottom: 1px solid rgba(15, 23, 42, 0.05);
+    border-bottom: 1px solid #f1f5f9;
 }
 
 .mp-card-media img {
     max-width: 100%;
     max-height: 100%;
     object-fit: contain;
-    transition: transform .3s ease;
+    transition: transform .25s ease;
 }
 
 .mp-card:hover .mp-card-media img {
-    transform: scale(1.04);
+    transform: scale(1.03);
 }
 
 .mp-card-badges {
     position: absolute;
-    top: 12px;
-    left: 12px;
-    right: 12px;
+    top: 10px;
+    left: 10px;
+    right: 10px;
     display: flex;
     justify-content: space-between;
     gap: 6px;
@@ -681,80 +646,66 @@ body.simora-marketplace .container {
 }
 
 .mp-badge {
-    padding: 4px 10px;
+    padding: 3px 9px;
     border-radius: 999px;
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 700;
-    letter-spacing: 0.25px;
+    letter-spacing: 0.3px;
 }
 
-.mp-badge--black {
-    background: rgba(15, 23, 42, 0.82);
-    backdrop-filter: blur(8px);
-    color: var(--simora-white);
-}
-
-.mp-badge--red {
-    background: var(--simora-red);
-    color: var(--simora-white);
-}
-
-.mp-badge--white {
-    background: rgba(255, 255, 255, 0.86);
-    backdrop-filter: blur(8px);
-    color: var(--simora-ink);
-    border: 1px solid rgba(15, 23, 42, 0.08);
-}
+.mp-badge--black { background: var(--simora-black); color: var(--simora-white); }
+.mp-badge--red { background: var(--simora-red); color: var(--simora-white); }
+.mp-badge--white { background: var(--simora-white); color: var(--simora-black); border: 1px solid var(--simora-border); }
 
 .mp-card-body {
-    padding: 18px 20px 20px;
+    padding: 15px 16px 16px;
     display: flex;
     flex-direction: column;
     flex: 1;
 }
 
 .mp-card-title {
-    margin: 0 0 6px;
-    font-size: 16.5px;
+    margin: 0 0 4px;
+    font-size: 15.5px;
     font-weight: 700;
-    color: var(--simora-ink);
+    color: var(--simora-black);
     line-height: 1.3;
 }
 
 .mp-card-price {
-    font-size: 21px;
+    font-size: 19px;
     font-weight: 800;
     color: var(--simora-red);
-    margin-bottom: 12px;
-    letter-spacing: -0.4px;
+    margin-bottom: 10px;
+    letter-spacing: -0.3px;
 }
 
 .mp-card-specs {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
-    margin-bottom: 14px;
+    gap: 5px;
+    margin-bottom: 12px;
 }
 
 .mp-spec-pill {
-    background: #f1f5f9;
-    color: #334155;
-    font-size: 11.5px;
+    background: var(--simora-surface);
+    color: #374151;
+    font-size: 11px;
     font-weight: 600;
-    padding: 4px 10px;
-    border-radius: 999px;
+    padding: 3px 8px;
+    border-radius: 6px;
 }
 
 .mp-card-seller {
     margin-top: auto;
-    padding-top: 12px;
-    border-top: 1px solid rgba(15, 23, 42, 0.06);
+    padding-top: 10px;
+    border-top: 1px solid #f1f5f9;
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 8px;
-    font-size: 12px;
-    font-weight: 600;
+    font-size: 11.5px;
+    font-weight: 500;
     color: var(--simora-muted);
 }
 
@@ -762,38 +713,34 @@ body.simora-marketplace .container {
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    background: var(--glass-bg);
-    backdrop-filter: blur(10px);
-    color: var(--simora-ink) !important;
-    border: 1px solid rgba(15, 23, 42, 0.12);
+    background: var(--simora-white);
+    color: var(--simora-black) !important;
+    border: 1px solid var(--simora-border);
     border-radius: 999px;
-    padding: 9px 18px;
+    padding: 8px 16px;
     font-size: 13px;
-    font-weight: 700;
+    font-weight: 600;
     text-decoration: none !important;
-    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
-    transition: transform .18s ease, background .18s ease, color .18s ease, border-color .18s ease;
+    box-shadow: var(--shadow-xs);
+    transition: border-color .15s ease, background .15s ease, color .15s ease;
 }
 
 .mp-btn-outline:hover {
-    background: var(--simora-obsidian);
+    border-color: var(--simora-black);
+    background: var(--simora-black);
     color: var(--simora-white) !important;
-    border-color: var(--simora-obsidian);
-    transform: translateY(-1px);
 }
 
 /* =========================================================================
-   GLOBAL GLASS FILTER CARD & SECONDARY CONTROLS
+   MINIMALIST FILTER CARD & FORM CONTROLS
    ========================================================================= */
 .catalog-filter,
 .catalog-filter-v2 {
-    background: var(--glass-bg-strong);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    border: 1px solid var(--glass-border);
-    border-radius: 24px;
-    padding: 22px 24px;
-    box-shadow: var(--shadow-soft);
+    background: var(--simora-white);
+    border: 1px solid var(--simora-border);
+    border-radius: 18px;
+    padding: 20px 22px;
+    box-shadow: var(--shadow-xs);
     margin-bottom: 24px;
 }
 
@@ -812,31 +759,28 @@ body.simora-marketplace .container {
 
 .cf-field label {
     font-size: 11.5px;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--simora-muted);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
     margin: 0;
 }
 
 .cf-input {
     width: 100%;
-    height: 42px;
-    padding: 8px 13px;
-    border: 1px solid rgba(15, 23, 42, 0.12);
-    border-radius: 12px;
-    background: rgba(248, 250, 252, 0.9);
-    color: var(--simora-ink);
+    height: 40px;
+    padding: 8px 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 10px;
+    background: var(--simora-white);
+    color: var(--simora-black);
     font-size: 13.5px;
     font-weight: 500;
-    transition: border-color .18s ease, background .18s ease, box-shadow .18s ease;
+    transition: border-color .15s ease, box-shadow .15s ease;
 }
 
 .cf-input:focus {
     outline: none;
-    border-color: var(--simora-red);
-    background: var(--simora-white);
-    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.10);
+    border-color: var(--simora-black);
+    box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.06);
 }
 
 .cf-actions {
@@ -847,13 +791,13 @@ body.simora-marketplace .container {
 }
 
 .cf-loc-btn {
-    height: 42px;
-    width: 42px;
+    height: 40px;
+    width: 40px;
     flex-shrink: 0;
-    border: 1px solid rgba(15, 23, 42, 0.12);
-    border-radius: 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 10px;
     background: var(--simora-white);
-    color: var(--simora-ink);
+    color: var(--simora-black);
     cursor: pointer;
     display: inline-flex;
     align-items: center;
@@ -861,42 +805,39 @@ body.simora-marketplace .container {
 }
 
 .cf-loc-btn:hover {
-    background: var(--simora-obsidian);
-    color: var(--simora-white);
+    border-color: var(--simora-black);
 }
 
 .btn-cari-katalog {
-    height: 42px;
-    padding: 0 20px;
+    height: 40px;
+    padding: 0 18px;
     border: none;
-    border-radius: 12px;
-    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+    border-radius: 10px;
+    background: var(--simora-red);
     color: var(--simora-white) !important;
     font-size: 13.5px;
-    font-weight: 700;
+    font-weight: 600;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 7px;
-    box-shadow: 0 8px 18px rgba(220, 38, 38, 0.25);
     text-decoration: none !important;
     white-space: nowrap;
-    transition: transform .18s ease, box-shadow .18s ease;
+    transition: background .15s ease;
 }
 
 .btn-cari-katalog:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 12px 24px rgba(220, 38, 38, 0.34);
+    background: var(--simora-red-dark);
 }
 
 .btn-reset-katalog {
-    height: 42px;
-    padding: 0 16px;
-    border: 1px solid rgba(15, 23, 42, 0.12);
-    border-radius: 12px;
+    height: 40px;
+    padding: 0 15px;
+    border: 1px solid #d1d5db;
+    border-radius: 10px;
     background: var(--simora-white);
-    color: var(--simora-ink) !important;
+    color: var(--simora-black) !important;
     font-size: 13.5px;
     font-weight: 600;
     cursor: pointer;
@@ -906,12 +847,12 @@ body.simora-marketplace .container {
     gap: 6px;
     text-decoration: none !important;
     white-space: nowrap;
-    transition: background .18s ease, color .18s ease;
+    transition: border-color .15s ease, background .15s ease;
 }
 
 .btn-reset-katalog:hover {
-    background: var(--simora-obsidian);
-    color: var(--simora-white) !important;
+    border-color: var(--simora-black);
+    background: var(--simora-surface);
 }
 
 .simora-state-box {
@@ -919,32 +860,37 @@ body.simora-marketplace .container {
     align-items: center;
     gap: 10px;
     padding: 12px 16px;
-    border-radius: 14px;
+    border-radius: 12px;
     font-size: 13.5px;
     font-weight: 600;
     margin-bottom: 16px;
 }
 
 .simora-state-error {
-    background: rgba(254, 226, 226, 0.9);
+    background: var(--simora-red-soft);
     color: #991b1b;
-    border: 1px solid rgba(220, 38, 38, 0.25);
+    border: 1px solid #fecaca;
+}
+
+.simora-state-loading {
+    background: var(--simora-surface);
+    color: var(--simora-black);
+    border: 1px solid var(--simora-border);
+    margin-top: 12px;
 }
 
 /* =========================================================================
-   KARTU POSTER KEBUTUHAN (GLASSMORPHISM HORIZONTAL CAROUSEL)
+   KARTU POSTER KEBUTUHAN (MINIMALIST HORIZONTAL CAROUSEL)
    ========================================================================= */
 .spk-dest-box {
-    background: var(--glass-bg);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border: 1px solid rgba(255, 255, 255, 0.85);
-    border-radius: 28px;
-    padding: 30px 30px;
-    box-shadow: var(--shadow-soft);
+    background: var(--simora-white);
+    border: 1px solid var(--simora-border);
+    border-radius: 22px;
+    padding: 28px;
+    box-shadow: var(--shadow-sm);
     margin-bottom: 36px;
     display: grid;
-    grid-template-columns: 240px 1fr;
+    grid-template-columns: 235px 1fr;
     gap: 24px;
     align-items: center;
 }
@@ -952,25 +898,25 @@ body.simora-marketplace .container {
 .spk-dest-left {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
 }
 
 .spk-dest-eyebrow {
     font-size: 11px;
     font-weight: 700;
-    letter-spacing: 1.4px;
+    letter-spacing: 1.2px;
     text-transform: uppercase;
-    color: var(--simora-red);
+    color: var(--simora-muted);
 }
 
 .spk-dest-heading {
     margin: 0;
-    font-family: 'Montserrat', 'Inter', sans-serif;
-    font-size: 28px;
+    font-family: 'Inter', system-ui, sans-serif;
+    font-size: 26px;
     font-weight: 800;
-    line-height: 1.1;
-    letter-spacing: -0.7px;
-    color: var(--simora-ink);
+    line-height: 1.12;
+    letter-spacing: -0.6px;
+    color: var(--simora-black);
 }
 
 .spk-dest-heading span {
@@ -980,54 +926,52 @@ body.simora-marketplace .container {
 
 .spk-dest-sub {
     margin: 0;
-    font-size: 13.5px;
+    font-size: 13px;
     color: var(--simora-muted);
-    font-weight: 500;
+    font-weight: 400;
     line-height: 1.5;
 }
 
 .spk-dest-arrows {
     display: flex;
     align-items: center;
-    gap: 10px;
-    margin-top: 8px;
+    gap: 8px;
+    margin-top: 10px;
 }
 
 .spk-arrow-btn {
-    width: 42px;
-    height: 42px;
+    width: 38px;
+    height: 38px;
     border-radius: 50%;
-    border: 1px solid rgba(15, 23, 42, 0.10);
+    border: 1px solid var(--simora-border);
     background: var(--simora-white);
-    color: var(--simora-ink);
+    color: var(--simora-black);
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 15px;
+    font-size: 14px;
     cursor: pointer;
-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
-    transition: transform .18s ease, background .18s ease, color .18s ease;
+    transition: background .15s ease, color .15s ease, border-color .15s ease;
 }
 
 .spk-arrow-btn--dark {
-    background: var(--simora-obsidian);
+    background: var(--simora-black);
     color: var(--simora-white);
-    border-color: var(--simora-obsidian);
+    border-color: var(--simora-black);
 }
 
 .spk-arrow-btn:hover {
     background: var(--simora-red);
     color: var(--simora-white);
     border-color: var(--simora-red);
-    transform: translateY(-2px);
 }
 
 .spk-dest-track {
     display: flex;
-    gap: 16px;
+    gap: 14px;
     overflow-x: auto;
     scroll-behavior: smooth;
-    padding: 4px 2px 10px;
+    padding: 4px 2px 6px;
     scrollbar-width: none;
 }
 
@@ -1037,28 +981,27 @@ body.simora-marketplace .container {
 
 .spk-dest-card {
     position: relative;
-    flex: 0 0 214px;
-    height: 280px;
-    border-radius: 24px;
+    flex: 0 0 205px;
+    height: 268px;
+    border-radius: 18px;
     overflow: hidden;
     text-decoration: none !important;
     color: var(--simora-white) !important;
     border: 2px solid transparent;
-    box-shadow: 0 14px 28px rgba(15, 23, 42, 0.14);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.10);
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
-    transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
 }
 
 .spk-dest-card:hover {
-    transform: translateY(-6px);
-    box-shadow: 0 22px 40px rgba(15, 23, 42, 0.22);
+    transform: translateY(-4px);
+    box-shadow: 0 14px 28px rgba(0, 0, 0, 0.16);
 }
 
 .spk-dest-card.active {
     border-color: var(--simora-red);
-    box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.18), 0 18px 34px rgba(15, 23, 42, 0.20);
 }
 
 .spk-dest-card-img {
@@ -1068,23 +1011,23 @@ body.simora-marketplace .container {
     height: 100%;
     object-fit: cover;
     object-position: center;
-    transition: transform .4s ease;
+    transition: transform .35s ease;
 }
 
 .spk-dest-card:hover .spk-dest-card-img {
-    transform: scale(1.06);
+    transform: scale(1.05);
 }
 
 .spk-dest-card-overlay {
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, rgba(11, 15, 25, 0.06) 0%, rgba(11, 15, 25, 0.24) 48%, rgba(11, 15, 25, 0.90) 100%);
+    background: linear-gradient(180deg, rgba(17, 17, 17, 0.05) 0%, rgba(17, 17, 17, 0.25) 48%, rgba(17, 17, 17, 0.88) 100%);
 }
 
 .spk-dest-card-foot {
     position: relative;
     z-index: 2;
-    padding: 18px 16px;
+    padding: 15px 14px;
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
@@ -1093,36 +1036,35 @@ body.simora-marketplace .container {
 
 .spk-dest-card-title {
     margin: 0;
-    font-size: 16px;
-    font-weight: 800;
+    font-size: 15.5px;
+    font-weight: 700;
     color: var(--simora-white);
     line-height: 1.2;
 }
 
 .spk-dest-card-sub {
     font-size: 11.5px;
-    color: rgba(226, 232, 240, 0.85);
+    color: #d4d4d8;
     font-weight: 500;
     margin-top: 3px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    max-width: 136px;
+    max-width: 132px;
 }
 
 .spk-dest-card-go {
-    width: 34px;
-    height: 34px;
+    width: 30px;
+    height: 30px;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.92);
-    backdrop-filter: blur(8px);
-    color: var(--simora-obsidian);
+    background: var(--simora-white);
+    color: var(--simora-black);
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 12px;
+    font-size: 11px;
     flex-shrink: 0;
-    transition: background .18s ease, color .18s ease;
+    transition: background .15s ease, color .15s ease;
 }
 
 .spk-dest-card:hover .spk-dest-card-go,
@@ -1152,11 +1094,11 @@ body.simora-marketplace .container {
 @media (max-width: 900px) {
     .spk-dest-box {
         grid-template-columns: 1fr;
-        padding: 22px 18px;
+        padding: 20px 18px;
     }
     .spk-dest-card {
-        flex: 0 0 186px;
-        height: 248px;
+        flex: 0 0 180px;
+        height: 238px;
     }
 }
 
@@ -1165,7 +1107,6 @@ body.simora-marketplace .container {
         grid-template-columns: 1fr;
     }
     .mp-hero {
-        padding: 28px 22px;
-        border-radius: 24px;
+        padding: 24px 20px;
     }
 }

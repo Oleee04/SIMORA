@@ -11,56 +11,54 @@
 @endphp
 
 <style>
-    .dp-wrap { padding: 8px 0 36px; }
+    .dp-wrap { padding: 8px 0 40px; }
     .dp-grid {
         display: grid;
         grid-template-columns: 1.08fr 0.92fr;
-        gap: 28px;
+        gap: 24px;
         align-items: start;
     }
     .dp-card {
-        background: rgba(255, 255, 255, 0.88);
-        backdrop-filter: blur(18px);
-        -webkit-backdrop-filter: blur(18px);
-        border: 1px solid rgba(15, 23, 42, 0.08);
-        border-radius: 24px;
-        padding: 24px;
-        box-shadow: 0 12px 34px -10px rgba(15, 23, 42, 0.08);
+        background: #ffffff;
+        border: 1px solid #e5e7eb;
+        border-radius: 18px;
+        padding: 22px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
     }
     .dp-media-tabs {
         display: inline-flex;
-        gap: 6px;
+        gap: 4px;
         margin-bottom: 14px;
-        background: #f1f5f9;
-        padding: 5px;
-        border-radius: 999px;
-        border: 1px solid rgba(15, 23, 42, 0.06);
+        background: #f4f4f5;
+        padding: 4px;
+        border-radius: 12px;
     }
     .dp-tab-btn {
         border: none;
         background: transparent;
-        color: #334155;
-        font-weight: 700;
+        color: #52525b;
+        font-weight: 600;
         font-size: 13px;
-        padding: 8px 18px;
-        border-radius: 999px;
+        padding: 7px 16px;
+        border-radius: 9px;
         cursor: pointer;
         display: inline-flex;
         align-items: center;
         gap: 7px;
-        transition: background .18s ease, color .18s ease;
+        transition: background .15s ease, color .15s ease;
     }
     .dp-tab-btn.active {
-        background: #dc2626;
-        color: #ffffff;
-        box-shadow: 0 6px 16px rgba(220, 38, 38, 0.25);
+        background: #ffffff;
+        color: #111111;
+        font-weight: 700;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
     }
     .dp-stage {
         position: relative;
-        min-height: 430px;
-        background: linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
-        border: 1px solid rgba(15, 23, 42, 0.06);
-        border-radius: 20px;
+        min-height: 420px;
+        background: #f8f9fa;
+        border: 1px solid #f1f5f9;
+        border-radius: 14px;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -69,21 +67,21 @@
     }
     .dp-stage img {
         max-width: 100%;
-        max-height: 400px;
+        max-height: 390px;
         object-fit: contain;
     }
     .dp-thumbs {
         display: flex;
-        gap: 10px;
+        gap: 8px;
         margin-top: 12px;
         overflow-x: auto;
         padding-bottom: 4px;
     }
     .dp-thumb {
-        width: 76px;
-        height: 66px;
-        border: 1.5px solid rgba(15, 23, 42, 0.08);
-        border-radius: 14px;
+        width: 72px;
+        height: 62px;
+        border: 1.5px solid #e5e7eb;
+        border-radius: 10px;
         background: #fff;
         padding: 4px;
         cursor: pointer;
@@ -91,18 +89,17 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        transition: border-color .18s ease;
     }
-    .dp-thumb.active { border-color: #dc2626; box-shadow: 0 4px 12px rgba(220, 38, 38, 0.16); }
+    .dp-thumb.active { border-color: #111111; }
     .dp-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
     .dp-3d-wrap {
         display: none;
         position: relative;
         width: 100%;
-        height: 430px;
-        background: radial-gradient(circle at center, #ffffff 0%, #e2e8f0 100%);
-        border: 1px solid rgba(15, 23, 42, 0.08);
-        border-radius: 20px;
+        height: 420px;
+        background: #f8f9fa;
+        border: 1px solid #e5e7eb;
+        border-radius: 14px;
         overflow: hidden;
     }
     .dp-3d-wrap.active { display: block; }
@@ -112,13 +109,12 @@
         bottom: 12px;
         left: 12px;
         right: 12px;
-        background: rgba(11, 15, 25, 0.78);
-        backdrop-filter: blur(10px);
+        background: rgba(17, 17, 17, 0.82);
         color: #ffffff;
-        font-size: 12.5px;
-        font-weight: 700;
-        padding: 8px 14px;
-        border-radius: 12px;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 7px 12px;
+        border-radius: 8px;
         text-align: center;
         pointer-events: none;
     }
@@ -131,14 +127,13 @@
         z-index: 5;
     }
     .dp-3d-ctrl-btn {
-        background: rgba(11, 15, 25, 0.80);
-        backdrop-filter: blur(8px);
-        color: #ffffff;
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        border-radius: 10px;
-        padding: 6px 11px;
+        background: #ffffff;
+        color: #111111;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        padding: 5px 10px;
         font-size: 12px;
-        font-weight: 700;
+        font-weight: 600;
         cursor: pointer;
     }
     .dp-3d-loading {
@@ -147,26 +142,25 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        background: rgba(255,255,255,0.85);
-        backdrop-filter: blur(6px);
-        font-weight: 700;
-        color: #0f172a;
+        background: rgba(255,255,255,0.88);
+        font-weight: 600;
+        color: #111;
         z-index: 4;
     }
     .dp-title {
         margin: 6px 0 8px;
-        font-family: 'Montserrat', 'Inter', sans-serif;
-        font-size: 28px;
+        font-family: 'Inter', sans-serif;
+        font-size: 26px;
         font-weight: 800;
-        color: #0f172a;
-        line-height: 1.15;
-        letter-spacing: -0.6px;
+        color: #111111;
+        line-height: 1.2;
+        letter-spacing: -0.5px;
     }
     .dp-price {
-        font-size: 30px;
+        font-size: 28px;
         font-weight: 800;
         color: #dc2626;
-        margin: 0 0 14px;
+        margin: 0 0 16px;
         display: flex;
         align-items: center;
         flex-wrap: wrap;
@@ -181,59 +175,57 @@
     .dp-swatch {
         display: inline-flex;
         align-items: center;
-        gap: 8px;
-        padding: 7px 14px;
+        gap: 7px;
+        padding: 6px 12px;
         border-radius: 999px;
-        border: 1px solid rgba(15, 23, 42, 0.12);
+        border: 1px solid #d4d4d8;
         background: #ffffff;
-        color: #0f172a;
-        font-size: 13px;
+        color: #111111;
+        font-size: 12.5px;
         font-weight: 600;
         cursor: pointer;
-        transition: border-color .18s ease, box-shadow .18s ease;
     }
     .dp-swatch.active {
-        border-color: #dc2626;
-        background: #fef2f2;
+        border-color: #111111;
+        background: #f4f4f5;
         font-weight: 700;
-        box-shadow: 0 4px 12px rgba(220, 38, 38, 0.14);
     }
     .dp-swatch-dot {
-        width: 14px;
-        height: 14px;
+        width: 13px;
+        height: 13px;
         border-radius: 50%;
-        border: 1.5px solid rgba(15, 23, 42, 0.25);
+        border: 1px solid rgba(0,0,0,0.2);
         display: inline-block;
     }
     .dp-specs-grid {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 10px;
+        gap: 8px;
         margin: 16px 0;
     }
     .dp-spec-box {
-        background: #f8fafc;
-        border: 1px solid rgba(15, 23, 42, 0.06);
-        border-radius: 14px;
-        padding: 11px 13px;
+        background: #fafafa;
+        border: 1px solid #f1f5f9;
+        border-radius: 10px;
+        padding: 10px 12px;
     }
-    .dp-spec-box small { display: block; font-size: 11px; font-weight: 600; color: #64748b; text-transform: uppercase; }
-    .dp-spec-box strong { font-size: 14px; font-weight: 700; color: #0f172a; }
+    .dp-spec-box small { display: block; font-size: 11px; font-weight: 500; color: #6b7280; }
+    .dp-spec-box strong { font-size: 13.5px; font-weight: 700; color: #111111; }
     .dp-surat-row {
         display: flex;
         flex-wrap: wrap;
-        gap: 8px;
-        margin: 12px 0 18px;
+        gap: 6px;
+        margin: 10px 0 16px;
     }
     .dp-surat-pill {
-        padding: 5px 12px;
-        border-radius: 999px;
+        padding: 4px 10px;
+        border-radius: 6px;
         font-size: 12px;
-        font-weight: 700;
-        border: 1px solid rgba(15, 23, 42, 0.08);
+        font-weight: 600;
+        border: 1px solid #e5e7eb;
     }
-    .dp-surat-pill.ok { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
-    .dp-surat-pill.no { background: #f1f5f9; color: #64748b; }
+    .dp-surat-pill.ok { background: #f0fdf4; color: #166534; border-color: #bbf7d0; }
+    .dp-surat-pill.no { background: #f4f4f5; color: #6b7280; }
     .dp-actions-primary {
         display: grid;
         grid-template-columns: 1fr 1fr;
@@ -242,50 +234,53 @@
     }
     .dp-btn-red {
         width: 100%;
-        padding: 13px 16px;
+        padding: 12px 16px;
         border: none;
-        border-radius: 14px;
-        background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        border-radius: 12px;
+        background: #dc2626;
         color: #ffffff;
         font-weight: 700;
         font-size: 14px;
         cursor: pointer;
-        box-shadow: 0 10px 22px rgba(220, 38, 38, 0.25);
         display: inline-flex;
         align-items: center;
         justify-content: center;
         gap: 8px;
+        transition: background .15s ease;
     }
+    .dp-btn-red:hover { background: #b91c1c; }
     .dp-btn-black {
         width: 100%;
-        padding: 13px 16px;
+        padding: 12px 16px;
         border: none;
-        border-radius: 14px;
-        background: #0b0f19;
+        border-radius: 12px;
+        background: #111111;
         color: #ffffff;
         font-weight: 700;
         font-size: 14px;
         cursor: pointer;
-        box-shadow: 0 10px 22px rgba(15, 23, 42, 0.16);
         display: inline-flex;
         align-items: center;
         justify-content: center;
         gap: 8px;
+        transition: background .15s ease;
     }
+    .dp-btn-black:hover { background: #27272a; }
     .dp-btn-outline {
-        padding: 9px 14px;
-        border: 1px solid rgba(15, 23, 42, 0.12);
-        border-radius: 999px;
-        background: rgba(255, 255, 255, 0.85);
-        color: #0f172a !important;
+        padding: 8px 13px;
+        border: 1px solid #d4d4d8;
+        border-radius: 10px;
+        background: #ffffff;
+        color: #111111 !important;
         font-weight: 600;
-        font-size: 13px;
+        font-size: 12.5px;
         cursor: pointer;
         text-decoration: none !important;
         display: inline-flex;
         align-items: center;
         gap: 6px;
     }
+    .dp-btn-outline:hover { border-color: #111111; }
     @media (max-width: 960px) {
         .dp-grid { grid-template-columns: 1fr; }
         .dp-specs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
