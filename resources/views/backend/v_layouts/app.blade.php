@@ -1316,6 +1316,24 @@
                 border: none !important;
             }
         }
+
+        /* Minimalist Glassmorphism Polish (Admin Panel) */
+        body {
+            background: radial-gradient(circle at 90% 8%, rgba(220, 38, 38, 0.04) 0%, transparent 38%), #f5f7fb !important;
+        }
+        .topbar-area {
+            background: rgba(255, 255, 255, 0.80) !important;
+            backdrop-filter: blur(18px) !important;
+            -webkit-backdrop-filter: blur(18px) !important;
+            border: 1px solid rgba(15, 23, 42, 0.07) !important;
+            box-shadow: 0 8px 24px -10px rgba(15, 23, 42, 0.06) !important;
+        }
+        .card {
+            background: rgba(255, 255, 255, 0.88) !important;
+            backdrop-filter: blur(14px) !important;
+            border: 1px solid rgba(15, 23, 42, 0.07) !important;
+            box-shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.06) !important;
+        }
     </style>
 </head>
 

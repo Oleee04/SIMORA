@@ -9,17 +9,19 @@
         :root {
             --red: #dc2626;
             --red-dark: #b91c1c;
-            --black: #111111;
+            --black: #0f172a;
             --white: #ffffff;
-            --bg: #f5f5f7;
-            --border: #e5e7eb;
-            --muted: #52525b;
+            --bg: #f5f7fb;
+            --border: rgba(15, 23, 42, 0.08);
+            --muted: #64748b;
         }
         * { box-sizing: border-box; }
         body {
             margin: 0;
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-            background: var(--bg);
+            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background:
+                radial-gradient(circle at 85% 10%, rgba(220, 38, 38, 0.04) 0%, transparent 40%),
+                var(--bg);
             color: var(--black);
         }
         .seller-shell {
@@ -27,8 +29,8 @@
             min-height: 100vh;
         }
         .seller-sidebar {
-            width: 256px;
-            background: var(--black);
+            width: 258px;
+            background: linear-gradient(180deg, #0b0f19 0%, #111827 100%);
             color: var(--white);
             display: flex;
             flex-direction: column;
@@ -37,6 +39,7 @@
             top: 0;
             height: 100vh;
             overflow-y: auto;
+            border-right: 1px solid rgba(255, 255, 255, 0.07);
         }
         .seller-brand {
             padding: 20px 20px 16px;
@@ -101,7 +104,9 @@
             flex-direction: column;
         }
         .seller-topbar {
-            background: var(--white);
+            background: rgba(255, 255, 255, 0.80);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
             border-bottom: 1px solid var(--border);
             padding: 14px 24px;
             display: flex;
@@ -119,11 +124,12 @@
             margin: 0 auto;
         }
         .card-clean {
-            background: var(--white);
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(14px);
             border: 1px solid var(--border);
-            border-radius: 16px;
-            padding: 20px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+            border-radius: 20px;
+            padding: 22px;
+            box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.06);
         }
         .btn-red {
             background: var(--red);
