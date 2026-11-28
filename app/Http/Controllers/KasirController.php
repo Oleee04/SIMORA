@@ -9,7 +9,22 @@ use Illuminate\Http\Request;
 class KasirController extends Controller
 {
     /**
+     * Pastikan pesanan hanya berisi unit Showroom atau Titip Jual (bukan Jual Sendiri).
+     */
+    private function ensureOrderEligibleForKasir(Order $order): void
+    {
+        $hasJualSendiri = $order->orderItems->contains(function ($item) {
+            return $item->produk && ($item->produk->jenis_iklan ?? 'Showroom') === 'Jual Sendiri';
+        });
+
+        if ($hasJualSendiri) {
+            abort(403, 'Transaksi unit Jual Sendiri dilakukan langsung dengan penjual, bukan melalui Kasir showroom.');
+        }
+    }
+
+    /**
      * Halaman Kasir (hanya Kasir, Admin, SuperAdmin — dibatasi middleware role di server).
+     * Hanya menampilkan transaksi unit Showroom dan Titip Jual.
      */
     public function index(Request $request)
     {
@@ -18,6 +33,9 @@ class KasirController extends Controller
         ]);
 
         $query = Order::with(['customer.user', 'payment', 'orderItems.produk'])
+            ->whereDoesntHave('orderItems.produk', function ($q) {
+                $q->where('jenis_iklan', 'Jual Sendiri');
+            })
             ->orderBy('created_at', 'desc');
 
         if (!empty($validated['status'])) {
@@ -42,6 +60,7 @@ class KasirController extends Controller
         ]);
 
         $order = Order::with(['payment', 'orderItems.produk'])->findOrFail($id);
+        $this->ensureOrderEligibleForKasir($order);
         $nextStatus = $validated['status'];
 
         $order->update(['status' => $nextStatus]);
@@ -93,6 +112,8 @@ class KasirController extends Controller
     {
         $order = Order::with(['customer.user', 'payment', 'shipping', 'orderItems.produk'])
             ->findOrFail($id);
+
+        $this->ensureOrderEligibleForKasir($order);
 
         return view('backend.v_pesanan.invoice', [
             'judul' => 'Struk Kasir',

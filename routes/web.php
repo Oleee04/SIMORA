@@ -53,22 +53,31 @@ Route::post('backend/logout', [LoginController::class, 'logout'])
     ->name('backend.logout')
     ->middleware('auth');
 
-// Seluruh Rute Backend Wajib Login & Role Admin / SuperAdmin
-Route::middleware(['auth', 'role:admin,superadmin'])->group(function () {
-    Route::get('backend/beranda', [BerandaController::class, 'berandaBackend'])
-        ->name('backend.beranda');
-
-    // Route untuk User
-    Route::post('backend/user/{id}/verify', [UserController::class, 'toggleVerified'])
-        ->name('backend.user.verify');
+// Khusus Super Admin: Kelola Akun, Role, & Laporan User
+Route::middleware(['auth', 'role:superadmin'])->group(function () {
     Route::resource('backend/user', UserController::class, ['as' => 'backend']);
 
-    // Route untuk laporan user
     Route::get('backend/laporan/formuser', [UserController::class, 'formUser'])
         ->name('backend.laporan.formuser');
 
     Route::post('backend/laporan/cetakuser', [UserController::class, 'cetakUser'])
         ->name('backend.laporan.cetakuser');
+});
+
+// Seluruh Rute Backend Wajib Login & Role Admin / SuperAdmin (Customer, Kasir, Mitra ditolak 403)
+Route::middleware(['auth', 'role:admin,superadmin'])->group(function () {
+    Route::get('backend/beranda', [BerandaController::class, 'berandaBackend'])
+        ->name('backend.beranda');
+
+    // Profil Saya (Admin & Super Admin — role tidak bisa diubah lewat form)
+    Route::get('backend/profil', [UserController::class, 'profile'])
+        ->name('backend.profil');
+    Route::put('backend/profil', [UserController::class, 'updateProfile'])
+        ->name('backend.profil.update');
+
+    // Verifikasi Penjual (Admin & Super Admin)
+    Route::post('backend/user/{id}/verify', [UserController::class, 'toggleVerified'])
+        ->name('backend.user.verify');
 
     // Route untuk Pesanan/Order Backend
     Route::get('backend/pesanan', [OrderController::class, 'index'])

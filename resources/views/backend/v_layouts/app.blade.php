@@ -1345,17 +1345,19 @@
                     <span>Pengaturan</span>
                 </li>
 
-                <li>
-                    <a href="{{ route('backend.user.index') }}"
-                        class="{{ request()->routeIs('backend.user.*') && !request()->routeIs('backend.user.edit') ? 'active' : '' }}">
-                        <i class="fas fa-user-gear"></i>
-                        <span>Manajemen User</span>
-                    </a>
-                </li>
+                @if (Auth::user()->isSuperAdmin())
+                    <li>
+                        <a href="{{ route('backend.user.index') }}"
+                            class="{{ request()->routeIs('backend.user.*') ? 'active' : '' }}">
+                            <i class="fas fa-user-gear"></i>
+                            <span>Manajemen User</span>
+                        </a>
+                    </li>
+                @endif
 
                 <li>
-                    <a href="{{ route('backend.user.edit', Auth::user()->id_user) }}"
-                        class="{{ request()->routeIs('backend.user.edit') ? 'active' : '' }}">
+                    <a href="{{ route('backend.profil') }}"
+                        class="{{ request()->routeIs('backend.profil*') ? 'active' : '' }}">
                         <i class="fas fa-id-card"></i>
                         <span>Profile Saya</span>
                     </a>
@@ -1418,7 +1420,7 @@
                         </div>
 
                         <div class="dropdown-menu-clean">
-                            <a href="{{ route('backend.user.edit', Auth::user()->id_user) }}">
+                            <a href="{{ route('backend.profil') }}">
                                 <i class="fas fa-user"></i>
                                 Profile Saya
                             </a>

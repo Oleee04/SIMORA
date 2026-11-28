@@ -174,19 +174,86 @@ class UserController extends Controller
     }
 
     /**
+     * Halaman Profil Saya untuk Admin / Super Admin (tidak mengizinkan perubahan role/status).
+     */
+    public function profile()
+    {
+        return view('backend.v_user.profil', [
+            'judul' => 'Profil Saya',
+            'user' => auth()->user(),
+        ]);
+    }
+
+    /**
+     * Perbarui profil akun sendiri tanpa pernah mengubah role atau status.
+     */
+    public function updateProfile(Request $request)
+    {
+        $user = auth()->user();
+
+        $rules = [
+            'nama' => 'required|string|max:255',
+            'hp' => 'required|string|min:10|max:15',
+            'foto' => 'nullable|image|mimes:jpeg,jpg,png,gif|file|max:1024',
+            'password' => 'nullable|string|min:6|confirmed',
+        ];
+
+        if ($request->email !== $user->email) {
+            $rules['email'] = 'required|email|max:255|unique:user,email';
+        } else {
+            $rules['email'] = 'required|email|max:255';
+        }
+
+        $validated = $request->validate($rules);
+
+        $updateData = [
+            'nama' => $validated['nama'],
+            'email' => $validated['email'],
+            'hp' => $validated['hp'],
+        ];
+
+        if (!empty($validated['password'])) {
+            $updateData['password'] = Hash::make($validated['password']);
+        }
+
+        if ($request->file('foto')) {
+            if (!empty($user->foto)) {
+                $oldImagePath = public_path('storage/img-user/') . $user->foto;
+                if (is_file($oldImagePath)) {
+                    @unlink($oldImagePath);
+                }
+            }
+            $file = $request->file('foto');
+            $originalFileName = date('YmdHis') . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
+            ImageHelper::uploadAndResize($file, 'storage/img-user/', $originalFileName, 385, 400);
+            $updateData['foto'] = $originalFileName;
+        }
+
+        $user->update($updateData);
+
+        return redirect()->route('backend.profil')->with('success', 'Profil berhasil diperbarui.');
+    }
+
+    /**
      * Remove the specified resource from storage.
      */
     public function destroy(string $id)
-    {         
-        $user = user::findOrFail($id); 
-        if ($user->foto) { 
-            $oldImagePath = public_path('storage/img-user/') . $user->foto; 
-            if (file_exists($oldImagePath)) { 
-            unlink($oldImagePath); 
-            } 
-        } 
-        $user->delete(); 
-        return redirect()->route('backend.user.index')->with('success', 'Data berhasil dihapus'); 
+    {
+        $user = User::findOrFail($id);
+
+        if ($user->id_user === auth()->user()->id_user) {
+            return redirect()->route('backend.user.index')
+                ->with('error', 'Anda tidak dapat menghapus akun Anda sendiri.');
+        }
+
+        if (!empty($user->foto)) {
+            $oldImagePath = public_path('storage/img-user/') . $user->foto;
+            if (is_file($oldImagePath)) {
+                @unlink($oldImagePath);
+            }
+        }
+        $user->delete();
+        return redirect()->route('backend.user.index')->with('success', 'Data berhasil dihapus');
     }
 
     /**
@@ -208,7 +275,7 @@ class UserController extends Controller
             route('penjual.profil', $user->id_user)
         );
 
-        return redirect()->route('backend.user.index')
+        return redirect()->back()
             ->with('success', $nextState
                 ? 'User "' . $user->nama . '" berhasil diverifikasi.'
                 : 'Verifikasi user "' . $user->nama . '" telah dicabut.');
