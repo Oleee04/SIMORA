@@ -878,19 +878,20 @@
 
             <div class="sankey-shell" style="background:#0a0b10;border:1px solid rgba(255,255,255,0.08);border-radius:18px;padding:16px 18px 14px;position:relative;">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding:0 4px;">
-                    <span style="font-size:12.5px;font-weight:800;color:#34d399;letter-spacing:0.02em;">Seri / Merk Unit</span>
+                    <span style="font-size:12.5px;font-weight:800;color:#34d399;letter-spacing:0.02em;">Segmen Merk</span>
                     <span style="font-size:11.5px;color:#71717a;" id="sankeyFocusHint">Semua Aliran</span>
-                    <span style="font-size:12.5px;font-weight:800;color:#f87171;letter-spacing:0.02em;">Segmen Harga</span>
+                    <span style="font-size:12.5px;font-weight:800;color:#f87171;letter-spacing:0.02em;">Segmen Terjual</span>
                 </div>
 
-                <div style="width:100%;height:340px;position:relative;">
-                    <svg id="simoraSankeySvg" viewBox="0 0 820 340" style="width:100%;height:100%;display:block;overflow:visible;"></svg>
+                <div style="width:100%;height:320px;position:relative;">
+                    <svg id="simoraSankeySvg" viewBox="0 0 820 320" style="width:100%;height:100%;display:block;overflow:visible;"></svg>
                 </div>
 
                 <div style="display:flex;justify-content:center;align-items:center;gap:20px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.06);font-size:12px;color:#9ca3af;">
                     <span style="display:inline-flex;align-items:center;gap:6px;"><i style="width:10px;height:10px;border-radius:3px;background:#e11d2e;display:inline-block;"></i> Honda</span>
                     <span style="display:inline-flex;align-items:center;gap:6px;"><i style="width:10px;height:10px;border-radius:3px;background:#3b82f6;display:inline-block;"></i> Yamaha</span>
-                    <span style="display:inline-flex;align-items:center;gap:6px;"><i style="width:10px;height:10px;border-radius:3px;background:#f59e0b;display:inline-block;"></i> Lainnya / Ekonomis</span>
+                    <span style="display:inline-flex;align-items:center;gap:6px;"><i style="width:10px;height:10px;border-radius:3px;background:#10b981;display:inline-block;"></i> Terjual</span>
+                    <span style="display:inline-flex;align-items:center;gap:6px;"><i style="width:10px;height:10px;border-radius:3px;background:#f59e0b;display:inline-block;"></i> Dipesan / Tersedia</span>
                 </div>
             </div>
         </div>
@@ -909,12 +910,14 @@
             const groupColors = {
                 'Honda': '#e11d2e',
                 'Yamaha': '#3b82f6',
+                'Suzuki': '#06b6d4',
+                'Kawasaki': '#22c55e',
+                'Vespa': '#a855f7',
                 'Lainnya': '#f59e0b',
-                'Ekonomis': '#f59e0b',
-                'Harian': '#3b82f6',
-                'Menengah': '#eab308',
-                'Premium': '#ef4444',
-                'Flagship': '#e11d2e',
+                'Terjual': '#10b981',
+                'Dipesan': '#eab308',
+                'Tersedia': '#f59e0b',
+                'Review': '#a855f7',
             };
 
             function fmt(val, m) {
@@ -943,7 +946,7 @@
                     return;
                 }
 
-                const W = 820, H = 340, padY = 8, gap = 10, barW = 14;
+                const W = 820, H = 320, padY = 8, gap = 12, barW = 14;
                 const leftX = 8, rightX = W - barW - 8;
 
                 function layoutSide(nodes) {

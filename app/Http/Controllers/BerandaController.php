@@ -94,7 +94,7 @@ class BerandaController extends Controller
             }
         }
 
-        // Data Sankey Flow nyata (Sumber Seri/Merk -> Rentang Harga) untuk Mode Value (Rp) & Volume (Unit)
+        // Data Sankey Flow nyata (Segmen Merk -> Segmen Terjual / Status Unit) untuk Mode Value (Rp) & Volume (Unit)
         $produkQuery = Produk::query();
         if ($periode === '1m') {
             $produkQuery->where('created_at', '>=', Carbon::now()->subDays(30));
@@ -103,56 +103,32 @@ class BerandaController extends Controller
         } elseif ($periode === '1y') {
             $produkQuery->where('created_at', '>=', Carbon::now()->subYear());
         }
-        $produkList = $produkQuery->get(['merk', 'model_motor', 'nama_motor', 'harga', 'tahun', 'status']);
+        $produkList = $produkQuery->get(['merk', 'harga', 'status', 'status_iklan']);
         if ($produkList->isEmpty()) {
-            $produkList = Produk::all(['merk', 'model_motor', 'nama_motor', 'harga', 'tahun', 'status']);
+            $produkList = Produk::all(['merk', 'harga', 'status', 'status_iklan']);
         }
 
         $classifyLeft = function ($p) {
-            $merk = strtoupper(trim((string) ($p->merk ?? 'LAINNYA')));
-            $model = strtoupper(trim((string) ($p->model_motor ?: $p->nama_motor ?: 'UNIT')));
-            if (str_contains($model, 'BEAT')) {
-                return ['key' => 'H_BEAT', 'code' => 'BEAT', 'label' => 'Honda Beat', 'group' => 'Honda'];
-            }
-            if (str_contains($model, 'VARIO')) {
-                return ['key' => 'H_VARIO', 'code' => 'VARIO', 'label' => 'Honda Vario', 'group' => 'Honda'];
-            }
-            if (str_contains($model, 'SCOOPY') || str_contains($model, 'GENIO')) {
-                return ['key' => 'H_SCOOPY', 'code' => 'SCPY', 'label' => 'Honda Scoopy', 'group' => 'Honda'];
-            }
-            if (str_contains($model, 'PCX') || str_contains($model, 'ADV') || str_contains($model, 'CB')) {
-                return ['key' => 'H_PREM', 'code' => 'PCX/CB', 'label' => 'Honda Premium', 'group' => 'Honda'];
-            }
-            if (str_contains($model, 'R15') || str_contains($model, 'VIXION') || str_contains($model, 'MT')) {
-                return ['key' => 'Y_SPORT', 'code' => 'R15/SP', 'label' => 'Yamaha Sport', 'group' => 'Yamaha'];
-            }
-            if (str_contains($model, 'NMAX') || str_contains($model, 'AEROX') || str_contains($model, 'LEXI')) {
-                return ['key' => 'Y_MAXI', 'code' => 'MAXI', 'label' => 'Yamaha Maxi', 'group' => 'Yamaha'];
-            }
-            if (str_contains($merk, 'YAMAHA')) {
-                return ['key' => 'Y_OTHER', 'code' => 'YMH', 'label' => 'Yamaha Matic', 'group' => 'Yamaha'];
-            }
-            if (str_contains($merk, 'HONDA')) {
-                return ['key' => 'H_OTHER', 'code' => 'HND', 'label' => 'Honda Lainnya', 'group' => 'Honda'];
-            }
-            return ['key' => 'OTHER_' . substr($merk, 0, 4), 'code' => substr($merk, 0, 4), 'label' => ucfirst(strtolower($merk)), 'group' => 'Lainnya'];
+            $raw = trim((string) ($p->merk ?? 'Lainnya'));
+            $merk = $raw !== '' ? ucwords(strtolower($raw)) : 'Lainnya';
+            $key = 'M_' . strtoupper(preg_replace('/[^A-Z0-9]/i', '', $merk));
+            $code = strtoupper(substr($merk, 0, 8));
+            return ['key' => $key, 'code' => $code, 'label' => $merk, 'group' => $merk];
         };
 
         $classifyRight = function ($p) {
-            $h = (float) ($p->harga ?? 0);
-            if ($h < 13000000) {
-                return ['key' => 'P1', 'code' => '<13Jt', 'label' => '< Rp 13 Jt', 'group' => 'Ekonomis'];
+            $status = strtolower(trim((string) ($p->status ?? '')));
+            $statusIklan = strtolower(trim((string) ($p->status_iklan ?? '')));
+            if ($status === 'terjual' || $statusIklan === 'terjual') {
+                return ['key' => 'S_TERJUAL', 'code' => 'TERJUAL', 'label' => 'Terjual', 'group' => 'Terjual'];
             }
-            if ($h < 16000000) {
-                return ['key' => 'P2', 'code' => '13-16Jt', 'label' => 'Rp 13-16 Jt', 'group' => 'Harian'];
+            if ($status === 'dipesan') {
+                return ['key' => 'S_DIPESAN', 'code' => 'DIPESAN', 'label' => 'Dipesan (Escrow)', 'group' => 'Dipesan'];
             }
-            if ($h < 20000000) {
-                return ['key' => 'P3', 'code' => '16-20Jt', 'label' => 'Rp 16-20 Jt', 'group' => 'Menengah'];
+            if ($statusIklan === 'menunggu review') {
+                return ['key' => 'S_REVIEW', 'code' => 'REVIEW', 'label' => 'Menunggu Review', 'group' => 'Review'];
             }
-            if ($h < 25000000) {
-                return ['key' => 'P4', 'code' => '20-25Jt', 'label' => 'Rp 20-25 Jt', 'group' => 'Premium'];
-            }
-            return ['key' => 'P5', 'code' => '>25Jt', 'label' => '> Rp 25 Jt', 'group' => 'Flagship'];
+            return ['key' => 'S_TERSEDIA', 'code' => 'TERSEDIA', 'label' => 'Tersedia (Tayang)', 'group' => 'Tersedia'];
         };
 
         $leftNodesMap = [];
@@ -187,7 +163,7 @@ class BerandaController extends Controller
         }
 
         usort($leftNodesMap, fn($a, $b) => $b['value'] <=> $a['value']);
-        $rightOrder = ['P1' => 1, 'P2' => 2, 'P3' => 3, 'P4' => 4, 'P5' => 5];
+        $rightOrder = ['S_TERJUAL' => 1, 'S_DIPESAN' => 2, 'S_TERSEDIA' => 3, 'S_REVIEW' => 4];
         usort($rightNodesMap, fn($a, $b) => ($rightOrder[$a['key']] ?? 9) <=> ($rightOrder[$b['key']] ?? 9));
 
         $sankeyData = [
