@@ -275,7 +275,12 @@ class UserController extends Controller
             route('penjual.profil', $user->id_user)
         );
 
-        return redirect()->back()
+        $referer = (string) request()->headers->get('referer', '');
+        $targetRoute = str_contains($referer, 'backend/customer')
+            ? 'backend.customer.index'
+            : 'backend.user.index';
+
+        return redirect()->route($targetRoute)
             ->with('success', $nextState
                 ? 'User "' . $user->nama . '" berhasil diverifikasi.'
                 : 'Verifikasi user "' . $user->nama . '" telah dicabut.');

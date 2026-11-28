@@ -199,7 +199,9 @@ class MarketplaceInteraksiController extends Controller
     public function adminLaporanHideAd(int $id)
     {
         $laporan = Laporan::findOrFail($id);
-        $produkId = $laporan->id_produk ?: ($laporan->target_tipe === 'iklan' ? $laporan->target_id : null);
+        $produkId = in_array($laporan->target_tipe, ['iklan', 'produk'], true)
+            ? $laporan->target_id
+            : null;
 
         if (!$produkId) {
             return redirect()->route('backend.laporan_pengguna.index')
@@ -237,8 +239,8 @@ class MarketplaceInteraksiController extends Controller
         $laporan = Laporan::findOrFail($id);
         $targetUserId = $laporan->target_tipe === 'penjual' ? $laporan->target_id : null;
 
-        if (!$targetUserId && $laporan->id_produk) {
-            $targetUserId = Produk::where('id_produk', $laporan->id_produk)->value('id_user');
+        if (!$targetUserId && in_array($laporan->target_tipe, ['iklan', 'produk'], true) && $laporan->target_id) {
+            $targetUserId = Produk::where('id_produk', $laporan->target_id)->value('id_user');
         }
 
         $targetUser = $targetUserId ? User::find($targetUserId) : null;
