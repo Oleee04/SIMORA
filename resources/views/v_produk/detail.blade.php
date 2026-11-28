@@ -11,7 +11,7 @@
 @endphp
 
 <style>
-    .dp-wrap { padding: 8px 0 40px; }
+    .dp-wrap { padding: 8px 0 40px; color: #e5e7eb; }
     .dp-grid {
         display: grid;
         grid-template-columns: 1.08fr 0.92fr;
@@ -19,45 +19,44 @@
         align-items: start;
     }
     .dp-card {
-        background: #ffffff;
-        border: 1px solid #e5e7eb;
+        background: #141418;
+        border: 1px solid rgba(255, 255, 255, 0.09);
         border-radius: 18px;
         padding: 22px;
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
     }
     .dp-media-tabs {
         display: inline-flex;
         gap: 4px;
         margin-bottom: 14px;
-        background: #f4f4f5;
+        background: #0d0d11;
         padding: 4px;
-        border-radius: 12px;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
     }
     .dp-tab-btn {
         border: none;
         background: transparent;
-        color: #52525b;
+        color: #9ca3af;
         font-weight: 600;
         font-size: 13px;
         padding: 7px 16px;
-        border-radius: 9px;
+        border-radius: 8px;
         cursor: pointer;
         display: inline-flex;
         align-items: center;
         gap: 7px;
-        transition: background .15s ease, color .15s ease;
     }
     .dp-tab-btn.active {
-        background: #ffffff;
-        color: #111111;
+        background: #e11d2e;
+        color: #ffffff;
         font-weight: 700;
-        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
     }
     .dp-stage {
         position: relative;
         min-height: 420px;
-        background: #f8f9fa;
-        border: 1px solid #f1f5f9;
+        background: radial-gradient(circle at 50% 55%, #24242c 0%, #0e0e12 100%);
+        border: 1px solid rgba(255, 255, 255, 0.08);
         border-radius: 14px;
         display: flex;
         align-items: center;
@@ -65,222 +64,76 @@
         overflow: hidden;
         padding: 18px;
     }
-    .dp-stage img {
-        max-width: 100%;
-        max-height: 390px;
-        object-fit: contain;
-    }
-    .dp-thumbs {
-        display: flex;
-        gap: 8px;
-        margin-top: 12px;
-        overflow-x: auto;
-        padding-bottom: 4px;
-    }
+    .dp-stage img { max-width: 100%; max-height: 390px; object-fit: contain; }
+    .dp-thumbs { display: flex; gap: 8px; margin-top: 12px; overflow-x: auto; padding-bottom: 4px; }
     .dp-thumb {
-        width: 72px;
-        height: 62px;
-        border: 1.5px solid #e5e7eb;
-        border-radius: 10px;
-        background: #fff;
-        padding: 4px;
-        cursor: pointer;
-        flex: 0 0 auto;
-        display: flex;
-        align-items: center;
-        justify-content: center;
+        width: 72px; height: 62px;
+        border: 1.5px solid rgba(255, 255, 255, 0.12);
+        border-radius: 10px; background: #101014; padding: 4px; cursor: pointer;
+        flex: 0 0 auto; display: flex; align-items: center; justify-content: center;
     }
-    .dp-thumb.active { border-color: #111111; }
+    .dp-thumb.active { border-color: #e11d2e; }
     .dp-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
     .dp-3d-wrap {
-        display: none;
-        position: relative;
-        width: 100%;
-        height: 420px;
-        background: #f8f9fa;
-        border: 1px solid #e5e7eb;
-        border-radius: 14px;
-        overflow: hidden;
+        display: none; position: relative; width: 100%; height: 420px;
+        background: radial-gradient(circle at 50% 55%, #26262f 0%, #0e0e12 100%);
+        border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 14px; overflow: hidden;
     }
     .dp-3d-wrap.active { display: block; }
     .dp-3d-canvas { width: 100%; height: 100%; display: block; }
     .dp-3d-disclaimer {
-        position: absolute;
-        bottom: 12px;
-        left: 12px;
-        right: 12px;
-        background: rgba(17, 17, 17, 0.82);
-        color: #ffffff;
-        font-size: 12px;
-        font-weight: 600;
-        padding: 7px 12px;
-        border-radius: 8px;
-        text-align: center;
-        pointer-events: none;
+        position: absolute; bottom: 12px; left: 12px; right: 12px;
+        background: rgba(10, 10, 12, 0.85); color: #ffffff;
+        font-size: 12px; font-weight: 600; padding: 7px 12px; border-radius: 8px;
+        text-align: center; pointer-events: none; border: 1px solid rgba(255,255,255,0.12);
     }
-    .dp-3d-controls {
-        position: absolute;
-        top: 12px;
-        right: 12px;
-        display: flex;
-        gap: 6px;
-        z-index: 5;
-    }
+    .dp-3d-controls { position: absolute; top: 12px; right: 12px; display: flex; gap: 6px; z-index: 5; }
     .dp-3d-ctrl-btn {
-        background: #ffffff;
-        color: #111111;
-        border: 1px solid #e5e7eb;
-        border-radius: 8px;
-        padding: 5px 10px;
-        font-size: 12px;
-        font-weight: 600;
-        cursor: pointer;
+        background: rgba(10, 10, 12, 0.85); color: #ffffff;
+        border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 8px;
+        padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer;
     }
     .dp-3d-loading {
-        position: absolute;
-        inset: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: rgba(255,255,255,0.88);
-        font-weight: 600;
-        color: #111;
-        z-index: 4;
+        position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+        background: rgba(10, 10, 12, 0.85); font-weight: 600; color: #fff; z-index: 4;
     }
-    .dp-title {
-        margin: 6px 0 8px;
-        font-family: 'Inter', sans-serif;
-        font-size: 26px;
-        font-weight: 800;
-        color: #111111;
-        line-height: 1.2;
-        letter-spacing: -0.5px;
-    }
-    .dp-price {
-        font-size: 28px;
-        font-weight: 800;
-        color: #dc2626;
-        margin: 0 0 16px;
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 10px;
-    }
-    .dp-swatches {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        margin-top: 8px;
-    }
+    .dp-title { margin: 6px 0 8px; font-size: 26px; font-weight: 800; color: #ffffff; line-height: 1.2; letter-spacing: -0.4px; }
+    .dp-price { font-size: 28px; font-weight: 800; color: #e11d2e; margin: 0 0 16px; display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .dp-swatches { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
     .dp-swatch {
-        display: inline-flex;
-        align-items: center;
-        gap: 7px;
-        padding: 6px 12px;
-        border-radius: 999px;
-        border: 1px solid #d4d4d8;
-        background: #ffffff;
-        color: #111111;
-        font-size: 12.5px;
-        font-weight: 600;
-        cursor: pointer;
+        display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.16); background: #101014; color: #e5e7eb;
+        font-size: 12.5px; font-weight: 600; cursor: pointer;
     }
-    .dp-swatch.active {
-        border-color: #111111;
-        background: #f4f4f5;
-        font-weight: 700;
-    }
-    .dp-swatch-dot {
-        width: 13px;
-        height: 13px;
-        border-radius: 50%;
-        border: 1px solid rgba(0,0,0,0.2);
-        display: inline-block;
-    }
-    .dp-specs-grid {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 8px;
-        margin: 16px 0;
-    }
-    .dp-spec-box {
-        background: #fafafa;
-        border: 1px solid #f1f5f9;
-        border-radius: 10px;
-        padding: 10px 12px;
-    }
-    .dp-spec-box small { display: block; font-size: 11px; font-weight: 500; color: #6b7280; }
-    .dp-spec-box strong { font-size: 13.5px; font-weight: 700; color: #111111; }
-    .dp-surat-row {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-        margin: 10px 0 16px;
-    }
-    .dp-surat-pill {
-        padding: 4px 10px;
-        border-radius: 6px;
-        font-size: 12px;
-        font-weight: 600;
-        border: 1px solid #e5e7eb;
-    }
-    .dp-surat-pill.ok { background: #f0fdf4; color: #166534; border-color: #bbf7d0; }
-    .dp-surat-pill.no { background: #f4f4f5; color: #6b7280; }
-    .dp-actions-primary {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 10px;
-        margin-top: 16px;
-    }
+    .dp-swatch.active { border-color: #e11d2e; background: rgba(225, 29, 46, 0.18); color: #ffffff; font-weight: 700; }
+    .dp-swatch-dot { width: 13px; height: 13px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.4); display: inline-block; }
+    .dp-specs-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 16px 0; }
+    .dp-spec-box { background: #101014; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 10px 12px; }
+    .dp-spec-box small { display: block; font-size: 11px; font-weight: 500; color: #9ca3af; }
+    .dp-spec-box strong { font-size: 13.5px; font-weight: 700; color: #ffffff; }
+    .dp-surat-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 16px; }
+    .dp-surat-pill { padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; border: 1px solid rgba(255,255,255,0.12); }
+    .dp-surat-pill.ok { background: rgba(22, 163, 74, 0.18); color: #86efac; border-color: rgba(22, 163, 74, 0.4); }
+    .dp-surat-pill.no { background: rgba(255,255,255,0.05); color: #9ca3af; }
+    .dp-actions-primary { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
     .dp-btn-red {
-        width: 100%;
-        padding: 12px 16px;
-        border: none;
-        border-radius: 12px;
-        background: #dc2626;
-        color: #ffffff;
-        font-weight: 700;
-        font-size: 14px;
-        cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        transition: background .15s ease;
+        width: 100%; padding: 12px 16px; border: none; border-radius: 10px;
+        background: #e11d2e; color: #ffffff; font-weight: 700; font-size: 14px; cursor: pointer;
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
     }
-    .dp-btn-red:hover { background: #b91c1c; }
+    .dp-btn-red:hover { background: #be1222; }
     .dp-btn-black {
-        width: 100%;
-        padding: 12px 16px;
-        border: none;
-        border-radius: 12px;
-        background: #111111;
-        color: #ffffff;
-        font-weight: 700;
-        font-size: 14px;
-        cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        transition: background .15s ease;
+        width: 100%; padding: 12px 16px; border: 1px solid rgba(255,255,255,0.22); border-radius: 10px;
+        background: rgba(255,255,255,0.06); color: #ffffff; font-weight: 700; font-size: 14px; cursor: pointer;
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
     }
-    .dp-btn-black:hover { background: #27272a; }
+    .dp-btn-black:hover { background: rgba(255,255,255,0.12); }
     .dp-btn-outline {
-        padding: 8px 13px;
-        border: 1px solid #d4d4d8;
-        border-radius: 10px;
-        background: #ffffff;
-        color: #111111 !important;
-        font-weight: 600;
-        font-size: 12.5px;
-        cursor: pointer;
-        text-decoration: none !important;
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
+        padding: 8px 13px; border: 1px solid rgba(255,255,255,0.16); border-radius: 9px;
+        background: rgba(255,255,255,0.04); color: #e5e7eb !important; font-weight: 600; font-size: 12.5px;
+        cursor: pointer; text-decoration: none !important; display: inline-flex; align-items: center; gap: 6px;
     }
-    .dp-btn-outline:hover { border-color: #111111; }
+    .dp-btn-outline:hover { border-color: #e11d2e; color: #ffffff !important; }
     @media (max-width: 960px) {
         .dp-grid { grid-template-columns: 1fr; }
         .dp-specs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -363,8 +216,8 @@
             </div>
 
             {{-- PILIHAN WARNA (Hanya unit tersedia dengan model & showroom sama) --}}
-            <div style="padding:14px;background:#f8fafc;border:1.5px solid #e5e7eb;border-radius:14px;margin-bottom:14px;">
-                <div style="font-size:12.5px;font-weight:800;color:#111111;">
+            <div style="padding:14px;background:#101014;border:1px solid rgba(255,255,255,0.09);border-radius:12px;margin-bottom:14px;">
+                <div style="font-size:12.5px;font-weight:700;color:#ffffff;">
                     Pilihan Warna Tersedia (<span id="dpWarnaLabel">{{ $activePayload['warna'] }}</span>):
                 </div>
                 <div class="dp-swatches" id="dpSwatches">
@@ -395,7 +248,7 @@
             </div>
 
             {{-- KELENGKAPAN SURAT (Publik hanya lihat status, bukan nomor rangka/file dokumen) --}}
-            <div style="font-size:12.5px;font-weight:800;color:#111111;">Kelengkapan Surat &amp; Pajak:</div>
+            <div style="font-size:12.5px;font-weight:700;color:#ffffff;">Kelengkapan Surat &amp; Pajak:</div>
             <div class="dp-surat-row">
                 <span class="dp-surat-pill {{ $activePayload['ada_stnk'] ? 'ok' : 'no' }}" id="dpStnk">STNK: {{ $activePayload['ada_stnk'] ? 'Ada' : 'Tidak' }}</span>
                 <span class="dp-surat-pill {{ $activePayload['ada_bpkb'] ? 'ok' : 'no' }}" id="dpBpkb">BPKB: {{ $activePayload['ada_bpkb'] ? 'Ada' : 'Tidak' }}</span>
@@ -403,9 +256,9 @@
                 <span class="dp-surat-pill {{ $activePayload['status_pajak'] === 'Hidup' ? 'ok' : 'no' }}" id="dpPajak">Pajak: {{ $activePayload['status_pajak'] }}</span>
             </div>
 
-            <div style="background:#f8fafc;border:1.5px solid #e5e7eb;border-radius:14px;padding:12px 14px;margin-bottom:14px;">
-                <div style="font-size:12.5px;font-weight:800;color:#111111;margin-bottom:4px;">Deskripsi Kondisi</div>
-                <p id="dpDeskripsi" style="margin:0;font-size:13.5px;color:#374151;line-height:1.6;">{{ $activePayload['deskripsi'] }}</p>
+            <div style="background:#101014;border:1px solid rgba(255,255,255,0.09);border-radius:12px;padding:12px 14px;margin-bottom:14px;">
+                <div style="font-size:12.5px;font-weight:700;color:#ffffff;margin-bottom:4px;">Deskripsi Kondisi</div>
+                <p id="dpDeskripsi" style="margin:0;font-size:13.5px;color:#cbd5e1;line-height:1.6;">{{ $activePayload['deskripsi'] }}</p>
             </div>
 
             {{-- INFO SHOWROOM --}}

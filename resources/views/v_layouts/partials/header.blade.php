@@ -12,7 +12,7 @@
         <div class="header-wrap">
 
             <a href="{{ route('beranda') }}" class="brand" aria-label="SIMORA - ke Beranda">
-                <img src="{{ asset('image/simora-logo-light.svg') }}" alt="Logo SIMORA" class="simora-brand-logo">
+                <img src="{{ asset('image/simora-logo-dark.svg') }}" alt="Logo SIMORA" class="simora-brand-logo">
             </a>
 
             <button type="button" class="mobile-toggle" id="mobileMenuBtn" aria-label="Buka menu navigasi" aria-expanded="false" aria-controls="mainMenu">
