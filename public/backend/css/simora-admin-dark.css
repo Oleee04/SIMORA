@@ -503,16 +503,26 @@ body,
     border-top: none !important;
     padding: 13px 14px !important;
 }
+.content-panel table tbody tr,
+.content-panel .table-modern tbody tr,
+.content-panel .order-table tbody tr,
+.content-panel .user-table tbody tr {
+    background: transparent !important;
+}
+.content-panel .table-modern tbody tr {
+    background: #111116 !important;
+}
 .content-panel table tbody td {
     background: transparent !important;
     color: #e4e4e7 !important;
     border-bottom: 1px solid rgba(255, 255, 255, 0.055) !important;
     border-top: none !important;
-    padding: 14px !important;
+    padding: 13px 12px !important;
     vertical-align: middle !important;
 }
-.content-panel table tbody tr:hover {
-    background: rgba(255, 255, 255, 0.025) !important;
+.content-panel table tbody tr:hover,
+.content-panel .table-modern tbody tr:hover {
+    background: rgba(255, 255, 255, 0.04) !important;
 }
 .content-panel table tbody tr:last-child td {
     border-bottom: none !important;

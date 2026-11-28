@@ -499,7 +499,7 @@
     .table-modern {
         width: 100%;
         border-collapse: collapse;
-        min-width: 720px;
+        min-width: 520px;
     }
 
     .table-modern thead th {
