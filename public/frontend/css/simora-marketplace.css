@@ -1046,6 +1046,9 @@ body.simora-marketplace .container {
 .simora-marketplace .card,
 .simora-marketplace .panel,
 .simora-marketplace .well,
+.simora-marketplace .empty-produk,
+.simora-marketplace .about-page,
+.simora-marketplace .lokasi-page,
 .simora-marketplace .cart-card,
 .simora-marketplace .checkout-card,
 .simora-marketplace .summary-card,
@@ -1060,6 +1063,29 @@ body.simora-marketplace .container {
     border: 1px solid var(--simora-border) !important;
     color: var(--simora-text) !important;
     box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35) !important;
+}
+
+/* Shield anti teks hilang pada view lama yang punya inline style warna terang/gelap */
+.simora-marketplace main [style*="background:#fff"],
+.simora-marketplace main [style*="background: #fff"],
+.simora-marketplace main [style*="background:#ffffff"],
+.simora-marketplace main [style*="background: #ffffff"],
+.simora-marketplace main [style*="background:#f8fafc"],
+.simora-marketplace main [style*="background: #f8fafc"],
+.simora-marketplace main [style*="background:#f9fafb"],
+.simora-marketplace main [style*="background: #f9fafb"],
+.simora-marketplace main [style*="background:#fafafa"] {
+    background: var(--simora-card) !important;
+    border-color: var(--simora-border) !important;
+    color: var(--simora-text) !important;
+}
+
+.simora-marketplace main [style*="color:#111"],
+.simora-marketplace main [style*="color: #111"],
+.simora-marketplace main [style*="color:#0f172a"],
+.simora-marketplace main [style*="color: #0f172a"],
+.simora-marketplace main [style*="color:#1e293b"] {
+    color: var(--simora-white) !important;
 }
 
 .simora-marketplace .table,
