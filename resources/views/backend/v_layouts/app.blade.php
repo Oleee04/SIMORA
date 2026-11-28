@@ -1969,10 +1969,98 @@
         .content-panel .summary-card,
         .content-panel .box-card,
         .content-panel .topsis-card,
-        .content-panel .panel-box {
+        .content-panel .panel-box,
+        .content-panel .merk-card,
+        .content-panel .user-card,
+        .content-panel .user-form-card,
+        .content-panel .user-form-panel,
+        .content-panel .customer-card,
+        .content-panel .profile-panel,
+        .content-panel .profile-side,
+        .content-panel .admin-panel,
+        .content-panel .update-panel,
+        .content-panel .content-card,
+        .content-panel .ranking-card,
+        .content-panel .criteria-card,
+        .content-panel .photo-upload-card,
+        .content-panel .photo-card,
+        .content-panel .receipt-card,
+        .content-panel .empty-box,
+        .content-panel .empty-user,
+        .content-panel .empty-photo {
             background: #16161c !important;
             border-color: rgba(255, 255, 255, 0.08) !important;
             color: #e5e7eb !important;
+        }
+        .content-panel .topsis-page,
+        .content-panel .topsis-upload-page,
+        .content-panel .topsis-manual-page,
+        .content-panel .topsis-about-page,
+        .content-panel .receipt-page {
+            background: transparent !important;
+            color: #e5e7eb !important;
+        }
+        .content-panel .info-item,
+        .content-panel .address-box,
+        .content-panel .detail-header,
+        .content-panel .section-card-header,
+        .content-panel .update-header,
+        .content-panel .sub-tabs,
+        .content-panel .calc-tabs,
+        .content-panel .search-box-user,
+        .content-panel .user-total,
+        .content-panel .brand-chip,
+        .content-panel .info-pill,
+        .content-panel .delivery-box,
+        .content-panel .receipt-note,
+        .content-panel .receipt-footer,
+        .content-panel .receipt-total,
+        .content-panel .photo-placeholder,
+        .content-panel .photo-preview-wrap,
+        .content-panel .main-photo-wrap,
+        .content-panel .status-dropdown-menu {
+            background: #101014 !important;
+            border-color: rgba(255, 255, 255, 0.08) !important;
+            color: #e5e7eb !important;
+        }
+        .content-panel .page-icon,
+        .content-panel .summary-icon,
+        .content-panel .user-form-icon,
+        .content-panel .upload-icon,
+        .content-panel .store-icon,
+        .content-panel .row-number {
+            background: rgba(225, 29, 46, 0.16) !important;
+            border: 1px solid rgba(225, 29, 46, 0.30) !important;
+            color: #ff5b6b !important;
+        }
+        .content-panel .btn-back,
+        .content-panel .btn-back-user,
+        .content-panel .btn-cancel,
+        .content-panel .btn-invoice,
+        .content-panel .btn-download-excel,
+        .content-panel .status-dropdown-btn {
+            background: rgba(255, 255, 255, 0.06) !important;
+            border: 1px solid rgba(255, 255, 255, 0.14) !important;
+            color: #ffffff !important;
+        }
+        .content-panel .btn-back:hover,
+        .content-panel .btn-back-user:hover,
+        .content-panel .btn-cancel:hover,
+        .content-panel .btn-invoice:hover,
+        .content-panel .btn-download-excel:hover {
+            background: #e11d2e !important;
+            border-color: #e11d2e !important;
+            color: #ffffff !important;
+        }
+        .content-panel .table-input,
+        .content-panel .input-control,
+        .content-panel .input-modern,
+        .content-panel .produk-search-input,
+        .content-panel .form-control-file-custom,
+        .content-panel .custom-file-input-user {
+            background: #101014 !important;
+            border-color: rgba(255, 255, 255, 0.14) !important;
+            color: #ffffff !important;
         }
         .content-panel [style*="background:#fff"],
         .content-panel [style*="background: #fff"],

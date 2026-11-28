@@ -3,28 +3,130 @@
 @section('content')
 <style>
     .merk-page { padding: 4px 0 28px; }
-    .merk-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
-    .merk-head h3 { margin: 0; font-size: 25px; font-weight: 900; color: #111827; }
-    .merk-head p { margin: 6px 0 0; font-size: 14px; color: #6b7280; }
-    .merk-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 18px; padding: 20px; margin-bottom: 20px; box-shadow: 0 10px 24px rgba(17,24,39,.04); }
-    .merk-card h5 { margin: 0 0 14px; font-size: 17px; font-weight: 800; color: #111827; }
-    .merk-form-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 12px; align-items: end; }
-    .merk-form-grid label { display: block; font-size: 12.5px; font-weight: 700; color: #374151; margin-bottom: 5px; }
-    .merk-input { width: 100%; height: 42px; padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 10px; font-size: 14px; color: #111827; }
-    .merk-check { display: flex; align-items: center; gap: 8px; height: 42px; font-size: 13.5px; font-weight: 700; color: #111827; }
-    .merk-btn-red { height: 42px; padding: 0 18px; border-radius: 10px; border: none; background: #dc2626; color: #fff; font-weight: 800; font-size: 13.5px; cursor: pointer; white-space: nowrap; }
-    .merk-btn-red:hover { background: #b91c1c; }
-    .merk-btn-sm { padding: 6px 11px; border-radius: 8px; border: 1px solid #d1d5db; background: #fff; color: #111827; font-size: 12.5px; font-weight: 700; cursor: pointer; }
-    .merk-btn-sm.save { background: #111827; border-color: #111827; color: #fff; }
-    .merk-btn-sm.del { background: #fff1f2; border-color: #fecdd3; color: #dc2626; }
+    .merk-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
+    .merk-head h3 { margin: 0; font-size: 26px; font-weight: 900; color: #ffffff; letter-spacing: -0.4px; }
+    .merk-head p { margin: 6px 0 0; font-size: 14px; color: #9ca3af; }
+    .merk-card {
+        background: #16161c;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 20px;
+        padding: 22px;
+        margin-bottom: 20px;
+        box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
+    }
+    .merk-card h5 { margin: 0 0 16px; font-size: 17px; font-weight: 800; color: #ffffff; }
+    .merk-form-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 14px; align-items: end; }
+    .merk-form-grid label { display: block; font-size: 12.5px; font-weight: 700; color: #cbd5e1; margin-bottom: 6px; }
+    .merk-input {
+        width: 100%;
+        height: 42px;
+        padding: 8px 14px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 12px;
+        font-size: 14px;
+        background: #101014;
+        color: #ffffff;
+    }
+    .merk-input:focus { outline: none; border-color: #e11d2e; box-shadow: 0 0 0 3px rgba(225, 29, 46, 0.2); }
+    .merk-check {
+        display: inline-flex !important;
+        align-items: center;
+        gap: 8px;
+        height: 42px;
+        margin-bottom: 0 !important;
+        font-size: 13.5px;
+        font-weight: 700;
+        color: #e5e7eb;
+        cursor: pointer;
+    }
+    .merk-check input[type="checkbox"],
+    .merk-table input[type="checkbox"] {
+        width: 16px;
+        height: 16px;
+        accent-color: #e11d2e;
+        cursor: pointer;
+    }
+    .merk-btn-red {
+        height: 42px;
+        padding: 0 20px;
+        border-radius: 12px;
+        border: none;
+        background: #e11d2e;
+        color: #ffffff;
+        font-weight: 800;
+        font-size: 13.5px;
+        cursor: pointer;
+        white-space: nowrap;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        transition: background .18s ease;
+    }
+    .merk-btn-red:hover { background: #be123c; }
+    .merk-btn-sm {
+        padding: 7px 13px;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.06);
+        color: #ffffff;
+        font-size: 12.5px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all .18s ease;
+    }
+    .merk-btn-sm.save {
+        background: rgba(255, 255, 255, 0.10);
+        border-color: rgba(255, 255, 255, 0.18);
+        color: #ffffff;
+    }
+    .merk-btn-sm.save:hover {
+        background: #e11d2e;
+        border-color: #e11d2e;
+    }
+    .merk-btn-sm.del {
+        background: rgba(225, 29, 46, 0.14);
+        border-color: rgba(225, 29, 46, 0.35);
+        color: #ff6b78;
+    }
+    .merk-btn-sm.del:hover {
+        background: #e11d2e;
+        border-color: #e11d2e;
+        color: #ffffff;
+    }
     .merk-table { width: 100%; border-collapse: collapse; }
-    .merk-table th { text-align: left; padding: 11px 12px; font-size: 12px; text-transform: uppercase; color: #6b7280; border-bottom: 2px solid #f3f4f6; }
-    .merk-table td { padding: 11px 12px; border-bottom: 1px solid #f3f4f6; vertical-align: middle; font-size: 14px; }
-    .merk-pill { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; }
-    .merk-pill.utama { background: #fee2e2; color: #b91c1c; }
-    .merk-pill.lain { background: #f3f4f6; color: #374151; }
-    .merk-pill.aktif { background: #dcfce7; color: #166534; }
-    .merk-pill.nonaktif { background: #f3f4f6; color: #6b7280; }
+    .merk-table th {
+        text-align: left;
+        padding: 13px 14px;
+        font-size: 11.5px;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: #9ca3af;
+        background: #101014;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .merk-table th:first-child { border-radius: 12px 0 0 12px; }
+    .merk-table th:last-child { border-radius: 0 12px 12px 0; }
+    .merk-table td {
+        padding: 13px 14px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        vertical-align: middle;
+        font-size: 14px;
+        color: #e5e7eb;
+    }
+    .merk-table tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
+    .merk-table tbody tr:last-child td { border-bottom: none; }
+    .merk-pill {
+        display: inline-block;
+        padding: 4px 11px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 800;
+    }
+    .merk-pill.utama { background: rgba(225, 29, 46, 0.18); color: #ff6b78; border: 1px solid rgba(225, 29, 46, 0.35); }
+    .merk-pill.lain { background: rgba(255, 255, 255, 0.07); color: #cbd5e1; border: 1px solid rgba(255, 255, 255, 0.12); }
+    .merk-pill.aktif { background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.32); }
+    .merk-pill.nonaktif { background: rgba(255, 255, 255, 0.06); color: #9ca3af; border: 1px solid rgba(255, 255, 255, 0.10); }
     @media (max-width: 900px) { .merk-form-grid { grid-template-columns: 1fr; } }
 </style>
 
@@ -32,7 +134,7 @@
     <div class="merk-head">
         <div>
             <h3>Kelola Merk Motor</h3>
-            <p>Daftar merk dikelola langsung dari dashboard tanpa mengubah kode. Merk Utama tampil sebagai tirai utama di Showroom 3D.</p>
+            <p>Kelola daftar merk motor untuk katalog marketplace dan filter pencarian pelanggan.</p>
         </div>
     </div>
 
@@ -63,7 +165,7 @@
             </div>
             <label class="merk-check">
                 <input type="checkbox" name="is_utama" value="1" {{ old('is_utama') ? 'checked' : '' }}>
-                Merk Utama (Tirai 3D)
+                Merk Utama
             </label>
             <label class="merk-check">
                 <input type="checkbox" name="aktif" value="1" checked>
