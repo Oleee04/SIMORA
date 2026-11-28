@@ -252,35 +252,59 @@ body.simora-marketplace .container {
 }
 
 /* =========================================================================
-   CINEMATIC AUTOMOTIVE HERO ("PERFORMANCE MEETS PURPOSE" STYLE)
+   CINEMATIC AUTOMOTIVE HERO (3D POP-OUT MOTORCYCLE BREAKING TOP BORDER)
    ========================================================================= */
 .auto-hero {
     position: relative;
     border-radius: 22px;
-    overflow: hidden;
+    overflow: visible;
     border: 1px solid var(--simora-border);
     background: #0d0d10;
-    min-height: 410px;
+    min-height: 415px;
     display: flex;
     align-items: center;
     padding: 46px 48px;
-    margin-bottom: 18px;
+    margin-top: 26px;
+    margin-bottom: 22px;
+}
+
+.auto-hero-bg-wrap {
+    position: absolute;
+    inset: 0;
+    border-radius: 22px;
+    overflow: hidden;
+    z-index: 0;
 }
 
 .auto-hero-bg {
     position: absolute;
     inset: 0;
     background-size: cover;
-    background-position: right center;
-    opacity: 0.92;
+    background-position: center;
+    opacity: 0.32;
+    filter: saturate(0.25) brightness(0.65);
 }
 
 .auto-hero-scrim {
     position: absolute;
     inset: 0;
     background:
-        linear-gradient(90deg, #0a0a0d 0%, rgba(10, 10, 13, 0.90) 40%, rgba(10, 10, 13, 0.35) 75%, rgba(10, 10, 13, 0.15) 100%),
-        linear-gradient(0deg, rgba(10, 10, 13, 0.78) 0%, transparent 35%);
+        radial-gradient(circle at 78% 52%, rgba(225, 29, 46, 0.22) 0%, transparent 48%),
+        linear-gradient(90deg, #0a0a0d 0%, rgba(10, 10, 13, 0.94) 44%, rgba(10, 10, 13, 0.45) 100%),
+        linear-gradient(0deg, rgba(10, 10, 13, 0.85) 0%, transparent 35%);
+}
+
+.auto-hero-bike {
+    position: absolute;
+    right: 16px;
+    top: -46px;
+    height: calc(100% + 58px);
+    max-width: 53%;
+    width: auto;
+    object-fit: contain;
+    z-index: 4;
+    pointer-events: none;
+    filter: drop-shadow(0 28px 38px rgba(0, 0, 0, 0.88)) contrast(1.06);
 }
 
 .auto-hero-content {
@@ -1109,7 +1133,8 @@ body.simora-marketplace .container {
 @media (max-width: 900px) {
     .spk-dest-box { grid-template-columns: 1fr; padding: 20px; }
     .auto-feature-grid { grid-template-columns: 1fr; }
-    .auto-hero { padding: 30px 22px; min-height: 340px; }
+    .auto-hero { padding: 28px 22px; min-height: auto; flex-direction: column; margin-top: 8px; }
+    .auto-hero-bike { position: relative; right: auto; top: auto; height: auto; max-width: 100%; max-height: 240px; margin-top: 18px; }
     .catalog-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 

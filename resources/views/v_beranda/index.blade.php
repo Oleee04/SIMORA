@@ -3,10 +3,12 @@
 @section('content')
 <div class="mp-home">
 
-    {{-- 1. CINEMATIC DARK AUTOMOTIVE HERO --}}
+    {{-- 1. CINEMATIC DARK AUTOMOTIVE HERO (3D POP-OUT MOTORCYCLE) --}}
     <section class="auto-hero">
-        <div class="auto-hero-bg" style="background-image: url('{{ asset('image/hero-simora-dark.jpg') }}');"></div>
-        <div class="auto-hero-scrim"></div>
+        <div class="auto-hero-bg-wrap">
+            <div class="auto-hero-bg" style="background-image: url('{{ asset('image/hero-simora-dark.jpg') }}');"></div>
+            <div class="auto-hero-scrim"></div>
+        </div>
         <div class="auto-hero-content">
             <span class="auto-hero-eyebrow">MARKETPLACE MOTOR BEKAS MULTI-SHOWROOM</span>
             <h1 class="auto-hero-title">
@@ -25,6 +27,7 @@
                 </a>
             </div>
         </div>
+        <img src="{{ asset('image/hero-bike-popout.png') }}" alt="Motor Sport SIMORA" class="auto-hero-bike">
     </section>
 
     {{-- 2. FLOATING DARK FILTER BAR --}}
