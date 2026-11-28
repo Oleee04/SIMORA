@@ -121,6 +121,9 @@ Route::middleware(['auth', 'role:admin,superadmin'])->group(function () {
         ->name('backend.laporan.cetakorderselesai');
 
     // Route untuk Produk & Review Iklan
+    Route::get('backend/review-iklan', [ProdukController::class, 'reviewIndex'])
+        ->name('backend.review.index');
+
     Route::get('backend/produk/export/excel', [ProdukController::class, 'exportExcel'])
         ->name('backend.produk.export.excel');
 

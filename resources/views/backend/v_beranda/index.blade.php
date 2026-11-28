@@ -781,7 +781,7 @@
 </div>
 
 <div class="stats-row-top">
-    <a href="{{ route('backend.produk.index', ['status_iklan' => 'Menunggu Review']) }}" class="card-ui stat-card {{ ($iklanMenungguReview ?? 0) > 0 ? 'red-card' : '' }}" style="text-decoration:none;color:inherit;display:block;">
+    <a href="{{ route('backend.review.index') }}" class="card-ui stat-card {{ ($iklanMenungguReview ?? 0) > 0 ? 'red-card' : '' }}" style="text-decoration:none;color:inherit;display:block;">
         <div class="stat-card-content">
             <div class="stat-label">Iklan Menunggu Review</div>
             <div class="stat-value">{{ $iklanMenungguReview ?? 0 }} Unit</div>

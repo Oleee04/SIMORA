@@ -15,13 +15,113 @@ use Maatwebsite\Excel\Facades\Excel;
 
 class ProdukController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $produk = Produk::orderBy('updated_at', 'desc')->get();
+        $q = trim((string) $request->query('q', ''));
+        $merk = trim((string) $request->query('merk', ''));
+        $jenisIklan = trim((string) $request->query('jenis_iklan', ''));
+        $statusIklan = trim((string) $request->query('status_iklan', ''));
+        $sort = trim((string) $request->query('sort', 'terbaru'));
+
+        $query = Produk::query();
+
+        if ($q !== '') {
+            $query->where(function ($sub) use ($q) {
+                $sub->where('nama_motor', 'like', "%{$q}%")
+                    ->orWhere('id_produk', 'like', "%{$q}%")
+                    ->orWhere('kode', 'like', "%{$q}%")
+                    ->orWhere('merk', 'like', "%{$q}%")
+                    ->orWhere('tipe', 'like', "%{$q}%")
+                    ->orWhere('nama_penjual', 'like', "%{$q}%");
+            });
+        }
+
+        if ($merk !== '') {
+            $query->where('merk', $merk);
+        }
+
+        if ($jenisIklan !== '' && in_array($jenisIklan, Produk::JENIS_IKLAN_LIST, true)) {
+            $query->where('jenis_iklan', $jenisIklan);
+        }
+
+        if ($statusIklan !== '' && in_array($statusIklan, Produk::STATUS_IKLAN_LIST, true)) {
+            $query->where('status_iklan', $statusIklan);
+        }
+
+        switch ($sort) {
+            case 'harga_asc':
+                $query->orderBy('harga', 'asc');
+                break;
+            case 'harga_desc':
+                $query->orderBy('harga', 'desc');
+                break;
+            case 'tahun_desc':
+                $query->orderBy('tahun', 'desc')->orderBy('updated_at', 'desc');
+                break;
+            default:
+                $query->orderBy('updated_at', 'desc');
+                break;
+        }
+
+        $produk = $query->paginate(15)->withQueryString();
 
         return view('backend.v_produk.index', [
             'judul' => 'Data Produk',
-            'index' => $produk
+            'index' => $produk,
+            'merks' => Merk::orderBy('urutan')->orderBy('nama')->get(),
+            'totalSemua' => Produk::count(),
+            'totalTayang' => Produk::tayang()->count(),
+            'totalTerjual' => Produk::where('status', 'Terjual')->count(),
+            'totalMenungguReview' => Produk::where('status_iklan', 'Menunggu Review')->count(),
+            'filters' => [
+                'q' => $q,
+                'merk' => $merk,
+                'jenis_iklan' => $jenisIklan,
+                'status_iklan' => $statusIklan,
+                'sort' => $sort,
+            ],
+        ]);
+    }
+
+    /**
+     * Halaman khusus Review Iklan (Menunggu Review, Ditolak, Tayang, Draft, Dipesan, Terjual, Kedaluwarsa).
+     */
+    public function reviewIndex(Request $request)
+    {
+        $statusAktif = trim((string) $request->query('status', 'Menunggu Review'));
+        if ($statusAktif !== 'semua' && !in_array($statusAktif, Produk::STATUS_IKLAN_LIST, true)) {
+            $statusAktif = 'Menunggu Review';
+        }
+        $q = trim((string) $request->query('q', ''));
+
+        $query = Produk::with('user')->orderBy('updated_at', 'desc');
+
+        if ($statusAktif !== 'semua') {
+            $query->where('status_iklan', $statusAktif);
+        }
+
+        if ($q !== '') {
+            $query->where(function ($sub) use ($q) {
+                $sub->where('nama_motor', 'like', "%{$q}%")
+                    ->orWhere('id_produk', 'like', "%{$q}%")
+                    ->orWhere('kode', 'like', "%{$q}%")
+                    ->orWhere('merk', 'like', "%{$q}%")
+                    ->orWhere('nama_penjual', 'like', "%{$q}%");
+            });
+        }
+
+        $counts = Produk::selectRaw('status_iklan, COUNT(*) as total')
+            ->groupBy('status_iklan')
+            ->pluck('total', 'status_iklan')
+            ->all();
+
+        return view('backend.v_produk.review', [
+            'judul' => 'Review Iklan',
+            'items' => $query->paginate(15)->withQueryString(),
+            'statusAktif' => $statusAktif,
+            'counts' => $counts,
+            'totalSemua' => array_sum($counts),
+            'q' => $q,
         ]);
     }
 
@@ -438,7 +538,7 @@ class ProdukController extends Controller
             );
         }
 
-        return redirect()->route('backend.produk.index')
+        return redirect()->back()
             ->with('success', 'Iklan motor "' . $produk->nama_motor . '" berhasil disetujui dan sekarang tayang.');
     }
 
@@ -492,11 +592,14 @@ class ProdukController extends Controller
     public function reject(Request $request, string $id)
     {
         $validated = $request->validate([
-            'alasan_tolak' => 'nullable|string|max:500',
+            'alasan_tolak' => 'required|string|min:5|max:500',
+        ], [
+            'alasan_tolak.required' => 'Alasan penolakan wajib diisi agar penjual mengetahui perbaikannya.',
+            'alasan_tolak.min' => 'Alasan penolakan minimal 5 karakter.',
         ]);
 
         $produk = Produk::findOrFail($id);
-        $alasan = $validated['alasan_tolak'] ?? 'Data atau foto belum memenuhi syarat.';
+        $alasan = trim($validated['alasan_tolak']);
         $produk->update([
             'status_iklan' => 'Ditolak',
             'alasan_tolak' => $alasan,
@@ -514,7 +617,7 @@ class ProdukController extends Controller
             );
         }
 
-        return redirect()->route('backend.produk.index')
+        return redirect()->back()
             ->with('success', 'Iklan motor "' . $produk->nama_motor . '" telah ditolak.');
     }
 

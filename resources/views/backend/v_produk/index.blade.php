@@ -798,7 +798,7 @@
             <div class="summary-card">
                 <div>
                     <div class="summary-label">Total Produk</div>
-                    <div class="summary-value">{{ count($index) }}</div>
+                    <div class="summary-value">{{ $totalSemua ?? $index->total() }}</div>
                     <div class="summary-desc">Seluruh data motor tersimpan</div>
                 </div>
 
@@ -809,8 +809,8 @@
 
             <div class="summary-card red">
                 <div>
-                    <div class="summary-label">Motor Tersedia</div>
-                    <div class="summary-value">{{ $index->where('status', 'Tersedia')->count() }}</div>
+                    <div class="summary-label">Motor Tersedia (Tayang)</div>
+                    <div class="summary-value">{{ $totalTayang ?? 0 }}</div>
                     <div class="summary-desc">Unit aktif siap dipasarkan</div>
                 </div>
 
@@ -822,7 +822,7 @@
             <div class="summary-card">
                 <div>
                     <div class="summary-label">Motor Terjual</div>
-                    <div class="summary-value">{{ $index->where('status', 'Terjual')->count() }}</div>
+                    <div class="summary-value">{{ $totalTerjual ?? 0 }}</div>
                     <div class="summary-desc">Unit sudah tidak tersedia</div>
                 </div>
 
@@ -836,46 +836,62 @@
             <div class="produk-panel-header">
                 <div class="panel-title-wrap">
                     <h5>Daftar Produk</h5>
-                    <p>Data motor bekas yang tersimpan pada sistem.</p>
+                    <p>Menampilkan {{ $index->firstItem() ?? 0 }}–{{ $index->lastItem() ?? 0 }} dari {{ $index->total() }} motor.</p>
                 </div>
 
-                <div class="panel-actions">
-                    <div class="produk-search">
+                <form method="GET" action="{{ route('backend.produk.index') }}" class="panel-actions" style="margin:0;">
+                    <div class="produk-search" style="width:220px;">
                         <i class="fas fa-search"></i>
                         <input
                             type="text"
+                            name="q"
+                            value="{{ $filters['q'] ?? '' }}"
                             class="produk-search-input"
-                            placeholder="Cari motor..."
-                            id="searchMotor"
+                            placeholder="Cari nama, kode, merk..."
                         >
                     </div>
 
-                    <div class="status-dropdown" id="statusDropdown">
-                        <button type="button" class="status-dropdown-btn" id="statusDropdownBtn">
-                            <span id="statusDropdownText">Semua Status</span>
-                            <i class="fas fa-chevron-down"></i>
-                        </button>
+                    <select name="merk" class="status-dropdown-btn" style="width:auto;min-width:125px;" onchange="this.form.submit()">
+                        <option value="">Semua Merk</option>
+                        @foreach (($merks ?? []) as $m)
+                            <option value="{{ $m->nama }}" {{ ($filters['merk'] ?? '') === $m->nama ? 'selected' : '' }}>{{ $m->nama }}</option>
+                        @endforeach
+                    </select>
 
-                        <div class="status-dropdown-menu">
-                            <button type="button" class="status-dropdown-item active" data-value="">
-                                Semua Status
-                            </button>
+                    <select name="jenis_iklan" class="status-dropdown-btn" style="width:auto;min-width:135px;" onchange="this.form.submit()">
+                        <option value="">Semua Jenis</option>
+                        @foreach (\App\Models\Produk::JENIS_IKLAN_LIST as $ji)
+                            <option value="{{ $ji }}" {{ ($filters['jenis_iklan'] ?? '') === $ji ? 'selected' : '' }}>{{ $ji }}</option>
+                        @endforeach
+                    </select>
 
-                            <button type="button" class="status-dropdown-item" data-value="Tersedia">
-                                Tersedia
-                            </button>
+                    <select name="status_iklan" class="status-dropdown-btn" style="width:auto;min-width:145px;" onchange="this.form.submit()">
+                        <option value="">Semua Status</option>
+                        @foreach (\App\Models\Produk::STATUS_IKLAN_LIST as $st)
+                            <option value="{{ $st }}" {{ ($filters['status_iklan'] ?? '') === $st ? 'selected' : '' }}>{{ $st }}</option>
+                        @endforeach
+                    </select>
 
-                            <button type="button" class="status-dropdown-item" data-value="Terjual">
-                                Terjual
-                            </button>
-                        </div>
-                    </div>
+                    <select name="sort" class="status-dropdown-btn" style="width:auto;min-width:135px;" onchange="this.form.submit()">
+                        <option value="terbaru" {{ ($filters['sort'] ?? 'terbaru') === 'terbaru' ? 'selected' : '' }}>Terbaru</option>
+                        <option value="harga_asc" {{ ($filters['sort'] ?? '') === 'harga_asc' ? 'selected' : '' }}>Harga Termurah</option>
+                        <option value="harga_desc" {{ ($filters['sort'] ?? '') === 'harga_desc' ? 'selected' : '' }}>Harga Termahal</option>
+                        <option value="tahun_desc" {{ ($filters['sort'] ?? '') === 'tahun_desc' ? 'selected' : '' }}>Tahun Terbaru</option>
+                    </select>
 
-                    <button type="button" class="btn-outline-dark" id="openExportModal">
-                        <i class="fas fa-file-excel"></i>
-                        Download Excel
+                    <button type="submit" class="btn-primary-red" style="height:42px;">
+                        <i class="fas fa-filter"></i> Filter
                     </button>
-                </div>
+
+                    @if (($filters['q'] ?? '') !== '' || ($filters['merk'] ?? '') !== '' || ($filters['jenis_iklan'] ?? '') !== '' || ($filters['status_iklan'] ?? '') !== '' || ($filters['sort'] ?? 'terbaru') !== 'terbaru')
+                        <a href="{{ route('backend.produk.index') }}" class="btn-outline-dark" style="height:42px;">Reset</a>
+                    @endif
+
+                    <button type="button" class="btn-outline-dark" id="openExportModal" style="height:42px;">
+                        <i class="fas fa-file-excel"></i>
+                        Excel
+                    </button>
+                </form>
             </div>
 
             <div class="table-responsive">
@@ -901,7 +917,7 @@
                                 data-search="{{ strtolower($row->nama_motor . ' ' . $row->merk . ' ' . $row->tipe . ' ' . $row->tahun . ' ' . $row->kapasitas_mesin) }}"
                             >
                                 <td class="text-center fw-700">
-                                    {{ $loop->iteration }}
+                                    {{ ($index->firstItem() ?? 1) + $loop->index }}
                                 </td>
 
                                 <td class="text-center">
@@ -1020,21 +1036,16 @@
                                         @endif
 
                                         @if ($statusIklan === 'Menunggu Review')
-                                            <form
-                                                method="POST"
-                                                action="{{ route('backend.produk.reject', $row->id_produk) }}"
-                                                style="display:inline-block; margin:0;"
+                                            <button
+                                                type="button"
+                                                class="btn-action btn-open-reject"
+                                                data-action="{{ route('backend.produk.reject', $row->id_produk) }}"
+                                                data-nama="{{ $row->nama_motor }}"
+                                                style="background:#fff1f2;color:#dc2626;border:1px solid #fecdd3;"
+                                                title="Tolak Iklan dengan Alasan"
                                             >
-                                                @csrf
-                                                <button
-                                                    type="submit"
-                                                    class="btn-action"
-                                                    style="background:#fff1f2;color:#dc2626;border:1px solid #fecdd3;"
-                                                    title="Tolak Iklan"
-                                                >
-                                                    <i class="fas fa-times"></i>
-                                                </button>
-                                            </form>
+                                                <i class="fas fa-times"></i>
+                                            </button>
                                         @endif
 
                                         @if ($statusIklan === 'Tayang')
@@ -1102,8 +1113,59 @@
                     </tbody>
                 </table>
             </div>
+
+            @if ($index->hasPages())
+                <div style="padding:14px 20px;border-top:1px solid #e5e7eb;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                    <div style="font-size:12.5px;color:#6b7280;font-weight:600;">
+                        Halaman {{ $index->currentPage() }} dari {{ $index->lastPage() }} ({{ $index->total() }} unit)
+                    </div>
+                    <div>
+                        {{ $index->links('pagination::bootstrap-4') }}
+                    </div>
+                </div>
+            @endif
         </div>
 
+    </div>
+</div>
+
+{{-- Modal Tolak Iklan dengan Alasan Wajib --}}
+<div class="export-modal-overlay" id="rejectModal">
+    <div class="export-modal" style="max-width:480px;">
+        <div class="export-modal-header">
+            <div>
+                <h4 class="export-modal-title">Tolak Iklan Motor</h4>
+                <p class="export-modal-subtitle" id="rejectMotorName">Masukkan alasan penolakan yang jelas untuk penjual.</p>
+            </div>
+            <button type="button" class="modal-close" id="closeRejectModal">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <form method="POST" id="rejectForm" action="">
+            @csrf
+            <div class="export-modal-body">
+                <div class="modal-field" style="margin-bottom:14px;">
+                    <label for="alasan_tolak_input">Alasan Penolakan <span style="color:#dc2626;">*</span></label>
+                    <textarea
+                        name="alasan_tolak"
+                        id="alasan_tolak_input"
+                        rows="3"
+                        required
+                        minlength="5"
+                        maxlength="500"
+                        class="modal-date-input"
+                        style="height:auto;padding:10px 12px;"
+                        placeholder="Contoh: Foto STNK kurang jelas, silakan unggah ulang foto tampak depan dan mesin."
+                    ></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-modal-cancel" id="cancelRejectModal">Batal</button>
+                    <button type="submit" class="btn-modal-download" style="background:#dc2626;">
+                        <i class="fas fa-ban"></i> Tolak Iklan
+                    </button>
+                </div>
+            </div>
+        </form>
     </div>
 </div>
 
@@ -1173,59 +1235,6 @@
 
 <script>
     document.addEventListener('DOMContentLoaded', function () {
-        const searchInput = document.getElementById('searchMotor');
-        const rows = document.querySelectorAll('#produkTable tbody tr[data-status]');
-
-        const statusDropdown = document.getElementById('statusDropdown');
-        const statusDropdownBtn = document.getElementById('statusDropdownBtn');
-        const statusDropdownText = document.getElementById('statusDropdownText');
-        const statusItems = document.querySelectorAll('.status-dropdown-item');
-
-        let selectedStatus = '';
-
-        function filterTable() {
-            const keyword = searchInput.value.toLowerCase().trim();
-            const status = selectedStatus.toLowerCase();
-
-            rows.forEach(function (row) {
-                const rowText = row.getAttribute('data-search').toLowerCase();
-                const rowStatus = row.getAttribute('data-status').toLowerCase();
-
-                const matchKeyword = rowText.includes(keyword);
-                const matchStatus = status === '' || rowStatus === status;
-
-                row.style.display = matchKeyword && matchStatus ? '' : 'none';
-            });
-        }
-
-        searchInput.addEventListener('keyup', filterTable);
-
-        statusDropdownBtn.addEventListener('click', function () {
-            statusDropdown.classList.toggle('open');
-        });
-
-        statusItems.forEach(function (item) {
-            item.addEventListener('click', function () {
-                selectedStatus = this.getAttribute('data-value');
-                statusDropdownText.textContent = this.textContent.trim();
-
-                statusItems.forEach(function (button) {
-                    button.classList.remove('active');
-                });
-
-                this.classList.add('active');
-                statusDropdown.classList.remove('open');
-
-                filterTable();
-            });
-        });
-
-        document.addEventListener('click', function (event) {
-            if (!statusDropdown.contains(event.target)) {
-                statusDropdown.classList.remove('open');
-            }
-        });
-
         const exportModal = document.getElementById('exportModal');
         const openExportModal = document.getElementById('openExportModal');
         const closeExportModal = document.getElementById('closeExportModal');
@@ -1236,40 +1245,73 @@
         const tanggalAkhir = document.getElementById('tanggal_akhir');
 
         function openModal() {
+            if (!exportModal) return;
             exportModal.classList.add('show');
-            modalError.style.display = 'none';
+            if (modalError) modalError.style.display = 'none';
         }
 
         function closeModal() {
-            exportModal.classList.remove('show');
+            if (exportModal) exportModal.classList.remove('show');
         }
 
-        openExportModal.addEventListener('click', openModal);
-        closeExportModal.addEventListener('click', closeModal);
-        cancelExportModal.addEventListener('click', closeModal);
+        if (openExportModal) openExportModal.addEventListener('click', openModal);
+        if (closeExportModal) closeExportModal.addEventListener('click', closeModal);
+        if (cancelExportModal) cancelExportModal.addEventListener('click', closeModal);
 
-        exportModal.addEventListener('click', function (event) {
-            if (event.target === exportModal) {
-                closeModal();
-            }
+        if (exportModal) {
+            exportModal.addEventListener('click', function (event) {
+                if (event.target === exportModal) closeModal();
+            });
+        }
+
+        if (exportForm) {
+            exportForm.addEventListener('submit', function (event) {
+                if (modalError) modalError.style.display = 'none';
+                if (!tanggalAwal.value || !tanggalAkhir.value) {
+                    event.preventDefault();
+                    modalError.textContent = 'Tanggal awal dan tanggal akhir wajib dipilih.';
+                    modalError.style.display = 'block';
+                    return;
+                }
+                if (tanggalAwal.value > tanggalAkhir.value) {
+                    event.preventDefault();
+                    modalError.textContent = 'Tanggal awal tidak boleh lebih besar dari tanggal akhir.';
+                    modalError.style.display = 'block';
+                }
+            });
+        }
+
+        // Modal Tolak Iklan dengan Alasan Wajib
+        const rejectModal = document.getElementById('rejectModal');
+        const rejectForm = document.getElementById('rejectForm');
+        const rejectMotorName = document.getElementById('rejectMotorName');
+        const alasanInput = document.getElementById('alasan_tolak_input');
+        const closeRejectModal = document.getElementById('closeRejectModal');
+        const cancelRejectModal = document.getElementById('cancelRejectModal');
+
+        function hideReject() {
+            if (rejectModal) rejectModal.classList.remove('show');
+        }
+
+        document.querySelectorAll('.btn-open-reject').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                if (!rejectModal || !rejectForm) return;
+                rejectForm.action = this.getAttribute('data-action');
+                if (rejectMotorName) {
+                    rejectMotorName.textContent = 'Unit: ' + (this.getAttribute('data-nama') || '');
+                }
+                if (alasanInput) alasanInput.value = '';
+                rejectModal.classList.add('show');
+            });
         });
 
-        exportForm.addEventListener('submit', function (event) {
-            modalError.style.display = 'none';
-
-            if (!tanggalAwal.value || !tanggalAkhir.value) {
-                event.preventDefault();
-                modalError.textContent = 'Tanggal awal dan tanggal akhir wajib dipilih.';
-                modalError.style.display = 'block';
-                return;
-            }
-
-            if (tanggalAwal.value > tanggalAkhir.value) {
-                event.preventDefault();
-                modalError.textContent = 'Tanggal awal tidak boleh lebih besar dari tanggal akhir.';
-                modalError.style.display = 'block';
-            }
-        });
+        if (closeRejectModal) closeRejectModal.addEventListener('click', hideReject);
+        if (cancelRejectModal) cancelRejectModal.addEventListener('click', hideReject);
+        if (rejectModal) {
+            rejectModal.addEventListener('click', function (e) {
+                if (e.target === rejectModal) hideReject();
+            });
+        }
     });
 </script>
 

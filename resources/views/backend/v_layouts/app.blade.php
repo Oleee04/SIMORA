@@ -1345,15 +1345,15 @@
 
                 <li>
                     <a href="{{ route('backend.produk.index') }}"
-                        class="{{ request()->routeIs('backend.produk.*') && request('status_iklan') !== 'Menunggu Review' ? 'active' : '' }}">
+                        class="{{ request()->routeIs('backend.produk.*') ? 'active' : '' }}">
                         <i class="fas fa-motorcycle"></i>
                         <span>Data Motor</span>
                     </a>
                 </li>
 
                 <li>
-                    <a href="{{ route('backend.produk.index', ['status_iklan' => 'Menunggu Review']) }}"
-                        class="{{ request()->routeIs('backend.produk.index') && request('status_iklan') === 'Menunggu Review' ? 'active' : '' }}">
+                    <a href="{{ route('backend.review.index') }}"
+                        class="{{ request()->routeIs('backend.review.*') ? 'active' : '' }}">
                         <i class="fas fa-clipboard-check"></i>
                         <span>Review Iklan</span>
                         @if (($backendPendingReviewCount ?? 0) > 0)
@@ -1516,7 +1516,7 @@
                             <div style="font-size:12px;font-weight:800;color:#6b7280;padding:4px 8px 8px;border-bottom:1px solid #f3f4f6;margin-bottom:6px;">
                                 Antrean Perlu Tindak Lanjut
                             </div>
-                            <a href="{{ route('backend.produk.index', ['status_iklan' => 'Menunggu Review']) }}" class="notif-item-link">
+                            <a href="{{ route('backend.review.index') }}" class="notif-item-link">
                                 <span><i class="fas fa-clipboard-check text-danger me-2"></i>Iklan Menunggu Review</span>
                                 <span class="badge bg-danger rounded-pill">{{ $backendPendingReviewCount ?? 0 }}</span>
                             </a>
