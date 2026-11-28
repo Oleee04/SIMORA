@@ -367,6 +367,7 @@ class BerandaController extends Controller
         }
         $hasilSpk = $topsisService->hitung($matriksSpk, 'beranda');
         $topSpk = array_slice($hasilSpk['ranking'] ?? [], 0, 3);
+        $needCards = $topsisService->buildNeedCards($kandidatSpk);
 
         return view('v_beranda.index', [ 
             'judul' => 'Beranda', 
@@ -380,6 +381,7 @@ class BerandaController extends Controller
             'transaksiSelesai' => $transaksiSelesai,
             'topSpk' => $topSpk,
             'produkSpkMap' => $produkSpkMap,
+            'needCards' => $needCards,
         ]); 
     } 
 }

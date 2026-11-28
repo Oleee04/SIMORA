@@ -307,4 +307,73 @@ class TopsisService
             ],
         ];
     }
+
+    /**
+     * Hitung kartu ringkas 5 kebutuhan (Ojek Online, Harian Kuliah/Kerja, Lifestyle, Touring, Keluarga)
+     * lengkap dengan pemenang #1 TOPSIS & foto unit asli dari database.
+     */
+    public function buildNeedCards($produks): array
+    {
+        $presets = $this->getPresetKebutuhan();
+        unset($presets['standar']);
+
+        $matriks = [];
+        $produkMap = [];
+        $i = 1;
+        foreach ($produks as $p) {
+            $produkMap[$p->id_produk] = $p;
+            $matriks[] = [
+                'id_produk' => $p->id_produk,
+                'kode_alternatif' => 'A' . $i++,
+                'nama_motor' => $p->nama_motor,
+                'C1' => $this->nilaiTahun((int) $p->tahun),
+                'C2' => $this->nilaiKondisi((string) $p->kondisi),
+                'C3' => $this->nilaiHarga((float) $p->harga),
+                'C4' => $this->nilaiKapasitas((int) $p->kapasitas_mesin),
+            ];
+        }
+
+        $cards = [];
+        $accentGradients = [
+            'ojol' => 'linear-gradient(155deg, #18181b 0%, #27272a 55%, #7f1d1d 100%)',
+            'harian' => 'linear-gradient(155deg, #0f172a 0%, #1e293b 55%, #991b1b 100%)',
+            'lifestyle' => 'linear-gradient(155deg, #1f1118 0%, #3b0d18 55%, #dc2626 100%)',
+            'touring' => 'linear-gradient(155deg, #09090b 0%, #18181b 55%, #b91c1c 100%)',
+            'keluarga' => 'linear-gradient(155deg, #111827 0%, #1f2937 55%, #991b1b 100%)',
+        ];
+
+        $usedIds = [];
+        foreach ($presets as $kode => $pr) {
+            $hasil = $this->hitung($matriks, 'card_' . $kode, $pr['kriteria']);
+            $top = $hasil['ranking'][0] ?? null;
+
+            // Untuk variasi foto poster agar 5 kartu terlihat beragam, pilih foto dari top 3 jika #1 sudah dipakai kartu lain
+            $visualUnit = $top ? ($produkMap[$top['id_produk']] ?? null) : null;
+            foreach (array_slice($hasil['ranking'], 0, 5) as $cand) {
+                $u = $produkMap[$cand['id_produk']] ?? null;
+                if ($u && !in_array($u->id_produk, $usedIds, true)) {
+                    $visualUnit = $u;
+                    $usedIds[] = $u->id_produk;
+                    break;
+                }
+            }
+
+            $topUnit = $top ? ($produkMap[$top['id_produk']] ?? null) : null;
+            $fotoUrl = ($visualUnit && $visualUnit->foto)
+                ? asset('storage/img-produk/' . $visualUnit->foto)
+                : asset('image/no-image.png');
+
+            $cards[] = [
+                'kode' => $kode,
+                'label' => $pr['label'],
+                'sub' => $topUnit ? $topUnit->nama_motor : 'Lihat Rekomendasi',
+                'skor' => $top ? number_format((float) $top['nilai_preferensi'], 4) : '0.0000',
+                'foto' => $fotoUrl,
+                'bg' => $accentGradients[$kode] ?? $accentGradients['ojol'],
+                'url' => route('spk.rekomendasi', ['kebutuhan' => $kode]),
+            ];
+        }
+
+        return $cards;
+    }
 }

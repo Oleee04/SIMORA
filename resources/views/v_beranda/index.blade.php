@@ -125,6 +125,11 @@
         </div>
     </section>
 
+    {{-- REKOMENDASI KEBUTUHAN (GAYA POSTER CAROUSEL TOPSIS) --}}
+    @if (!empty($needCards))
+        @include('v_marketplace.partials.kebutuhan-cards', ['needCards' => $needCards, 'kebutuhanAktif' => ''])
+    @endif
+
     {{-- REKOMENDASI SPK TOPSIS --}}
     @if (count($topSpk) > 0)
     <section class="mp-section">
@@ -134,23 +139,8 @@
                 <h2 class="mp-section-title">Top 3 Rekomendasi <span>Terbaik Hari Ini</span></h2>
             </div>
             <a href="{{ route('spk.rekomendasi') }}" class="mp-btn-outline">
-                Lihat Semua Ranking SPK <i class="fa fa-arrow-right"></i>
+                Lihat Perhitungan &amp; Ranking <i class="fa fa-arrow-right"></i>
             </a>
-        </div>
-
-        {{-- Pintasan Rekomendasi TOPSIS Berdasarkan Kebutuhan --}}
-        <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px;">
-            @foreach ([
-                'ojol' => ['Ojek Online', 'fa-motorcycle'],
-                'harian' => ['Harian Kuliah/Kerja', 'fa-briefcase'],
-                'lifestyle' => ['Lifestyle', 'fa-star'],
-                'touring' => ['Touring', 'fa-road'],
-                'keluarga' => ['Keluarga', 'fa-users'],
-            ] as $kKode => [$kLabel, $kIkon])
-                <a href="{{ route('spk.rekomendasi', ['kebutuhan' => $kKode]) }}" class="mp-btn-outline" style="padding:7px 14px;font-size:12.5px;border-radius:999px;">
-                    <i class="fa {{ $kIkon }}" style="color:#dc2626;"></i> {{ $kLabel }}
-                </a>
-            @endforeach
         </div>
 
         <div class="mp-product-grid" style="grid-template-columns:repeat(auto-fit,minmax(290px,1fr));">

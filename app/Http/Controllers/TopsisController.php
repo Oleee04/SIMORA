@@ -662,6 +662,7 @@ class TopsisController extends Controller
         }
 
         $hasil = $this->topsis->hitung($matriks, 'kebutuhan_' . $kebutuhan, $presetAktif['kriteria']);
+        $needCards = $this->topsis->buildNeedCards($produks);
         $merks = \App\Models\Merk::aktif()->get();
 
         return view('v_marketplace.rekomendasi-spk', [
@@ -674,6 +675,7 @@ class TopsisController extends Controller
             'presets' => $presets,
             'kebutuhanAktif' => $kebutuhan,
             'presetAktif' => $presetAktif,
+            'needCards' => $needCards,
         ]);
     }
 }
