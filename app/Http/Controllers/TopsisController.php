@@ -620,14 +620,22 @@ class TopsisController extends Controller
     }
 
     /**
-     * Halaman Rekomendasi SPK TOPSIS untuk Customer (mempertahankan rumus TOPSIS yang ada).
+     * Halaman Rekomendasi SPK TOPSIS untuk Customer berdasarkan kebutuhan
+     * (Ojek Online, Harian Kuliah/Kerja, Lifestyle, Touring, Keluarga, atau Standar SIMORA).
      */
     public function rekomendasiPublik(Request $request)
     {
+        $presets = $this->topsis->getPresetKebutuhan();
+        $kebutuhan = strtolower(trim((string) $request->query('kebutuhan', 'standar')));
+        if (!isset($presets[$kebutuhan])) {
+            $kebutuhan = 'standar';
+        }
+        $presetAktif = $presets[$kebutuhan];
+
         $merkFilter = trim((string) $request->query('merk', ''));
         $hargaMax = $request->query('harga_max');
 
-        $query = Produk::tayang();
+        $query = Produk::with('user')->tayang();
         if ($merkFilter !== '') {
             $query->where('merk', $merkFilter);
         }
@@ -635,7 +643,7 @@ class TopsisController extends Controller
             $query->where('harga', '<=', (float) $hargaMax);
         }
 
-        $produks = $query->orderByDesc('created_at')->take(50)->get();
+        $produks = $query->orderByDesc('created_at')->take(60)->get();
         $matriks = [];
         $produkMap = [];
         $i = 1;
@@ -653,16 +661,19 @@ class TopsisController extends Controller
             ];
         }
 
-        $hasil = $this->topsis->hitung($matriks, 'katalog_tayang');
+        $hasil = $this->topsis->hitung($matriks, 'kebutuhan_' . $kebutuhan, $presetAktif['kriteria']);
         $merks = \App\Models\Merk::aktif()->get();
 
         return view('v_marketplace.rekomendasi-spk', [
-            'judul' => 'Rekomendasi Motor SPK TOPSIS',
+            'judul' => 'Rekomendasi SPK TOPSIS — ' . $presetAktif['label'],
             'hasil' => $hasil,
             'produkMap' => $produkMap,
             'merks' => $merks,
             'merkFilter' => $merkFilter,
             'hargaMax' => $hargaMax,
+            'presets' => $presets,
+            'kebutuhanAktif' => $kebutuhan,
+            'presetAktif' => $presetAktif,
         ]);
     }
 }

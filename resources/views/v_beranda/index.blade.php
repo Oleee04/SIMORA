@@ -138,6 +138,21 @@
             </a>
         </div>
 
+        {{-- Pintasan Rekomendasi TOPSIS Berdasarkan Kebutuhan --}}
+        <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px;">
+            @foreach ([
+                'ojol' => ['Ojek Online', 'fa-motorcycle'],
+                'harian' => ['Harian Kuliah/Kerja', 'fa-briefcase'],
+                'lifestyle' => ['Lifestyle', 'fa-star'],
+                'touring' => ['Touring', 'fa-road'],
+                'keluarga' => ['Keluarga', 'fa-users'],
+            ] as $kKode => [$kLabel, $kIkon])
+                <a href="{{ route('spk.rekomendasi', ['kebutuhan' => $kKode]) }}" class="mp-btn-outline" style="padding:7px 14px;font-size:12.5px;border-radius:999px;">
+                    <i class="fa {{ $kIkon }}" style="color:#dc2626;"></i> {{ $kLabel }}
+                </a>
+            @endforeach
+        </div>
+
         <div class="mp-product-grid" style="grid-template-columns:repeat(auto-fit,minmax(290px,1fr));">
             @foreach ($topSpk as $spk)
                 @php $unit = $produkSpkMap[$spk['id_produk']] ?? null; @endphp

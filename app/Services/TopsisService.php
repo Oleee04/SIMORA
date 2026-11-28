@@ -230,4 +230,81 @@ class TopsisService
         if ($kapasitas <= 155) return 3;
         return 4;
     }
+
+    /**
+     * Profil bobot & sifat kriteria SPK TOPSIS berdasarkan kebutuhan pengguna.
+     * Total bobot setiap profil tepat 1.00 (100%) dan tetap memakai rumus TOPSIS yang sama.
+     */
+    public function getPresetKebutuhan(): array
+    {
+        return [
+            'standar' => [
+                'kode' => 'standar',
+                'label' => 'Standar SIMORA',
+                'ikon' => 'fa-sliders',
+                'deskripsi' => 'Menggunakan bobot kriteria resmi yang diatur Admin SIMORA.',
+                'kriteria' => null, // pakai default DB
+            ],
+            'ojol' => [
+                'kode' => 'ojol',
+                'label' => 'Ojek Online',
+                'ikon' => 'fa-motorcycle',
+                'deskripsi' => 'Prioritas kondisi mesin tangguh, harga ekonomis, tahun muda, dan CC hemat BBM untuk operasional harian.',
+                'kriteria' => [
+                    'C1' => ['kode' => 'C1', 'nama' => 'Tahun', 'bobot' => 0.25, 'persentase' => '25%', 'atribut' => 'benefit', 'deskripsi' => 'Unit lebih muda lebih awet untuk jam kerja tinggi.'],
+                    'C2' => ['kode' => 'C2', 'nama' => 'Kondisi', 'bobot' => 0.35, 'persentase' => '35%', 'atribut' => 'benefit', 'deskripsi' => 'Kondisi mesin & CVT prima mengurangi biaya servis.'],
+                    'C3' => ['kode' => 'C3', 'nama' => 'Harga', 'bobot' => 0.30, 'persentase' => '30%', 'atribut' => 'cost', 'deskripsi' => 'Harga terjangkau mempercepat balik modal.'],
+                    'C4' => ['kode' => 'C4', 'nama' => 'Kapasitas', 'bobot' => 0.10, 'persentase' => '10%', 'atribut' => 'cost', 'deskripsi' => 'CC lebih kecil (110-125cc) lebih irit bahan bakar.'],
+                ],
+            ],
+            'harian' => [
+                'kode' => 'harian',
+                'label' => 'Harian Kuliah/Kerja',
+                'ikon' => 'fa-briefcase',
+                'deskripsi' => 'Fokus harga paling ramah kantong, praktis dipakai komuter harian, irit BBM, dan mudah dirawat.',
+                'kriteria' => [
+                    'C1' => ['kode' => 'C1', 'nama' => 'Tahun', 'bobot' => 0.20, 'persentase' => '20%', 'atribut' => 'benefit', 'deskripsi' => 'Usia motor relatif baru dan fitur modern.'],
+                    'C2' => ['kode' => 'C2', 'nama' => 'Kondisi', 'bobot' => 0.25, 'persentase' => '25%', 'atribut' => 'benefit', 'deskripsi' => 'Siap pakai tanpa banyak perbaikan.'],
+                    'C3' => ['kode' => 'C3', 'nama' => 'Harga', 'bobot' => 0.45, 'persentase' => '45%', 'atribut' => 'cost', 'deskripsi' => 'Budget ekonomis jadi prioritas utama komuter.'],
+                    'C4' => ['kode' => 'C4', 'nama' => 'Kapasitas', 'bobot' => 0.10, 'persentase' => '10%', 'atribut' => 'cost', 'deskripsi' => 'Kapasitas ringan dan efisien di kemacetan kota.'],
+                ],
+            ],
+            'lifestyle' => [
+                'kode' => 'lifestyle',
+                'label' => 'Lifestyle',
+                'ikon' => 'fa-star',
+                'deskripsi' => 'Mengutamakan tahun terbaru, kondisi bodi & mesin sangat mulus, serta tampilan & performa bergaya.',
+                'kriteria' => [
+                    'C1' => ['kode' => 'C1', 'nama' => 'Tahun', 'bobot' => 0.35, 'persentase' => '35%', 'atribut' => 'benefit', 'deskripsi' => 'Model dan tahun terbaru lebih kekinian.'],
+                    'C2' => ['kode' => 'C2', 'nama' => 'Kondisi', 'bobot' => 0.35, 'persentase' => '35%', 'atribut' => 'benefit', 'deskripsi' => 'Fisik mulus dan terawat menjadi nilai utama.'],
+                    'C3' => ['kode' => 'C3', 'nama' => 'Harga', 'bobot' => 0.10, 'persentase' => '10%', 'atribut' => 'cost', 'deskripsi' => 'Harga lebih fleksibel demi kualitas & gaya.'],
+                    'C4' => ['kode' => 'C4', 'nama' => 'Kapasitas', 'bobot' => 0.20, 'persentase' => '20%', 'atribut' => 'benefit', 'deskripsi' => 'Kapasitas mesin lebih besar memberi kesan premium.'],
+                ],
+            ],
+            'touring' => [
+                'kode' => 'touring',
+                'label' => 'Touring',
+                'ikon' => 'fa-road',
+                'deskripsi' => 'Memprioritaskan kapasitas mesin (CC) besar dan bertenaga, kondisi mesin tangguh, serta nyaman jarak jauh.',
+                'kriteria' => [
+                    'C1' => ['kode' => 'C1', 'nama' => 'Tahun', 'bobot' => 0.20, 'persentase' => '20%', 'atribut' => 'benefit', 'deskripsi' => 'Usia motor muda lebih andal untuk perjalanan jauh.'],
+                    'C2' => ['kode' => 'C2', 'nama' => 'Kondisi', 'bobot' => 0.30, 'persentase' => '30%', 'atribut' => 'benefit', 'deskripsi' => 'Kaki-kaki dan mesin sehat wajib untuk touring.'],
+                    'C3' => ['kode' => 'C3', 'nama' => 'Harga', 'bobot' => 0.10, 'persentase' => '10%', 'atribut' => 'cost', 'deskripsi' => 'Harga tetap diperhitungkan secara proporsional.'],
+                    'C4' => ['kode' => 'C4', 'nama' => 'Kapasitas', 'bobot' => 0.40, 'persentase' => '40%', 'atribut' => 'benefit', 'deskripsi' => 'CC besar (150cc+) sangat dibutuhkan untuk tenaga di jalan luar kota.'],
+                ],
+            ],
+            'keluarga' => [
+                'kode' => 'keluarga',
+                'label' => 'Keluarga',
+                'ikon' => 'fa-users',
+                'deskripsi' => 'Seimbang antara kondisi nyaman & aman untuk boncengan, harga ramah keluarga, tahun muda, dan tenaga cukup.',
+                'kriteria' => [
+                    'C1' => ['kode' => 'C1', 'nama' => 'Tahun', 'bobot' => 0.20, 'persentase' => '20%', 'atribut' => 'benefit', 'deskripsi' => 'Tahun muda untuk kenyamanan dan keandalan.'],
+                    'C2' => ['kode' => 'C2', 'nama' => 'Kondisi', 'bobot' => 0.35, 'persentase' => '35%', 'atribut' => 'benefit', 'deskripsi' => 'Keamanan rem, suspensi, dan mesin jadi prioritas keluarga.'],
+                    'C3' => ['kode' => 'C3', 'nama' => 'Harga', 'bobot' => 0.30, 'persentase' => '30%', 'atribut' => 'cost', 'deskripsi' => 'Harga ekonomis sesuai anggaran rumah tangga.'],
+                    'C4' => ['kode' => 'C4', 'nama' => 'Kapasitas', 'bobot' => 0.15, 'persentase' => '15%', 'atribut' => 'benefit', 'deskripsi' => 'Tenaga cukup nyaman saat membawa penumpang/barang.'],
+                ],
+            ],
+        ];
+    }
 }
