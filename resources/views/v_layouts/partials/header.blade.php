@@ -1,10 +1,9 @@
 @php
-    $isSimpleNav = ($isSimpleMode ?? false);
     $authUser = Auth::user();
-    $isStaff = $authUser && ($authUser->isAdmin() || $authUser->isKasir());
-    $showKasirMenu = $authUser && $authUser->canAccessKasir();
+    $isAdmin = $authUser && $authUser->isAdmin();
+    $isPenjual = $authUser && $authUser->isPenjual();
+    $isCustomer = $authUser && $authUser->isCustomer();
     $segment = request()->segment(1);
-    $menuParam = request('menu');
     $cartCount = $headerCartCount ?? 0;
     $cartTotal = $headerCartTotal ?? 0;
 @endphp
@@ -13,8 +12,7 @@
         <div class="header-wrap">
 
             <a href="{{ route('beranda') }}" class="brand" aria-label="SIMORA - ke Beranda">
-                <img src="{{ asset($isSimpleNav ? 'image/simora-logo-light.svg' : 'image/simora-logo-dark.svg') }}"
-                    alt="Logo SIMORA" class="simora-brand-logo">
+                <img src="{{ asset('image/simora-logo-light.svg') }}" alt="Logo SIMORA" class="simora-brand-logo">
             </a>
 
             <button type="button" class="mobile-toggle" id="mobileMenuBtn" aria-label="Buka menu navigasi" aria-expanded="false" aria-controls="mainMenu">
@@ -22,54 +20,39 @@
             </button>
 
             <ul class="nav-menu" id="mainMenu">
-                <li class="{{ ($segment == '' || $segment == 'beranda') && !$menuParam ? 'active' : '' }}">
-                    <a href="{{ route('beranda') }}" @if(!$isSimpleNav) data-vs-menu="beranda" @endif>Beranda</a>
+                <li class="{{ ($segment == '' || $segment == 'beranda') ? 'active' : '' }}">
+                    <a href="{{ route('beranda') }}">Beranda</a>
                 </li>
-                <li class="{{ $segment == 'produk' || $menuParam == 'motor' ? 'active' : '' }}">
-                    <a href="{{ $isSimpleNav ? route('produk.all') : route('beranda', ['menu' => 'motor']) }}" @if(!$isSimpleNav) data-vs-menu="motor" @endif>Motor</a>
+                <li class="{{ $segment == 'produk' ? 'active' : '' }}">
+                    <a href="{{ route('produk.all') }}">Katalog Motor</a>
                 </li>
-                <li class="{{ $segment == 'cara-beli' || $menuParam == 'cara-beli' ? 'active' : '' }}">
-                    <a href="{{ $isSimpleNav ? route('cara-beli') : route('beranda', ['menu' => 'cara-beli']) }}" @if(!$isSimpleNav) data-vs-menu="cara-beli" @endif>Cara Beli</a>
+                <li class="{{ $segment == 'rekomendasi-spk' ? 'active' : '' }}">
+                    <a href="{{ route('spk.rekomendasi') }}">Rekomendasi SPK</a>
                 </li>
-                <li class="{{ $segment == 'tentang-kami' || $menuParam == 'tentang-kami' ? 'active' : '' }}">
-                    <a href="{{ $isSimpleNav ? route('about') : route('beranda', ['menu' => 'tentang-kami']) }}" @if(!$isSimpleNav) data-vs-menu="tentang-kami" @endif>Tentang</a>
+                <li class="{{ $segment == 'bandingkan' ? 'active' : '' }}">
+                    <a href="{{ route('bandingkan.index') }}">Bandingkan</a>
                 </li>
-                <li class="{{ $segment == 'lokasi' || $menuParam == 'kontak' ? 'active' : '' }}">
-                    <a href="{{ $isSimpleNav ? route('lokasi') : route('beranda', ['menu' => 'kontak']) }}" @if(!$isSimpleNav) data-vs-menu="kontak" @endif>Kontak</a>
+                <li class="{{ $segment == 'cara-beli' ? 'active' : '' }}">
+                    <a href="{{ route('cara-beli') }}">Cara Beli</a>
                 </li>
 
-                @if ($showKasirMenu)
-                    <li class="{{ $segment == 'kasir' ? 'active' : '' }}">
-                        <a href="{{ route('kasir.index') }}">Kasir</a>
-                    </li>
-                @endif
-
-                @unless ($isStaff)
-                    <li class="nav-cta {{ $segment == 'jual-motor' ? 'active' : '' }}">
-                        <a href="{{ route('jual.motor') }}">
-                            <i class="fa fa-plus" aria-hidden="true"></i> Jual Motor
+                @if ($isPenjual)
+                    <li class="nav-cta">
+                        <a href="{{ route('penjual.dashboard') }}">
+                            <i class="fa fa-store" aria-hidden="true"></i> Panel Showroom
                         </a>
                     </li>
-                @endunless
+                @elseif (!$authUser)
+                    <li class="nav-cta">
+                        <a href="{{ route('customer.register.form') }}">
+                            <i class="fa fa-plus" aria-hidden="true"></i> Buka Showroom
+                        </a>
+                    </li>
+                @endif
             </ul>
 
             <ul class="header-actions">
-                {{-- Tombol Mode Tampilan: 3D | Sederhana (tersimpan di session + cookie) --}}
-                <li>
-                    <form action="{{ route('ui.mode.update') }}" method="POST" class="mode-toggle" role="group" aria-label="Pilih mode tampilan">
-                        @csrf
-                        <input type="hidden" name="redirect_to" value="{{ request()->fullUrl() }}">
-                        <button type="submit" name="mode" value="modern" data-mode-btn="modern"
-                            aria-pressed="{{ $isSimpleNav ? 'false' : 'true' }}"
-                            title="Tampilan showroom 3D">3D</button>
-                        <button type="submit" name="mode" value="simple" data-mode-btn="simple"
-                            aria-pressed="{{ $isSimpleNav ? 'true' : 'false' }}"
-                            title="Tampilan katalog sederhana">Sederhana</button>
-                    </form>
-                </li>
-
-                {{-- Satu-satunya tombol keranjang: jumlah unit & total harga --}}
-                @unless ($isStaff)
+                @if (!$isAdmin && !$isPenjual)
                     <li>
                         <a href="{{ route('order.cart') }}" class="header-action-link header-cart"
                             aria-label="Keranjang: {{ $cartCount }} unit, total Rp {{ number_format($cartTotal, 0, ',', '.') }}">
@@ -83,7 +66,7 @@
                             </span>
                         </a>
                     </li>
-                @endunless
+                @endif
 
                 @if ($authUser)
                     @php
@@ -114,17 +97,21 @@
                         </div>
 
                         <ul class="custom-menu">
-                            @if ($authUser->isAdmin())
+                            @if ($isAdmin)
                                 <li><a href="{{ route('backend.beranda') }}"><i class="fa fa-tachometer"></i> Dashboard Admin</a></li>
-                            @endif
-
-                            @if ($authUser->canAccessKasir())
-                                <li><a href="{{ route('kasir.index') }}"><i class="fa fa-calculator"></i> Menu Kasir</a></li>
-                            @endif
-
-                            @if ($authUser->isPembeliPenjual())
-                                <li><a href="{{ route('iklan.saya.index') }}"><i class="fa fa-motorcycle"></i> Iklan Saya</a></li>
+                                <li><a href="{{ route('backend.review.index') }}"><i class="fa fa-clipboard"></i> Review Iklan</a></li>
+                                <li><a href="{{ route('backend.pencairan.index') }}"><i class="fa fa-money"></i> Pencairan Dana</a></li>
+                            @elseif ($isPenjual)
+                                <li><a href="{{ route('penjual.dashboard') }}"><i class="fa fa-store"></i> Dashboard Showroom</a></li>
+                                <li><a href="{{ route('penjual.produk.index') }}"><i class="fa fa-motorcycle"></i> Produk Saya</a></li>
+                                <li><a href="{{ route('penjual.pesanan.index') }}"><i class="fa fa-shopping-bag"></i> Pesanan Masuk</a></li>
+                                <li><a href="{{ route('penjual.saldo.index') }}"><i class="fa fa-wallet"></i> Saldo &amp; Pencairan</a></li>
+                                <li><a href="{{ route('penjual.chat.index') }}"><i class="fa fa-comments"></i> Chat Pembeli</a></li>
+                            @elseif ($isCustomer)
+                                <li><a href="{{ route('order.history') }}"><i class="fa fa-history"></i> Riwayat Transaksi</a></li>
                                 <li><a href="{{ route('chat.index') }}"><i class="fa fa-comments"></i> Chat &amp; Janji Cek</a></li>
+                                <li><a href="{{ route('favorit.index') }}"><i class="fa fa-heart-o"></i> Favorit</a></li>
+                                <li><a href="{{ route('bandingkan.index') }}"><i class="fa fa-balance-scale"></i> Bandingkan</a></li>
                                 <li>
                                     <a href="{{ route('notifikasi.index') }}">
                                         <i class="fa fa-bell-o"></i> Notifikasi
@@ -133,14 +120,9 @@
                                         @endif
                                     </a>
                                 </li>
-                                <li><a href="{{ route('favorit.index') }}"><i class="fa fa-heart-o"></i> Favorit</a></li>
                                 <li><a href="{{ route('pencarian.simpan.index') }}"><i class="fa fa-bookmark-o"></i> Pencarian Tersimpan</a></li>
-                                <li><a href="{{ route('bandingkan.index') }}"><i class="fa fa-balance-scale"></i> Bandingkan</a></li>
-                                <li><a href="{{ route('customer.akun', ['id_user' => $authUser->id_user]) }}"><i class="fa fa-user-o"></i> Akun Saya</a></li>
-                                <li><a href="{{ route('order.history') }}"><i class="fa fa-history"></i> Pesanan Saya</a></li>
+                                <li><a href="{{ route('customer.akun', ['id_user' => $authUser->id_user]) }}"><i class="fa fa-user-o"></i> Profil Akun</a></li>
                             @endif
-
-                            <li><a href="#" data-open-ui-settings><i class="fa fa-cog"></i> Pengaturan Tampilan</a></li>
 
                             <li>
                                 <a href="#" onclick="event.preventDefault(); document.getElementById('keluar-app').submit();">

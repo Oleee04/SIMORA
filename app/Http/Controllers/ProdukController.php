@@ -150,15 +150,12 @@ class ProdukController extends Controller
 
     public function create()
     {
-        return view('backend.v_produk.create', [
-            'judul' => 'Tambah Produk',
-            'merks' => Merk::aktif()->get(),
-            'availableModels' => $this->getAvailable3dModels(),
-        ]);
+        abort(403, 'Admin tidak berjualan dan tidak dapat membuat iklan motor. Penambahan unit hanya dilakukan oleh Penjual (Showroom).');
     }
 
     public function store(Request $request)
     {
+        abort(403, 'Admin tidak berjualan dan tidak dapat menambahkan iklan motor.');
         $validatedData = $request->validate([
             'nama_motor' => 'required|max:100',
             'merk' => ['required', 'string', 'max:60', Rule::exists('merks', 'nama')],
@@ -270,18 +267,12 @@ class ProdukController extends Controller
 
     public function edit(string $id)
     {
-        $produk = Produk::findOrFail($id);
-
-        return view('backend.v_produk.edit', [
-            'judul' => 'Ubah Produk',
-            'edit' => $produk,
-            'merks' => Merk::aktif()->get(),
-            'availableModels' => $this->getAvailable3dModels(),
-        ]);
+        abort(403, 'Admin tidak diperbolehkan mengubah harga atau isi iklan milik Penjual. Gunakan fitur Review Iklan.');
     }
 
     public function update(Request $request, string $id)
     {
+        abort(403, 'Admin tidak diperbolehkan mengubah harga atau isi iklan milik Penjual.');
         $produk = Produk::findOrFail($id);
 
         $validatedData = $request->validate([
@@ -578,11 +569,17 @@ class ProdukController extends Controller
     }
 
     /**
-     * Admin mengunduh / melihat dokumen surat rahasia (STNK/BPKB) dari storage privat.
+     * Hanya pemilik unit (Penjual) dan Admin yang berhak mengunduh/melihat dokumen surat rahasia (STNK/BPKB).
      */
     public function downloadDokumen(string $id)
     {
         $produk = Produk::findOrFail($id);
+        $user = auth()->user();
+
+        if (!$user || (!$user->isAdmin() && $produk->id_user !== $user->id_user)) {
+            abort(403, 'Dokumen surat dan nomor rangka hanya dapat diakses oleh pemilik unit dan Admin.');
+        }
+
         if (empty($produk->dokumen_surat) || !Storage::disk('local')->exists($produk->dokumen_surat)) {
             abort(404, 'Dokumen surat tidak ditemukan.');
         }
@@ -629,9 +626,77 @@ class ProdukController extends Controller
             ->with('success', 'Iklan motor "' . $produk->nama_motor . '" telah ditolak.');
     }
 
+    private function resolveModel3dUrl(?string $model3d): ?string
+    {
+        $val = trim((string) $model3d);
+        if ($val === '' || strtolower($val) === 'none') {
+            return null;
+        }
+        if (is_file(public_path('models/' . $val))) {
+            return asset('models/' . $val);
+        }
+        if (is_file(public_path('frontend/models/' . $val))) {
+            return asset('frontend/models/' . $val);
+        }
+        return null;
+    }
+
+    private function buildUnitDetailPayload(Produk $unit): array
+    {
+        $photos = [];
+        $mainPhoto = ($unit->foto && is_file(public_path('storage/img-produk/thumb_lg_' . $unit->foto)))
+            ? asset('storage/img-produk/thumb_lg_' . $unit->foto)
+            : (($unit->foto && is_file(public_path('storage/img-produk/' . $unit->foto)))
+                ? asset('storage/img-produk/' . $unit->foto)
+                : asset('image/no-image.png'));
+        $photos[] = $mainPhoto;
+
+        $extras = FotoProduk::where('id_produk', $unit->id_produk)->get();
+        foreach ($extras as $ex) {
+            if ($ex->foto && is_file(public_path('storage/img-produk/' . $ex->foto))) {
+                $photos[] = asset('storage/img-produk/' . $ex->foto);
+            }
+        }
+
+        return [
+            'id_produk' => $unit->id_produk,
+            'nama_motor' => $unit->nama_motor,
+            'merk' => $unit->merk ?? '-',
+            'model_motor' => $unit->model_motor ?? $unit->nama_motor,
+            'warna' => $unit->warna ?? 'Standar',
+            'warna_hex' => $unit->warna_hex ?? '#111827',
+            'harga' => (float) $unit->harga,
+            'harga_formatted' => 'Rp ' . number_format((float) $unit->harga, 0, ',', '.'),
+            'harga_nego' => (bool) ($unit->harga_nego ?? false),
+            'tahun' => $unit->tahun ?? '-',
+            'km' => (int) ($unit->km ?? 0),
+            'km_formatted' => $unit->km ? number_format((int) $unit->km, 0, ',', '.') . ' KM' : '-',
+            'kapasitas_mesin' => $unit->kapasitas_mesin ?? '-',
+            'transmisi' => $unit->transmisi ?? 'Otomatis',
+            'tipe' => $unit->tipe ?? '-',
+            'kondisi' => ucfirst((string) ($unit->kondisi ?? '-')),
+            'status' => $unit->status ?? 'Tersedia',
+            'status_iklan' => $unit->status_iklan ?? 'Tayang',
+            'status_pajak' => $unit->status_pajak ?? 'Hidup',
+            'ada_stnk' => (bool) $unit->ada_stnk,
+            'ada_bpkb' => (bool) $unit->ada_bpkb,
+            'ada_faktur' => (bool) $unit->ada_faktur,
+            'kota_penjual' => $unit->kota_penjual ?: (optional(optional($unit->user)->showroomProfile)->kota ?: 'Indonesia'),
+            'deskripsi' => $unit->deskripsi_publik ? strip_tags($unit->deskripsi_publik) : 'Motor siap pakai. Silakan lakukan Janji Cek langsung di showroom sebelum checkout.',
+            'photos' => $photos,
+            'model_3d_url' => $this->resolveModel3dUrl($unit->model_3d),
+            'detail_url' => route('produk.detail', $unit->id_produk),
+            'cart_url' => route('order.addToCart', $unit->id_produk),
+            'chat_url' => route('chat.start', $unit->id_produk),
+            'janji_url' => route('janji.store', $unit->id_produk),
+            'favorit_url' => route('favorit.toggle', $unit->id_produk),
+            'bandingkan_url' => route('bandingkan.toggle', $unit->id_produk),
+        ];
+    }
+
     public function detail(string $id)
     {
-        $detail = Produk::with('user')->findOrFail($id);
+        $detail = Produk::with(['user.showroomProfile'])->findOrFail($id);
 
         if (!$detail->isVisibleToPublic()) {
             $user = auth()->user();
@@ -643,10 +708,34 @@ class ProdukController extends Controller
 
         $fotoProdukTambahan = FotoProduk::where('id_produk', $id)->get();
 
+        // Pilihan warna: HANYA dari unit tersedia (Tayang & Tersedia) dengan model_motor & showroom (id_user) yang sama
+        $varianQuery = Produk::with('user.showroomProfile')
+            ->where('id_user', $detail->id_user)
+            ->where('status', 'Tersedia')
+            ->where('status_iklan', 'Tayang');
+
+        if (!empty($detail->model_motor)) {
+            $varianQuery->where('model_motor', $detail->model_motor);
+        } else {
+            $varianQuery->where('id_produk', $detail->id_produk);
+        }
+
+        $varianUnits = $varianQuery->orderBy('warna')->get();
+        if (!$varianUnits->contains('id_produk', $detail->id_produk)) {
+            $varianUnits->prepend($detail);
+        }
+
+        $variantPayloads = [];
+        foreach ($varianUnits as $vu) {
+            $variantPayloads[$vu->id_produk] = $this->buildUnitDetailPayload($vu);
+        }
+
         return view('v_produk.detail', [
-            'judul' => 'Detail Produk',
+            'judul' => $detail->nama_motor,
             'row' => $detail,
-            'fotoProdukTambahan' => $fotoProdukTambahan
+            'fotoProdukTambahan' => $fotoProdukTambahan,
+            'activePayload' => $variantPayloads[$detail->id_produk],
+            'variantPayloads' => $variantPayloads,
         ]);
     }
 

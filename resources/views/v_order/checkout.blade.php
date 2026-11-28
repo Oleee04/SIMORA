@@ -737,28 +737,14 @@
                 <div class="checkout-card">
                     <div class="checkout-card-head">
                         <h3>Metode Pembayaran</h3>
-                        <p>Tunai hanya tersedia untuk pengambilan langsung di showroom.</p>
+                        <p>Pembayaran non-tunai aman via Midtrans SIMORA (dana ditahan hingga Anda konfirmasi terima unit).</p>
                     </div>
 
                     <div class="checkout-card-body">
-                        <div class="payment-grid">
+                        <div class="payment-grid" style="grid-template-columns:1fr;">
 
-                            <label class="payment-option" id="tunaiOptionLabel">
-                                <input type="radio" name="metode_pembayaran" value="tunai" id="tunaiPayment">
-                                <div class="payment-box">
-                                    <div class="payment-icon">
-                                        <i class="fa fa-money"></i>
-                                    </div>
-
-                                    <div class="payment-info">
-                                        <strong>Tunai</strong>
-                                        <span>Pembayaran langsung saat pengambilan unit di showroom.</span>
-                                    </div>
-
-                                    <div class="payment-check">
-                                        <i class="fa fa-check"></i>
-                                    </div>
-                                </div>
+                            <label class="payment-option" id="tunaiOptionLabel" style="display:none;">
+                                <input type="radio" name="metode_pembayaran" value="tunai" id="tunaiPayment" disabled>
                             </label>
 
                             <label class="payment-option">
@@ -1033,10 +1019,7 @@
         }
 
         function enableTunaiPayment() {
-            tunaiPayment.disabled = false;
-            tunaiOptionLabel.classList.remove('disabled');
-            paymentNote.innerHTML = '<i class="fa fa-info-circle"></i> Pembayaran tunai tersedia karena unit diambil langsung di showroom.';
-            updatePaymentButton();
+            disableTunaiPayment();
         }
 
         function disableTunaiPayment() {
@@ -1044,7 +1027,7 @@
             tunaiPayment.disabled = true;
             midtransPayment.checked = true;
             tunaiOptionLabel.classList.add('disabled');
-            paymentNote.innerHTML = '<i class="fa fa-info-circle"></i> Pengiriman ekspedisi wajib menggunakan pembayaran non tunai via Midtrans.';
+            paymentNote.innerHTML = '<i class="fa fa-shield"></i> Semua transaksi menggunakan pembayaran non-tunai Midtrans SIMORA dengan perlindungan dana escrow.';
             updatePaymentButton();
         }
 

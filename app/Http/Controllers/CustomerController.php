@@ -87,16 +87,34 @@ class CustomerController extends Controller
         $request->validate([
             'nama' => 'required|string|max:255',
             'email' => 'required|email|max:255|unique:user,email',
+            'hp' => 'nullable|string|min:9|max:20',
+            'role_daftar' => 'nullable|in:customer,penjual',
             'password' => 'required|min:6|confirmed',
         ]);
+
+        $isPenjual = $request->input('role_daftar') === 'penjual';
 
         $user = User::create([
             'nama' => $request->nama,
             'email' => $request->email,
-            'role' => '2',
+            'hp' => $request->hp,
+            'role' => $isPenjual ? '4' : '2',
             'status' => 1,
+            'is_verified' => $isPenjual ? false : true,
             'password' => Hash::make($request->password),
         ]);
+
+        if ($isPenjual) {
+            \App\Models\ShowroomProfile::create([
+                'id_user' => $user->id_user,
+                'nama_showroom' => $request->nama,
+                'slug' => \Illuminate\Support\Str::slug($request->nama) . '-' . strtolower($user->id_user),
+                'kontak_wa' => $request->hp,
+            ]);
+
+            return redirect()->route('login')
+                ->with('success', 'Akun Showroom berhasil dibuat. Silakan login dan lengkapi profil; akun Anda akan diverifikasi oleh Admin sebelum dapat menayangkan iklan.');
+        }
 
         $firstName = explode(' ', $request->nama)[0];
         $id_customer = Customer::generateCustomerId($firstName);
@@ -107,7 +125,7 @@ class CustomerController extends Controller
         ]);
 
         return redirect()->route('login')
-            ->with('success', 'Akun berhasil dibuat. Silakan login.');
+            ->with('success', 'Akun Customer berhasil dibuat. Silakan login.');
     }
 
     public function login(Request $request)

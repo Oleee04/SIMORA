@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ChatAccessLog;
 use App\Models\Favorit;
 use App\Models\Laporan;
+use App\Models\Percakapan;
 use App\Models\Produk;
 use App\Models\UlasanPenjual;
 use App\Models\User;
@@ -168,9 +170,27 @@ class MarketplaceInteraksiController extends Controller
             ->orderByDesc('created_at')
             ->get();
 
+        // Cari percakapan yang terkait langsung dengan tiap laporan agar Admin bisa membuka chat secara tercatat (audit log)
+        $chatMap = [];
+        foreach ($laporans as $lap) {
+            $q = Percakapan::query();
+            $q->where(function ($sub) use ($lap) {
+                $sub->where('pembeli_id', $lap->pelapor_id)
+                    ->orWhere('penjual_id', $lap->pelapor_id);
+                if (in_array($lap->target_tipe, ['iklan', 'produk'], true) && $lap->target_id) {
+                    $sub->orWhere('id_produk', $lap->target_id);
+                }
+                if ($lap->target_tipe === 'penjual' && $lap->target_id) {
+                    $sub->orWhere('penjual_id', $lap->target_id);
+                }
+            });
+            $chatMap[$lap->id] = $q->orderByDesc('updated_at')->take(3)->get();
+        }
+
         return view('backend.v_laporan.index', [
-            'judul' => 'Laporan Iklan & Penjual',
+            'judul' => 'Laporan & Sengketa',
             'laporans' => $laporans,
+            'chatMap' => $chatMap,
         ]);
     }
 
@@ -271,5 +291,48 @@ class MarketplaceInteraksiController extends Controller
 
         return redirect()->route('backend.laporan_pengguna.index')
             ->with('success', 'Akun "' . $targetUser->nama . '" berhasil diblokir dan iklan aktifnya disembunyikan.');
+    }
+
+    /**
+     * Admin membuka percakapan HANYA jika ada laporan terkait, dan setiap akses wajib dicatat di chat_access_logs.
+     */
+    public function adminInspectChat(Request $request, int $laporanId, int $percakapanId)
+    {
+        $laporan = Laporan::findOrFail($laporanId);
+        $percakapan = Percakapan::with(['produk', 'pembeli', 'penjual', 'pesans.pengirim'])
+            ->findOrFail($percakapanId);
+
+        // Validasi bahwa laporan benar-benar berkaitan dengan percakapan ini (produk atau pihak terlibat)
+        $isRelated = false;
+        if ($laporan->pelapor_id === $percakapan->pembeli_id || $laporan->pelapor_id === $percakapan->penjual_id) {
+            $isRelated = true;
+        }
+        if (in_array($laporan->target_tipe, ['iklan', 'produk'], true) && $laporan->target_id === $percakapan->id_produk) {
+            $isRelated = true;
+        }
+        if ($laporan->target_tipe === 'penjual' && $laporan->target_id === $percakapan->penjual_id) {
+            $isRelated = true;
+        }
+
+        if (!$isRelated) {
+            abort(403, 'Admin hanya dapat membuka percakapan yang terkait langsung dengan laporan aktif.');
+        }
+
+        // Catat audit log akses chat oleh Admin
+        ChatAccessLog::create([
+            'admin_id' => Auth::user()->id_user,
+            'percakapan_id' => $percakapan->id,
+            'laporan_id' => $laporan->id,
+            'alasan' => 'Audit moderasi laporan #' . $laporan->id . ': ' . $laporan->alasan,
+            'ip_address' => $request->ip(),
+            'user_agent' => substr((string) $request->userAgent(), 0, 255),
+            'created_at' => now(),
+        ]);
+
+        return view('backend.v_laporan.chat-audit', [
+            'judul' => 'Audit Chat Laporan #' . $laporan->id,
+            'laporan' => $laporan,
+            'percakapan' => $percakapan,
+        ]);
     }
 }

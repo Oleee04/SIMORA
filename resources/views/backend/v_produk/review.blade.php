@@ -6,7 +6,7 @@
         <div>
             <h3 class="fw-bold mb-1" style="color:#111827;">Review Iklan Motor</h3>
             <p class="text-muted mb-0" style="font-size:13.5px;">
-                Periksa kelayakan data, foto, dan dokumen privat sebelum menayangkan iklan ke katalog &amp; showroom 3D.
+                Periksa kelayakan data motor, warna, foto asli, dan dokumen surat privat sebelum menayangkan iklan ke marketplace. Admin tidak mengubah harga atau isi iklan.
             </p>
         </div>
         <a href="{{ route('backend.produk.index') }}" class="btn btn-dark fw-bold" style="border-radius:12px;">
@@ -78,7 +78,10 @@
                                     <div>
                                         <div class="fw-bold" style="color:#111827;">{{ $row->nama_motor }}</div>
                                         <div class="text-muted" style="font-size:12px;">
-                                            {{ $row->merk }} · {{ $row->tahun }} · {{ $row->kapasitas_mesin }} cc · {{ ucfirst($row->kondisi) }}
+                                            {{ $row->merk }} · {{ $row->model_motor ?? '-' }} · {{ $row->tahun }} · {{ $row->kapasitas_mesin }} cc · Warna: <strong>{{ $row->warna ?? 'Standar' }}</strong> · {{ ucfirst($row->kondisi) }}
+                                            @if ($row->model_3d)
+                                                · <span class="badge bg-info text-dark">3D</span>
+                                            @endif
                                         </div>
                                         @if ($row->alasan_tolak)
                                             <div class="text-danger mt-1" style="font-size:12px;font-weight:600;">

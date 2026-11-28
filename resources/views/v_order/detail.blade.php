@@ -1033,6 +1033,56 @@
                                     <span>Total Bayar</span>
                                     <span>Rp {{ number_format($totalPayment, 0, ',', '.') }}</span>
                                 </div>
+
+                                @php $stTrx = $order->status_transaksi ?? ucfirst($order->status); @endphp
+                                <div style="margin-top:16px;padding:14px;border-radius:12px;background:#f8fafc;border:1.5px solid #e2e8f0;">
+                                    <div style="font-size:13px;font-weight:800;color:#111;margin-bottom:6px;">
+                                        Status Transaksi Escrow: <span style="color:#dc2626;">{{ $stTrx }}</span>
+                                    </div>
+                                    @if ($order->bukti_serah_terima)
+                                        <div style="font-size:12.5px;margin-bottom:8px;">
+                                            <a href="{{ asset('storage/bukti-transaksi/' . $order->bukti_serah_terima) }}" target="_blank" style="color:#dc2626;font-weight:700;text-decoration:underline;">
+                                                <i class="fa fa-image"></i> Lihat Bukti Serah Terima dari Showroom
+                                            </a>
+                                        </div>
+                                    @endif
+                                    @if ($order->sengketa_alasan)
+                                        <div style="font-size:12.5px;color:#991b1b;font-weight:700;margin-bottom:8px;">
+                                            Sengketa dibuka: {{ $order->sengketa_alasan }}
+                                        </div>
+                                    @endif
+                                    @if ($order->keputusan_admin)
+                                        <div style="font-size:12.5px;color:#111;font-weight:700;margin-bottom:8px;">
+                                            Keputusan Admin: {{ $order->keputusan_admin }}
+                                        </div>
+                                    @endif
+
+                                    @if (!($isAdmin ?? false) && in_array($stTrx, ['Dibayar', 'Serah Terima'], true) && $order->escrow_released_at === null)
+                                        <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px;">
+                                            <form action="{{ route('order.konfirmasi_selesai', $order->id_order) }}" method="POST" style="margin:0;">
+                                                @csrf
+                                                <button type="submit" style="width:100%;padding:11px 14px;border:none;border-radius:10px;background:#16a34a;color:#fff;font-weight:800;font-size:13.5px;cursor:pointer;"
+                                                    onclick="return confirm('Pastikan Anda sudah menerima motor dan surat-suratnya dengan baik. Dana akan diteruskan ke showroom. Lanjutkan?')">
+                                                    <i class="fa fa-check-circle"></i> Konfirmasi Terima Unit (Selesaikan Transaksi)
+                                                </button>
+                                            </form>
+
+                                            <details style="background:#fff;border:1px solid #fecaca;border-radius:10px;padding:10px;">
+                                                <summary style="font-size:12.5px;font-weight:800;color:#dc2626;cursor:pointer;">
+                                                    <i class="fa fa-exclamation-triangle"></i> Ada kendala? Ajukan Sengketa ke Admin
+                                                </summary>
+                                                <form action="{{ route('order.sengketa', $order->id_order) }}" method="POST" enctype="multipart/form-data" style="margin-top:10px;display:flex;flex-direction:column;gap:8px;">
+                                                    @csrf
+                                                    <textarea name="alasan" rows="2" required minlength="10" placeholder="Jelaskan kendala unit/surat secara detail..." style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:8px;font-size:12.5px;"></textarea>
+                                                    <input type="file" name="bukti" accept=".jpg,.jpeg,.png,.webp" style="font-size:12px;">
+                                                    <button type="submit" style="padding:8px 12px;border:none;border-radius:8px;background:#dc2626;color:#fff;font-weight:700;font-size:12.5px;cursor:pointer;">
+                                                        Kirim Sengketa (Tahan Dana)
+                                                    </button>
+                                                </form>
+                                            </details>
+                                        </div>
+                                    @endif
+                                </div>
                             </div>
                         </div>
 

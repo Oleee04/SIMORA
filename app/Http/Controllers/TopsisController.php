@@ -618,4 +618,51 @@ class TopsisController extends Controller
     {
         return $this->topsis->nilaiKapasitas($kapasitas);
     }
+
+    /**
+     * Halaman Rekomendasi SPK TOPSIS untuk Customer (mempertahankan rumus TOPSIS yang ada).
+     */
+    public function rekomendasiPublik(Request $request)
+    {
+        $merkFilter = trim((string) $request->query('merk', ''));
+        $hargaMax = $request->query('harga_max');
+
+        $query = Produk::tayang();
+        if ($merkFilter !== '') {
+            $query->where('merk', $merkFilter);
+        }
+        if (is_numeric($hargaMax) && (float) $hargaMax > 0) {
+            $query->where('harga', '<=', (float) $hargaMax);
+        }
+
+        $produks = $query->orderByDesc('created_at')->take(50)->get();
+        $matriks = [];
+        $produkMap = [];
+        $i = 1;
+
+        foreach ($produks as $p) {
+            $produkMap[$p->id_produk] = $p;
+            $matriks[] = [
+                'id_produk' => $p->id_produk,
+                'kode_alternatif' => 'A' . $i++,
+                'nama_motor' => $p->nama_motor,
+                'C1' => $this->topsis->nilaiTahun((int) $p->tahun),
+                'C2' => $this->topsis->nilaiKondisi((string) $p->kondisi),
+                'C3' => $this->topsis->nilaiHarga((float) $p->harga),
+                'C4' => $this->topsis->nilaiKapasitas((int) $p->kapasitas_mesin),
+            ];
+        }
+
+        $hasil = $this->topsis->hitung($matriks, 'katalog_tayang');
+        $merks = \App\Models\Merk::aktif()->get();
+
+        return view('v_marketplace.rekomendasi-spk', [
+            'judul' => 'Rekomendasi Motor SPK TOPSIS',
+            'hasil' => $hasil,
+            'produkMap' => $produkMap,
+            'merks' => $merks,
+            'merkFilter' => $merkFilter,
+            'hargaMax' => $hargaMax,
+        ]);
+    }
 }

@@ -242,7 +242,7 @@
         <div class="brand">
             <img src="{{ asset('image/simora-logo-light.svg') }}" alt="SIMORA" class="brand-logo" style="width:auto;height:54px;">
             <h1>SIMO<span>RA</span></h1>
-            <p>Create your customer account</p>
+            <p>Daftar Akun Marketplace Motor Bekas</p>
         </div>
 
         @if ($errors->any())
@@ -259,16 +259,44 @@
             @csrf
 
             <div class="form-group">
-                <label class="form-label">Nama Lengkap</label>
+                <label class="form-label">Daftar Sebagai</label>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                    <label style="border:1.5px solid #e5e7eb;border-radius:8px;padding:9px 10px;display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;cursor:pointer;">
+                        <input type="radio" name="role_daftar" value="customer" {{ old('role_daftar', 'customer') === 'customer' ? 'checked' : '' }}>
+                        Pembeli (Customer)
+                    </label>
+                    <label style="border:1.5px solid #e5e7eb;border-radius:8px;padding:9px 10px;display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;cursor:pointer;">
+                        <input type="radio" name="role_daftar" value="penjual" {{ old('role_daftar') === 'penjual' ? 'checked' : '' }}>
+                        Showroom (Penjual)
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Nama Lengkap / Nama Showroom</label>
                 <div class="input-wrap">
                     <i class="fa fa-user-o left-icon"></i>
                     <input 
                         type="text" 
                         name="nama" 
                         class="form-control" 
-                        placeholder="Masukkan nama lengkap"
+                        placeholder="Masukkan nama lengkap atau nama showroom"
                         value="{{ old('nama') }}"
                         required
+                    >
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Nomor HP / WhatsApp</label>
+                <div class="input-wrap">
+                    <i class="fa fa-phone left-icon"></i>
+                    <input 
+                        type="text" 
+                        name="hp" 
+                        class="form-control" 
+                        placeholder="Contoh: 081234567890"
+                        value="{{ old('hp') }}"
                     >
                 </div>
             </div>

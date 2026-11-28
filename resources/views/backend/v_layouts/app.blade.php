@@ -1362,16 +1362,16 @@
                 </li>
 
                 <li>
-                    <a href="{{ route('backend.produk.index') }}"
-                        class="{{ request()->routeIs('backend.produk.*') ? 'active' : '' }}">
-                        <i class="fas fa-motorcycle"></i>
-                        <span>Data Motor</span>
+                    <a href="{{ route('backend.user.index') }}"
+                        class="{{ request()->routeIs('backend.user.*') ? 'active' : '' }}">
+                        <i class="fas fa-user-check"></i>
+                        <span>Pengguna &amp; Showroom</span>
                     </a>
                 </li>
 
                 <li>
                     <a href="{{ route('backend.review.index') }}"
-                        class="{{ request()->routeIs('backend.review.*') ? 'active' : '' }}">
+                        class="{{ request()->routeIs('backend.review.*') || request()->routeIs('backend.produk.*') ? 'active' : '' }}">
                         <i class="fas fa-clipboard-check"></i>
                         <span>Review Iklan</span>
                         @if (($backendPendingReviewCount ?? 0) > 0)
@@ -1389,10 +1389,34 @@
                 </li>
 
                 <li>
+                    <a href="{{ route('backend.pesanan.index') }}"
+                        class="{{ request()->routeIs('backend.pesanan.*') || request()->routeIs('pesanan.*') ? 'active' : '' }}">
+                        <i class="fas fa-cart-shopping"></i>
+                        <span>Transaksi</span>
+                    </a>
+                </li>
+
+                <li>
+                    <a href="{{ route('backend.pencairan.index') }}"
+                        class="{{ request()->routeIs('backend.pencairan.*') ? 'active' : '' }}">
+                        <i class="fas fa-money-bill-transfer"></i>
+                        <span>Pencairan Dana</span>
+                    </a>
+                </li>
+
+                <li>
+                    <a href="{{ route('backend.refund.index') }}"
+                        class="{{ request()->routeIs('backend.refund.*') ? 'active' : '' }}">
+                        <i class="fas fa-rotate-left"></i>
+                        <span>Refund</span>
+                    </a>
+                </li>
+
+                <li>
                     <a href="{{ route('backend.laporan_pengguna.index') }}"
                         class="{{ request()->routeIs('backend.laporan_pengguna.*') ? 'active' : '' }}">
                         <i class="fas fa-flag"></i>
-                        <span>Laporan Pengguna</span>
+                        <span>Laporan &amp; Sengketa</span>
                         @if (($backendLaporanMasukCount ?? 0) > 0)
                             <b class="sidebar-badge">{{ $backendLaporanMasukCount }}</b>
                         @endif
@@ -1400,26 +1424,10 @@
                 </li>
 
                 <li>
-                    <a href="{{ route('backend.customer.index') }}"
-                        class="{{ request()->routeIs('backend.customer.*') ? 'active' : '' }}">
-                        <i class="fas fa-users"></i>
-                        <span>Data Pelanggan</span>
-                    </a>
-                </li>
-
-                <li>
-                    <a href="{{ route('backend.pesanan.index') }}"
-                        class="{{ request()->routeIs('backend.pesanan.*') || request()->routeIs('pesanan.*') ? 'active' : '' }}">
-                        <i class="fas fa-cart-shopping"></i>
-                        <span>Pesanan</span>
-                    </a>
-                </li>
-
-                <li>
-                    <a href="{{ route('kasir.index') }}"
-                        class="{{ request()->routeIs('kasir.*') ? 'active' : '' }}">
-                        <i class="fas fa-cash-register"></i>
-                        <span>Kasir Showroom</span>
+                    <a href="{{ route('backend.statistik') }}"
+                        class="{{ request()->routeIs('backend.statistik') || request()->routeIs('backend.laporan.penjualan') ? 'active' : '' }}">
+                        <i class="fas fa-chart-line"></i>
+                        <span>Statistik</span>
                     </a>
                 </li>
             </ul>
@@ -1428,22 +1436,14 @@
 
             <ul class="icon-menu">
                 <li class="menu-section-title">
-                    <span>Analisis & Laporan</span>
-                </li>
-
-                <li>
-                    <a href="{{ route('backend.laporan.penjualan') }}"
-                        class="{{ request()->routeIs('backend.laporan.penjualan') ? 'active' : '' }}">
-                        <i class="fas fa-chart-pie"></i>
-                        <span>Laporan Penjualan</span>
-                    </a>
+                    <span>SPK TOPSIS</span>
                 </li>
 
                 <li>
                     <a href="{{ route('backend.topsis.kriteria') }}"
                         class="{{ request()->routeIs('backend.topsis.kriteria*') ? 'active' : '' }}">
                         <i class="fas fa-sliders"></i>
-                        <span>Kriteria &amp; Bobot SPK</span>
+                        <span>Kriteria &amp; Bobot</span>
                     </a>
                 </li>
 
@@ -1451,7 +1451,7 @@
                     <a href="{{ route('backend.topsis.manual') }}"
                         class="{{ request()->routeIs('backend.topsis.manual') || request()->routeIs('backend.topsis.prosesManual') ? 'active' : '' }}">
                         <i class="fas fa-calculator"></i>
-                        <span>Hitung Manual TOPSIS</span>
+                        <span>Hitung Manual</span>
                     </a>
                 </li>
 
@@ -1459,7 +1459,7 @@
                     <a href="{{ route('backend.topsis.index') }}"
                         class="{{ request()->routeIs('backend.topsis.index') || request()->routeIs('backend.topsis.hasil') || request()->routeIs('backend.topsis.upload') ? 'active' : '' }}">
                         <i class="fas fa-file-excel"></i>
-                        <span>TOPSIS (Upload Excel)</span>
+                        <span>Upload Excel &amp; Langkah</span>
                     </a>
                 </li>
 
@@ -1467,7 +1467,7 @@
                     <a href="{{ route('backend.topsis.tentang') }}"
                         class="{{ request()->routeIs('backend.topsis.tentang') ? 'active' : '' }}">
                         <i class="fas fa-circle-info"></i>
-                        <span>Tentang SPK TOPSIS</span>
+                        <span>Tentang TOPSIS</span>
                     </a>
                 </li>
             </ul>
@@ -1476,24 +1476,14 @@
 
             <ul class="icon-menu">
                 <li class="menu-section-title">
-                    <span>Pengaturan</span>
+                    <span>Akun</span>
                 </li>
-
-                @if (Auth::user()->isSuperAdmin())
-                    <li>
-                        <a href="{{ route('backend.user.index') }}"
-                            class="{{ request()->routeIs('backend.user.*') ? 'active' : '' }}">
-                            <i class="fas fa-user-gear"></i>
-                            <span>Manajemen User</span>
-                        </a>
-                    </li>
-                @endif
 
                 <li>
                     <a href="{{ route('backend.profil') }}"
                         class="{{ request()->routeIs('backend.profil*') ? 'active' : '' }}">
                         <i class="fas fa-id-card"></i>
-                        <span>Profile Saya</span>
+                        <span>Profil</span>
                     </a>
                 </li>
 

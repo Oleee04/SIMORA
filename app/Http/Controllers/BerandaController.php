@@ -114,6 +114,62 @@ class BerandaController extends Controller
         ]); 
     } 
 
+    /**
+     * Halaman Statistik Platform Admin (100% data asli dari database).
+     */
+    public function statistikBackend()
+    {
+        $showroomVerified = \App\Models\User::where('role', '4')->where('is_verified', true)->count();
+        $showroomPending = \App\Models\User::where('role', '4')->where('is_verified', false)->count();
+        $totalCustomer = \App\Models\User::where('role', '2')->count();
+        $totalAdminAktif = \App\Models\User::activeAdminCount();
+
+        $totalSaldoDitahan = (float) DB::table('showroom_profiles')->sum('saldo_ditahan');
+        $totalSaldoTersedia = (float) DB::table('showroom_profiles')->sum('saldo_tersedia');
+        $totalOmzetSelesai = (float) DB::table('order')->where('status_transaksi', 'Selesai')->sum('total');
+        $totalKomisi = (float) DB::table('order')->where('status_transaksi', 'Selesai')->sum('komisi_nominal');
+        $komisiPersen = \App\Models\PlatformSetting::getKomisiPersen();
+
+        $produkByStatus = Produk::selectRaw('status_iklan, COUNT(*) as total')
+            ->groupBy('status_iklan')
+            ->pluck('total', 'status_iklan');
+
+        $orderByStatus = DB::table('order')
+            ->selectRaw('status_transaksi, COUNT(*) as total')
+            ->groupBy('status_transaksi')
+            ->pluck('total', 'status_transaksi');
+
+        $showroomStats = DB::table('user as u')
+            ->leftJoin('showroom_profiles as sp', 'u.id_user', '=', 'sp.id_user')
+            ->where('u.role', '4')
+            ->select(
+                'u.id_user',
+                'u.nama',
+                'u.is_verified',
+                DB::raw('COALESCE(sp.saldo_tersedia, 0) as saldo_tersedia'),
+                DB::raw('(SELECT COUNT(*) FROM produk p WHERE p.id_user = u.id_user AND p.status_iklan = "Tayang") as unit_tayang'),
+                DB::raw('(SELECT COUNT(*) FROM produk p WHERE p.id_user = u.id_user AND p.status_iklan = "Terjual") as unit_terjual')
+            )
+            ->orderByDesc('unit_terjual')
+            ->orderByDesc('unit_tayang')
+            ->get();
+
+        return view('backend.v_beranda.statistik', compact(
+            'showroomVerified',
+            'showroomPending',
+            'totalCustomer',
+            'totalAdminAktif',
+            'totalSaldoDitahan',
+            'totalSaldoTersedia',
+            'totalOmzetSelesai',
+            'totalKomisi',
+            'komisiPersen',
+            'produkByStatus',
+            'orderByStatus',
+            'showroomStats'
+        ));
+    }
+
     private function hitungTopsisDashboard()
     {
         // Prioritas analisis untuk motor yang masih tersedia
@@ -252,44 +308,78 @@ class BerandaController extends Controller
         return 1;
     }
 
-    public function index() 
+    public function index(Request $request) 
     { 
         // Produk yang tampil di halaman beranda/customer (hanya yang sudah lolos review & tayang)
         $produk = Produk::with('user')
             ->tayang()
             ->urutanMarketplace()
-            ->paginate(6); 
+            ->paginate(12); 
 
-        // Total motor yang sudah terjual
-        $motorTerjual = Produk::where('status', 'Terjual')->count();
+        // Daftar merk aktif beserta jumlah unit tayang riil
+        $merkCounts = Produk::tayang()
+            ->selectRaw('merk, COUNT(*) as total')
+            ->groupBy('merk')
+            ->pluck('total', 'merk');
 
-        // Total motor yang masih tersedia & tayang
-        $motorTersedia = Produk::tayang()->count();
+        $merks = \App\Models\Merk::aktif()->orderBy('nama')->get()->map(function ($m) use ($merkCounts) {
+            $m->unit_tayang = (int) ($merkCounts[$m->nama] ?? 0);
+            return $m;
+        });
 
-        // Total pelanggan terdaftar
-        $pelangganTerdaftar = DB::table('customer')->count();
-
-        // Total transaksi yang sudah selesai/berhasil
-        $transaksiSelesai = DB::table('order')
-            ->whereIn('status', ['paid', 'completed', 'settlement', 'selesai', 'Selesai'])
-            ->count();
-
-        // Ulasan terbaru dari pelanggan
-        $ulasan = Ulasan::with(['user', 'orderItem.produk'])
-            ->whereNotNull('komentar')
-            ->where('komentar', '!=', '')
-            ->orderBy('created_at', 'desc')
-            ->take(3)
+        // Showroom terverifikasi (Role 4)
+        $showrooms = \App\Models\User::with('showroomProfile')
+            ->where('role', '4')
+            ->where('status', 1)
+            ->where('is_verified', true)
+            ->take(6)
             ->get();
 
+        // Statistik 100% dari data asli
+        $motorTerjual = Produk::where('status', 'Terjual')->count();
+        $motorTersedia = Produk::tayang()->count();
+        $totalShowroom = \App\Models\User::where('role', '4')->where('status', 1)->where('is_verified', true)->count();
+        $pelangganTerdaftar = DB::table('customer')->count();
+        $transaksiSelesai = DB::table('order')
+            ->where(function ($q) {
+                $q->where('status_transaksi', 'Selesai')
+                    ->orWhereIn('status', ['paid', 'completed']);
+            })
+            ->count();
+
+        // Top 3 Rekomendasi SPK TOPSIS dari unit yang sedang Tayang
+        $topsisService = app(\App\Services\TopsisService::class);
+        $kandidatSpk = Produk::tayang()->orderByDesc('created_at')->take(30)->get();
+        $matriksSpk = [];
+        $produkSpkMap = [];
+        $idx = 1;
+        foreach ($kandidatSpk as $p) {
+            $produkSpkMap[$p->id_produk] = $p;
+            $matriksSpk[] = [
+                'id_produk' => $p->id_produk,
+                'kode_alternatif' => 'A' . $idx++,
+                'nama_motor' => $p->nama_motor,
+                'C1' => $topsisService->nilaiTahun((int) $p->tahun),
+                'C2' => $topsisService->nilaiKondisi((string) $p->kondisi),
+                'C3' => $topsisService->nilaiHarga((float) $p->harga),
+                'C4' => $topsisService->nilaiKapasitas((int) $p->kapasitas_mesin),
+            ];
+        }
+        $hasilSpk = $topsisService->hitung($matriksSpk, 'beranda');
+        $topSpk = array_slice($hasilSpk['ranking'] ?? [], 0, 3);
+
         return view('v_beranda.index', [ 
-            'judul' => 'Halaman Beranda', 
+            'judul' => 'Beranda', 
             'produk' => $produk,
+            'merks' => $merks,
+            'showrooms' => $showrooms,
             'motorTerjual' => $motorTerjual,
             'motorTersedia' => $motorTersedia,
+            'totalShowroom' => $totalShowroom,
             'pelangganTerdaftar' => $pelangganTerdaftar,
             'transaksiSelesai' => $transaksiSelesai,
-            'ulasan' => $ulasan,
+            'topSpk' => $topSpk,
+            'produkSpkMap' => $produkSpkMap,
         ]); 
     } 
 }

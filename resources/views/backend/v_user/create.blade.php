@@ -355,20 +355,14 @@
                                                 <option value="" {{ old('role') == '' ? 'selected' : '' }}>
                                                     Pilih Hak Akses
                                                 </option>
-                                                    <option value="2" {{ old('role') == '2' ? 'selected' : '' }}>
-                                                    Customer
+                                                <option value="2" {{ old('role') == '2' ? 'selected' : '' }}>
+                                                    Customer (Pembeli)
                                                 </option>
                                                 <option value="4" {{ old('role') == '4' ? 'selected' : '' }}>
-                                                    Mitra Showroom
-                                                </option>
-                                                <option value="3" {{ old('role') == '3' ? 'selected' : '' }}>
-                                                    Kasir
-                                                </option>
-                                                <option value="1" {{ old('role') == '1' ? 'selected' : '' }}>
-                                                    Super Admin
+                                                    Penjual (Showroom)
                                                 </option>
                                                 <option value="0" {{ old('role') == '0' ? 'selected' : '' }}>
-                                                    Admin
+                                                    Admin (Pemilik Platform)
                                                 </option>
                                             </select>
 

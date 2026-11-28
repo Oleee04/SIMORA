@@ -1,0 +1,405 @@
+/* =========================================================================
+   SIMORA MARKETPLACE — MAXIMALISM + NEUMORPHISM THEME
+   Palette: Merah (#dc2626), Hitam (#111111), Putih (#ffffff), Soft Neu (#eef1f5)
+   High-contrast typography, responsive, clean marketplace layout
+   ========================================================================= */
+
+:root {
+    --simora-red: #dc2626;
+    --simora-red-dark: #b91c1c;
+    --simora-black: #111111;
+    --simora-white: #ffffff;
+    --simora-surface: #f2f4f8;
+    --simora-muted: #4b5563;
+    --neu-shadow: 8px 8px 18px rgba(17, 17, 17, 0.08), -8px -8px 18px rgba(255, 255, 255, 0.95);
+    --neu-shadow-hover: 12px 12px 24px rgba(17, 17, 17, 0.12), -8px -8px 20px rgba(255, 255, 255, 1);
+    --neu-inset: inset 4px 4px 10px rgba(17, 17, 17, 0.07), inset -4px -4px 10px rgba(255, 255, 255, 0.9);
+}
+
+body.simora-marketplace {
+    background: var(--simora-surface) !important;
+    color: var(--simora-black) !important;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+.simora-marketplace .site-header {
+    background: var(--simora-white) !important;
+    border-bottom: 2px solid var(--simora-black) !important;
+    box-shadow: 0 6px 20px rgba(17, 17, 17, 0.06) !important;
+    position: sticky;
+    top: 0;
+    z-index: 900;
+}
+
+.simora-marketplace .nav-menu > li > a {
+    color: var(--simora-black) !important;
+    font-weight: 800 !important;
+    font-size: 14px !important;
+}
+
+.simora-marketplace .nav-menu > li.active > a,
+.simora-marketplace .nav-menu > li > a:hover {
+    color: var(--simora-red) !important;
+}
+
+.simora-marketplace .nav-menu > li.nav-cta > a {
+    background: var(--simora-red) !important;
+    color: var(--simora-white) !important;
+    border-radius: 999px !important;
+    padding: 8px 16px !important;
+    border: 2px solid var(--simora-black) !important;
+    box-shadow: 3px 3px 0 var(--simora-black) !important;
+}
+
+/* HERO MAXIMALISM + NEUMORPHISM */
+.mp-hero {
+    background: var(--simora-black);
+    color: var(--simora-white);
+    border-radius: 28px;
+    padding: 36px 34px;
+    margin: 12px 0 28px;
+    border: 3px solid var(--simora-black);
+    box-shadow: 10px 10px 0 var(--simora-red);
+    position: relative;
+    overflow: hidden;
+}
+
+.mp-hero-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--simora-red);
+    color: var(--simora-white);
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: .8px;
+    text-transform: uppercase;
+    padding: 6px 14px;
+    border-radius: 999px;
+    margin-bottom: 14px;
+}
+
+.mp-hero-title {
+    margin: 0 0 10px;
+    font-family: 'Montserrat', 'Inter', sans-serif;
+    font-size: clamp(28px, 4vw, 44px);
+    font-weight: 900;
+    line-height: 1.08;
+    letter-spacing: -1px;
+    color: var(--simora-white);
+}
+
+.mp-hero-title span {
+    color: #ff2e38;
+}
+
+.mp-hero-sub {
+    margin: 0 0 22px;
+    color: #e5e7eb;
+    font-size: 15px;
+    max-width: 680px;
+    line-height: 1.6;
+}
+
+.mp-search-bar {
+    background: var(--simora-white);
+    border-radius: 18px;
+    padding: 10px;
+    display: grid;
+    grid-template-columns: 1.6fr 1fr 1fr auto;
+    gap: 10px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+}
+
+.mp-search-input {
+    border: 2px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 11px 14px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--simora-black);
+    background: #fafafa;
+    width: 100%;
+}
+
+.mp-search-input:focus {
+    outline: none;
+    border-color: var(--simora-red);
+    background: var(--simora-white);
+}
+
+.mp-search-btn {
+    background: var(--simora-red);
+    color: var(--simora-white);
+    border: 2px solid var(--simora-black);
+    border-radius: 12px;
+    padding: 11px 22px;
+    font-size: 14px;
+    font-weight: 900;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: 3px 3px 0 var(--simora-black);
+    transition: transform .15s ease;
+}
+
+.mp-search-btn:hover {
+    background: var(--simora-red-dark);
+    transform: translate(-1px, -1px);
+}
+
+.mp-hero-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 22px;
+}
+
+.mp-hero-stat {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1.5px solid rgba(255, 255, 255, 0.16);
+    border-radius: 14px;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.mp-hero-stat strong {
+    font-size: 18px;
+    font-weight: 900;
+    color: var(--simora-white);
+    display: block;
+    line-height: 1.1;
+}
+
+.mp-hero-stat span {
+    font-size: 12px;
+    color: #d4d4d8;
+    font-weight: 600;
+}
+
+/* SECTION HEADERS */
+.mp-section {
+    margin-bottom: 34px;
+}
+
+.mp-section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.mp-section-tag {
+    display: inline-block;
+    background: var(--simora-black);
+    color: var(--simora-white);
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: .8px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+}
+
+.mp-section-tag--red {
+    background: var(--simora-red);
+}
+
+.mp-section-title {
+    margin: 0;
+    font-family: 'Montserrat', 'Inter', sans-serif;
+    font-size: 26px;
+    font-weight: 900;
+    color: var(--simora-black);
+    letter-spacing: -0.5px;
+}
+
+.mp-section-title span {
+    color: var(--simora-red);
+}
+
+/* NEUMORPHIC BRAND CHIPS */
+.mp-brand-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 14px;
+}
+
+.mp-brand-card {
+    background: var(--simora-surface);
+    border: 2px solid var(--simora-white);
+    border-radius: 18px;
+    padding: 14px 16px;
+    box-shadow: var(--neu-shadow);
+    text-decoration: none !important;
+    color: var(--simora-black) !important;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+
+.mp-brand-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--neu-shadow-hover);
+    border-color: var(--simora-red);
+}
+
+.mp-brand-card strong {
+    font-size: 15px;
+    font-weight: 900;
+}
+
+.mp-brand-card span {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--simora-red);
+}
+
+/* PRODUCT GRID CARDS (MAXIMALISM + NEUMORPHISM) */
+.mp-product-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
+    gap: 22px;
+}
+
+.mp-card {
+    background: var(--simora-white);
+    border: 2px solid var(--simora-black);
+    border-radius: 22px;
+    overflow: hidden;
+    box-shadow: 6px 6px 0 var(--simora-black);
+    display: flex;
+    flex-direction: column;
+    text-decoration: none !important;
+    color: var(--simora-black) !important;
+    transition: transform .18s ease, box-shadow .18s ease;
+}
+
+.mp-card:hover {
+    transform: translate(-3px, -3px);
+    box-shadow: 9px 9px 0 var(--simora-red);
+}
+
+.mp-card-media {
+    position: relative;
+    height: 205px;
+    background: var(--simora-surface);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    border-bottom: 2px solid var(--simora-black);
+}
+
+.mp-card-media img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+}
+
+.mp-card-badges {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.mp-badge {
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 900;
+    text-transform: uppercase;
+}
+
+.mp-badge--black { background: var(--simora-black); color: var(--simora-white); }
+.mp-badge--red { background: var(--simora-red); color: var(--simora-white); }
+.mp-badge--white { background: var(--simora-white); color: var(--simora-black); border: 1.5px solid var(--simora-black); }
+
+.mp-card-body {
+    padding: 16px 18px 18px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+.mp-card-title {
+    margin: 0 0 6px;
+    font-size: 17px;
+    font-weight: 900;
+    color: var(--simora-black);
+    line-height: 1.25;
+}
+
+.mp-card-price {
+    font-size: 21px;
+    font-weight: 900;
+    color: var(--simora-red);
+    margin-bottom: 10px;
+    letter-spacing: -0.4px;
+}
+
+.mp-card-specs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+}
+
+.mp-spec-pill {
+    background: var(--simora-surface);
+    box-shadow: var(--neu-inset);
+    color: var(--simora-black);
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 4px 9px;
+    border-radius: 8px;
+}
+
+.mp-card-seller {
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1.5px dashed #e5e7eb;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--simora-muted);
+}
+
+.mp-btn-outline {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: var(--simora-white);
+    color: var(--simora-black) !important;
+    border: 2px solid var(--simora-black);
+    border-radius: 12px;
+    padding: 9px 16px;
+    font-size: 13.5px;
+    font-weight: 900;
+    text-decoration: none !important;
+    box-shadow: 3px 3px 0 var(--simora-black);
+}
+
+.mp-btn-outline:hover {
+    background: var(--simora-black);
+    color: var(--simora-white) !important;
+}
+
+@media (max-width: 860px) {
+    .mp-search-bar {
+        grid-template-columns: 1fr;
+    }
+    .mp-hero {
+        padding: 24px 20px;
+    }
+}

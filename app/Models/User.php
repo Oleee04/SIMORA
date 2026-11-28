@@ -50,17 +50,20 @@ class User extends Authenticatable
     {
         $map = [
             0 => 'A', // Admin
-            1 => 'S', // SuperAdmin
             2 => 'C', // Customer
-            3 => 'K', // Kasir
-            4 => 'M', // Mitra Showroom
+            4 => 'M', // Penjual (Showroom)
         ];
 
-        return $map[$role] ?? 'X'; // 'X' sebagai default jika role tidak ditemukan
+        return $map[(int) $role] ?? 'X';
     }
 
     public static function generateUserId($roleCode)
     {
+        // Terima baik angka role ('0','2','4') maupun kode huruf ('A','C','M')
+        if (is_numeric($roleCode)) {
+            $roleCode = self::getRoleCode($roleCode);
+        }
+
         $roleCode = strtoupper($roleCode);
         $prefix = 'U' . $roleCode;
 
@@ -79,14 +82,27 @@ class User extends Authenticatable
         return $this->hasOne(Customer::class, 'id_user', 'id_user');
     }
 
-    public function isAdmin(): bool
+    public function produk()
     {
-        return in_array((string) $this->role, ['0', '1'], true);
+        return $this->hasMany(Produk::class, 'id_user', 'id_user');
     }
 
+    public function showroomProfile()
+    {
+        return $this->hasOne(ShowroomProfile::class, 'id_user', 'id_user');
+    }
+
+    public function isAdmin(): bool
+    {
+        return (string) $this->role === '0';
+    }
+
+    /**
+     * Alias kompatibilitas: Super Admin sudah disatukan ke Admin (0).
+     */
     public function isSuperAdmin(): bool
     {
-        return (string) $this->role === '1';
+        return $this->isAdmin();
     }
 
     public function isCustomer(): bool
@@ -96,38 +112,49 @@ class User extends Authenticatable
 
     public function isKasir(): bool
     {
-        return (string) $this->role === '3';
+        return false;
     }
 
-    public function isMitra(): bool
+    public function isPenjual(): bool
     {
         return (string) $this->role === '4';
     }
 
-    /**
-     * Pengguna yang boleh membeli/menjual (Customer & Mitra Showroom).
-     */
+    public function isMitra(): bool
+    {
+        return $this->isPenjual();
+    }
+
+    public function isVerifiedPenjual(): bool
+    {
+        return $this->isPenjual() && (bool) $this->is_verified;
+    }
+
     public function isPembeliPenjual(): bool
     {
         return in_array((string) $this->role, ['2', '4'], true);
     }
 
-    /**
-     * Pengguna yang boleh membuka menu Kasir (Kasir, Admin, SuperAdmin).
-     */
     public function canAccessKasir(): bool
     {
-        return in_array((string) $this->role, ['0', '1', '3'], true);
+        return false;
+    }
+
+    public static function activeAdminCount(?string $excludeIdUser = null): int
+    {
+        $q = self::where('role', '0')->where('status', 1);
+        if ($excludeIdUser !== null) {
+            $q->where('id_user', '!=', $excludeIdUser);
+        }
+        return $q->count();
     }
 
     public function roleLabel(): string
     {
         return [
             '0' => 'Admin',
-            '1' => 'Super Admin',
-            '2' => 'Pengguna',
-            '3' => 'Kasir',
-            '4' => 'Mitra Showroom',
+            '2' => 'Customer',
+            '4' => 'Penjual (Showroom)',
         ][(string) $this->role] ?? 'Tidak diketahui';
     }
 

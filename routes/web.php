@@ -18,7 +18,9 @@ use App\Http\Controllers\IklanSayaController;
 use App\Http\Controllers\KasirController;
 use App\Http\Controllers\MarketplaceInteraksiController;
 use App\Http\Controllers\MerkController;
+use App\Http\Controllers\EscrowController;
 use App\Http\Controllers\NotifikasiPencarianController;
+use App\Http\Controllers\PenjualController;
 use App\Models\Order;
 
 Route::get('/', function () { 
@@ -53,8 +55,8 @@ Route::post('backend/logout', [LoginController::class, 'logout'])
     ->name('backend.logout')
     ->middleware('auth');
 
-// Khusus Super Admin: Kelola Akun, Role, & Laporan User
-Route::middleware(['auth', 'role:superadmin'])->group(function () {
+// Seluruh Rute Backend Wajib Login & Role Admin (0). Super Admin sudah disatukan ke Admin (0).
+Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::resource('backend/user', UserController::class, ['as' => 'backend']);
 
     Route::get('backend/laporan/formuser', [UserController::class, 'formUser'])
@@ -62,12 +64,12 @@ Route::middleware(['auth', 'role:superadmin'])->group(function () {
 
     Route::post('backend/laporan/cetakuser', [UserController::class, 'cetakUser'])
         ->name('backend.laporan.cetakuser');
-});
 
-// Seluruh Rute Backend Wajib Login & Role Admin / SuperAdmin (Customer, Kasir, Mitra ditolak 403)
-Route::middleware(['auth', 'role:admin,superadmin'])->group(function () {
     Route::get('backend/beranda', [BerandaController::class, 'berandaBackend'])
         ->name('backend.beranda');
+
+    Route::get('backend/statistik', [BerandaController::class, 'statistikBackend'])
+        ->name('backend.statistik');
 
     // Profil Saya (Admin & Super Admin — role tidak bisa diubah lewat form)
     Route::get('backend/profil', [UserController::class, 'profile'])
@@ -97,6 +99,23 @@ Route::middleware(['auth', 'role:admin,superadmin'])->group(function () {
 
     Route::get('backend/pesanan/invoice/{id}', [OrderController::class, 'invoiceBackend'])
         ->name('pesanan.invoice');
+
+    // Keuangan Admin: Pencairan Dana Showroom, Komisi Platform, Refund & Sengketa
+    Route::get('backend/pencairan', [EscrowController::class, 'adminPencairanIndex'])
+        ->name('backend.pencairan.index');
+    Route::post('backend/pencairan/{id}/approve', [EscrowController::class, 'adminApprovePencairan'])
+        ->name('backend.pencairan.approve');
+    Route::post('backend/pencairan/{id}/reject', [EscrowController::class, 'adminRejectPencairan'])
+        ->name('backend.pencairan.reject');
+    Route::post('backend/komisi', [EscrowController::class, 'adminUpdateKomisi'])
+        ->name('backend.komisi.update');
+
+    Route::get('backend/refund', [EscrowController::class, 'adminRefundIndex'])
+        ->name('backend.refund.index');
+    Route::post('backend/refund/{idOrder}/proses', [EscrowController::class, 'adminProcessRefund'])
+        ->name('backend.refund.proses');
+    Route::post('backend/sengketa/{idOrder}/cairkan', [EscrowController::class, 'adminReleaseDisputeToSeller'])
+        ->name('backend.sengketa.cairkan');
 
     // Route untuk laporan pesanan
     Route::get('backend/laporan/formorderproses', [OrderController::class, 'formOrderProses'])
@@ -156,6 +175,8 @@ Route::middleware(['auth', 'role:admin,superadmin'])->group(function () {
         ->name('backend.laporan_pengguna.hide_ad');
     Route::post('backend/laporan-pengguna/{id}/blokir-akun', [MarketplaceInteraksiController::class, 'adminLaporanBlockUser'])
         ->name('backend.laporan_pengguna.block_user');
+    Route::get('backend/laporan-pengguna/{id}/chat/{percakapanId}', [MarketplaceInteraksiController::class, 'adminInspectChat'])
+        ->name('backend.laporan_pengguna.inspect_chat');
 
     // Route untuk menambahkan & menghapus foto produk
     Route::post('foto-produk/store', [ProdukController::class, 'storeFoto'])
@@ -218,25 +239,50 @@ Route::get('/api/showroom-brands', [ProdukController::class, 'apiShowroomBrands'
 Route::get('/api/showroom-motors', [ProdukController::class, 'apiShowroomMotors'])
     ->name('api.showroom.motors');
 
-// Marketplace Routes: Jual / Titip Jual Motor & Iklan Saya (Wajib Login)
-Route::middleware('auth')->group(function () {
-    Route::get('/jual-motor', [ProdukController::class, 'jualMotor'])
-        ->name('jual.motor');
-    Route::post('/jual-motor', [ProdukController::class, 'prosesJualMotor'])
-        ->name('jual.motor.proses');
+// =========================================================================
+// PORTAL PENJUAL / SHOWROOM (Role 4 — Hanya Data Miliknya Sendiri)
+// =========================================================================
+Route::middleware(['auth', 'role:penjual'])->prefix('penjual')->name('penjual.')->group(function () {
+    Route::get('/', [PenjualController::class, 'dashboard'])->name('dashboard');
+    Route::get('/profil', [PenjualController::class, 'profil'])->name('showroom.profil');
+    Route::put('/profil', [PenjualController::class, 'updateProfil'])->name('showroom.profil.update');
+    Route::get('/rekening', [PenjualController::class, 'rekening'])->name('rekening');
+    Route::put('/rekening', [PenjualController::class, 'updateRekening'])->name('rekening.update');
 
-    Route::get('/iklan-saya', [IklanSayaController::class, 'index'])
-        ->name('iklan.saya.index');
-    Route::get('/iklan-saya/{id}/edit', [IklanSayaController::class, 'edit'])
-        ->name('iklan.saya.edit');
-    Route::put('/iklan-saya/{id}', [IklanSayaController::class, 'update'])
-        ->name('iklan.saya.update');
-    Route::post('/iklan-saya/{id}/status', [IklanSayaController::class, 'updateStatus'])
-        ->name('iklan.saya.status');
-    Route::post('/iklan-saya/{id}/sundul', [IklanSayaController::class, 'sundul'])
-        ->name('iklan.saya.sundul');
-    Route::post('/iklan-saya/bulk', [IklanSayaController::class, 'bulkAction'])
-        ->name('iklan.saya.bulk');
+    // Produk Saya (Daftar dapat dilihat, namun tambah/ubah/ajukan wajib showroom terverifikasi Admin)
+    Route::get('/produk', [PenjualController::class, 'produkIndex'])->name('produk.index');
+    Route::middleware('verified.penjual')->group(function () {
+        Route::get('/produk/tambah', [PenjualController::class, 'produkCreate'])->name('produk.create');
+        Route::post('/produk', [PenjualController::class, 'produkStore'])->name('produk.store');
+        Route::get('/produk/{id}/edit', [PenjualController::class, 'produkEdit'])->name('produk.edit');
+        Route::put('/produk/{id}', [PenjualController::class, 'produkUpdate'])->name('produk.update');
+        Route::delete('/produk/foto/{fotoId}', [PenjualController::class, 'produkDestroyFoto'])->name('produk.foto.destroy');
+        Route::post('/produk/{id}/submit-review', [PenjualController::class, 'produkSubmitReview'])->name('produk.submit_review');
+    });
+
+    Route::get('/pesanan', [PenjualController::class, 'pesananIndex'])->name('pesanan.index');
+    Route::post('/pesanan/{idOrder}/serah-terima', [EscrowController::class, 'penjualSerahTerima'])->name('pesanan.serah_terima');
+    Route::get('/chat', [PenjualController::class, 'chatIndex'])->name('chat.index');
+    Route::get('/janji-cek', [PenjualController::class, 'janjiIndex'])->name('janji.index');
+    Route::get('/saldo', [PenjualController::class, 'saldoIndex'])->name('saldo.index');
+    Route::post('/saldo/ajukan', [EscrowController::class, 'penjualAjukanPencairan'])->name('saldo.ajukan');
+    Route::get('/laporan', [PenjualController::class, 'laporanIndex'])->name('laporan.index');
+    Route::get('/ulasan', [PenjualController::class, 'ulasanIndex'])->name('ulasan.index');
+});
+
+// Alias rute lama ke Portal Penjual
+Route::middleware(['auth', 'role:penjual'])->group(function () {
+    Route::get('/jual-motor', fn () => redirect()->route('penjual.produk.create'))->name('jual.motor');
+    Route::get('/iklan-saya', fn () => redirect()->route('penjual.produk.index'))->name('iklan.saya.index');
+});
+
+// Dokumen surat rahasia (STNK/BPKB): hanya pemilik unit & Admin (dicek di server)
+Route::get('/produk/{id}/dokumen', [ProdukController::class, 'downloadDokumen'])
+    ->middleware('auth')
+    ->name('produk.dokumen');
+
+// Interaksi Marketplace (Wajib Login)
+Route::middleware('auth')->group(function () {
 
     // Chat, Tawar Harga, & Janji Cek Motor
     Route::get('/chat', [ChatController::class, 'index'])->name('chat.index');
@@ -262,7 +308,8 @@ Route::middleware('auth')->group(function () {
     Route::delete('/pencarian-tersimpan/{id}', [NotifikasiPencarianController::class, 'pencarianDestroy'])->name('pencarian.simpan.destroy');
 });
 
-// Bandingkan Motor & Profil Publik Penjual (dapat diakses tanpa login)
+// Bandingkan Motor, Rekomendasi SPK TOPSIS, & Profil Publik Penjual (dapat diakses tanpa login)
+Route::get('/rekomendasi-spk', [TopsisController::class, 'rekomendasiPublik'])->name('spk.rekomendasi');
 Route::get('/bandingkan', [MarketplaceInteraksiController::class, 'bandingkanIndex'])->name('bandingkan.index');
 Route::post('/bandingkan/{id_produk}', [MarketplaceInteraksiController::class, 'bandingkanToggle'])->name('bandingkan.toggle');
 Route::post('/bandingkan-reset', [MarketplaceInteraksiController::class, 'bandingkanReset'])->name('bandingkan.reset');
@@ -358,6 +405,12 @@ Route::middleware('is.customer')->group(function () {
 
     Route::get('/history/{id}/invoice', [OrderController::class, 'invoiceFrontend'])
         ->name('order.invoice');
+
+    Route::post('/history/{idOrder}/konfirmasi-selesai', [EscrowController::class, 'customerKonfirmasiSelesai'])
+        ->name('order.konfirmasi_selesai');
+
+    Route::post('/history/{idOrder}/sengketa', [EscrowController::class, 'customerBukaSengketa'])
+        ->name('order.sengketa');
 
 
     // Route untuk pengiriman

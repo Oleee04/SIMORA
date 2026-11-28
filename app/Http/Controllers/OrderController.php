@@ -9,11 +9,14 @@ use App\Models\Produk;
 use App\Models\Payment;
 use App\Models\Shipping;
 use App\Models\OrderItem;
+use App\Services\EscrowService;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Http\Request;
 use Midtrans\Snap;
 use Midtrans\Config;
+use Midtrans\Transaction;
 
 class OrderController extends Controller
 {
@@ -257,6 +260,8 @@ class OrderController extends Controller
 
     public function checkout(Request $request)
     {
+        app(EscrowService::class)->releaseExpiredOrders();
+
         $cart = session('cart');
 
         if (!$cart || count($cart) === 0) {
@@ -273,11 +278,19 @@ class OrderController extends Controller
 
         $produkList = Produk::whereIn('id_produk', $selectedItems)
             ->where('status', 'Tersedia')
+            ->where('status_iklan', 'Tayang')
             ->get();
 
         if ($produkList->count() === 0) {
             return redirect()->route('order.cart')
-                ->with('error', 'Motor yang dipilih tidak tersedia.');
+                ->with('error', 'Motor yang dipilih tidak tersedia atau sedang dipesan pembeli lain.');
+        }
+
+        // Aturan Wajib: Satu checkout hanya untuk satu showroom
+        $showroomIds = $produkList->pluck('id_user')->filter()->unique();
+        if ($showroomIds->count() > 1) {
+            return redirect()->route('order.cart')
+                ->with('error', 'Satu checkout hanya berlaku untuk satu showroom. Silakan pilih unit dari showroom yang sama terlebih dahulu.');
         }
 
         $checkoutCart = [];
@@ -394,19 +407,12 @@ class OrderController extends Controller
             'ongkir' => 'required|numeric|min:0',
             'estimasi' => 'required',
             'metode_pengiriman' => 'required|in:pickup,ekspedisi',
-            'metode_pembayaran' => 'required|in:tunai,midtrans',
+            'metode_pembayaran' => 'required|in:midtrans',
+        ], [
+            'metode_pembayaran.in' => 'Semua pembayaran di Marketplace SIMORA dilakukan secara non-tunai melalui Midtrans SIMORA demi keamanan escrow.',
         ]);
 
-        if ($request->metode_pengiriman === 'ekspedisi' && $request->metode_pembayaran === 'tunai') {
-            if ($request->expectsJson()) {
-                return response()->json([
-                    'message' => 'Pembayaran tunai hanya tersedia untuk pengambilan langsung di showroom.'
-                ], 422);
-            }
-
-            return redirect()->route('order.checkout.page')
-                ->with('error', 'Pembayaran tunai hanya tersedia untuk pengambilan langsung di showroom.');
-        }
+        app(EscrowService::class)->releaseExpiredOrders();
 
         $customer = Customer::with('user')
             ->where('id_user', Auth::id())
@@ -425,130 +431,91 @@ class OrderController extends Controller
                 ->with('error', 'Data tidak lengkap. Silakan ulangi proses checkout.');
         }
 
-        $metodePembayaran = $request->metode_pembayaran;
-        $metodePengiriman = $request->metode_pengiriman;
-
-        $subtotal = 0;
-
-        foreach ($cart as $id => $qty) {
-            $produk = Produk::find($id);
-
-            if (!$produk) {
-                session()->forget("checkout_cart.$id");
-                continue;
-            }
-
-            $subtotal += $produk->harga;
-        }
-
-        if ($subtotal <= 0) {
-            if ($request->expectsJson()) {
-                return response()->json([
-                    'message' => 'Produk tidak valid atau checkout kosong.'
-                ], 422);
-            }
-
-            return redirect()->route('order.cart')
-                ->with('error', 'Produk tidak valid atau checkout kosong.');
-        }
-
         $ongkir = (int) $request->ongkir;
-        $total = $subtotal + $ongkir;
 
-        $firstProdukId = array_key_first($cart);
-        $firstProduk = Produk::find($firstProdukId);
+        // Transaksi atomik + lockForUpdate pada produk untuk mencegah pembelian ganda & menegakkan 1 checkout = 1 showroom
+        try {
+            $order = DB::transaction(function () use ($cart, $customer, $request, $ongkir) {
+                $produkIds = array_keys($cart);
+                $lockedProduks = Produk::whereIn('id_produk', $produkIds)
+                    ->lockForUpdate()
+                    ->get();
 
-        $namaProduk = $firstProduk && !empty($firstProduk->nama_motor)
-            ? $firstProduk->nama_motor
-            : 'Order';
+                if ($lockedProduks->count() !== count($produkIds)) {
+                    throw new \RuntimeException('Sebagian unit motor tidak ditemukan.');
+                }
 
-        $id_order = $this->generateIdOrder($namaProduk);
+                $showroomIds = $lockedProduks->pluck('id_user')->filter()->unique();
+                if ($showroomIds->count() !== 1) {
+                    throw new \RuntimeException('Satu checkout hanya diperbolehkan untuk satu showroom.');
+                }
 
-        /*
-        |--------------------------------------------------------------------------
-        | MODE SIMULASI
-        |--------------------------------------------------------------------------
-        | Tunai dan Midtrans langsung dianggap paid.
-        | Produk langsung berubah dari Tersedia menjadi Terjual.
-        |
-        | Ambil di Showroom:
-        | - order.status = completed
-        | - shipping.status = sampai
-        |
-        | Kirim via Ekspedisi:
-        | - order.status = paid
-        | - shipping.status = belum dikirim
-        */
-        $order = Order::create([
-            'id_order' => $id_order,
-            'id_customer' => $customer->id_customer,
-            'id_user' => Auth::id(),
-            'status' => $metodePengiriman === 'pickup' ? 'completed' : 'paid',
-            'subtotal' => $subtotal,
-            'total' => $total,
-        ]);
+                foreach ($lockedProduks as $p) {
+                    if ($p->status !== 'Tersedia' || $p->status_iklan !== 'Tayang') {
+                        throw new \RuntimeException('Maaf, unit "' . $p->nama_motor . '" baru saja dipesan atau sudah terjual.');
+                    }
+                }
 
-        Shipping::create([
-            'id_order' => $id_order,
-            'nama_penerima' => $request->nama_penerima,
-            'no_hp' => $request->no_hp,
-            'alamat' => $request->alamat,
-            'provinsi' => $request->provinsi,
-            'kota' => $request->kota,
-            'kode_pos' => $request->kode_pos,
-            'kurir' => $request->kurir,
-            'layanan' => $request->layanan,
-            'ongkir' => $ongkir,
-            'estimasi' => $request->estimasi,
-            'status' => $metodePengiriman === 'pickup' ? 'sampai' : 'belum dikirim',
-        ]);
+                $penjualId = (string) $showroomIds->first();
+                $subtotal = (float) $lockedProduks->sum('harga');
+                $total = $subtotal + $ongkir;
+                $firstProduk = $lockedProduks->first();
+                $id_order = $this->generateIdOrder($firstProduk->nama_motor ?? 'Order');
 
-        foreach ($cart as $id => $qty) {
-            $produk = Produk::find($id);
-
-            if ($produk) {
-                OrderItem::create([
+                $order = Order::create([
                     'id_order' => $id_order,
-                    'id_produk' => $produk->id_produk,
-                    'quantity' => 1,
-                    'harga' => $produk->harga,
+                    'id_customer' => $customer->id_customer,
+                    'id_user' => Auth::id(),
+                    'penjual_id' => $penjualId,
+                    'status' => 'pending',
+                    'status_transaksi' => 'Menunggu Pembayaran',
+                    'subtotal' => $subtotal,
+                    'total' => $total,
+                    'expired_at' => now()->addHours(24),
                 ]);
-            }
-        }
 
-        $order->load(['customer.user', 'shipping', 'orderItems.produk']);
-
-        foreach ($order->orderItems as $item) {
-            if ($item->produk) {
-                $item->produk->update([
-                    'status' => 'Terjual'
+                Shipping::create([
+                    'id_order' => $id_order,
+                    'nama_penerima' => $request->nama_penerima,
+                    'no_hp' => $request->no_hp,
+                    'alamat' => $request->alamat,
+                    'provinsi' => $request->provinsi,
+                    'kota' => $request->kota,
+                    'kode_pos' => $request->kode_pos,
+                    'kurir' => $request->kurir,
+                    'layanan' => $request->layanan,
+                    'ongkir' => $ongkir,
+                    'estimasi' => $request->estimasi,
+                    'status' => 'belum dikirim',
                 ]);
-            }
-        }
 
-        if ($metodePembayaran === 'tunai') {
-            Payment::create([
-                'id_order' => $id_order,
-                'metode' => 'tunai',
-                'status' => 'paid',
-                'no_invoice' => $id_order,
-                'snap_token' => null,
-                'paid_at' => now(),
-            ]);
+                foreach ($lockedProduks as $produk) {
+                    OrderItem::create([
+                        'id_order' => $id_order,
+                        'id_produk' => $produk->id_produk,
+                        'quantity' => 1,
+                        'harga' => $produk->harga,
+                    ]);
 
-            $this->clearCheckoutSession($cart);
+                    // Kunci unit agar tidak bisa dibeli ganda sampai dibayar atau kedaluwarsa
+                    $produk->update([
+                        'status' => 'Dipesan',
+                        'status_iklan' => 'Dipesan',
+                    ]);
+                }
 
+                return $order;
+            });
+        } catch (\Throwable $e) {
             if ($request->expectsJson()) {
-                return response()->json([
-                    'payment_type' => 'tunai',
-                    'redirect_url' => route('order.history'),
-                    'message' => 'Pesanan tunai berhasil dibuat. Status pembayaran sudah tercatat lunas.'
-                ]);
+                return response()->json(['message' => $e->getMessage()], 422);
             }
-
-            return redirect()->route('order.history')
-                ->with('success', 'Pesanan tunai berhasil dibuat. Status pembayaran sudah tercatat lunas.');
+            return redirect()->route('order.cart')->with('error', $e->getMessage());
         }
+
+        $id_order = $order->id_order;
+        $total = $order->total;
+        $order->load(['customer.user', 'shipping', 'orderItems.produk']);
 
         Config::$serverKey = config('midtrans.server_key');
         Config::$isProduction = false;
@@ -578,25 +545,31 @@ class OrderController extends Controller
             $snapTransaction = Snap::createTransaction($params);
         } catch (\Throwable $e) {
             Log::error('Midtrans Snap gagal membuat transaksi: ' . $e->getMessage(), ['id_order' => $id_order]);
-            $order->update(['status' => 'pending']);
+            // Lepas kunci unit jika gagal membuat token Midtrans
+            $order->update(['status' => 'canceled', 'status_transaksi' => 'Dibatalkan']);
+            foreach ($order->orderItems as $item) {
+                if ($item->produk && $item->produk->status_iklan === 'Dipesan') {
+                    $item->produk->update(['status' => 'Tersedia', 'status_iklan' => 'Tayang']);
+                }
+            }
 
             if ($request->expectsJson()) {
                 return response()->json([
-                    'message' => 'Gagal terhubung ke layanan pembayaran Midtrans. Silakan coba lagi atau pilih pembayaran tunai.',
+                    'message' => 'Gagal terhubung ke layanan pembayaran Midtrans Sandbox. Silakan coba lagi.',
                 ], 502);
             }
 
             return redirect()->route('order.checkout.page')
-                ->with('error', 'Gagal terhubung ke layanan pembayaran Midtrans. Silakan coba lagi atau pilih pembayaran tunai.');
+                ->with('error', 'Gagal terhubung ke layanan pembayaran Midtrans Sandbox. Silakan coba lagi.');
         }
 
         Payment::create([
             'id_order' => $id_order,
             'metode' => 'midtrans',
-            'status' => 'paid',
+            'status' => 'pending',
             'no_invoice' => $orderIdMidtrans,
             'snap_token' => $snapTransaction->token,
-            'paid_at' => now(),
+            'paid_at' => null,
         ]);
 
         $this->clearCheckoutSession($cart);
@@ -609,12 +582,12 @@ class OrderController extends Controller
                 'finish_url' => route('order.complete'),
                 'history_url' => route('order.history'),
                 'update_payment_method_url' => route('order.updatePaymentMethod', $id_order),
-                'message' => 'Pesanan berhasil dibuat. Silakan lanjutkan pembayaran melalui Midtrans.'
+                'message' => 'Unit dikunci untuk Anda selama 24 jam. Silakan selesaikan pembayaran melalui Midtrans.'
             ]);
         }
 
         return redirect()->route('order.history')
-            ->with('success', 'Pesanan Midtrans berhasil dibuat. Status pembayaran sudah tercatat lunas.');
+            ->with('success', 'Pesanan dibuat dan unit dikunci. Silakan selesaikan pembayaran melalui Midtrans.');
     }
 
     public function selectPayment()
@@ -742,37 +715,39 @@ class OrderController extends Controller
         }
 
         $status = $request->transaction_status;
+        $fraudStatus = $request->fraud_status ?? null;
+        $escrow = app(EscrowService::class);
 
-        if (in_array($status, ['capture', 'settlement'])) {
-            if ($order->status !== 'paid' && $order->status !== 'completed') {
+        if ($status === 'settlement' || ($status === 'capture' && ($fraudStatus === null || $fraudStatus === 'accept'))) {
+            // Idempoten: notifikasi berulang tidak menambah saldo showroom lagi
+            $escrow->holdEscrowOnPayment($order, 'MIDTRANS');
+
+            $payment->status = 'paid';
+            $payment->paid_at = $payment->paid_at ?? now();
+            $payment->save();
+
+            Log::info("Order {$order->id_order} diverifikasi Midtrans & dana ditahan di escrow SIMORA.");
+        } elseif ($status === 'pending') {
+            Log::info("Callback pending diterima untuk order {$order->id_order}.");
+        } elseif (in_array($status, ['deny', 'cancel', 'expire'], true)) {
+            if ($order->status_transaksi === 'Menunggu Pembayaran') {
+                $order->update([
+                    'status' => 'canceled',
+                    'status_transaksi' => $status === 'expire' ? 'Kedaluwarsa' : 'Dibatalkan',
+                ]);
+                // Lepas kunci unit kembali ke Tayang
                 foreach ($order->orderItems as $item) {
-                    if ($item->produk) {
+                    if ($item->produk && $item->produk->status_iklan === 'Dipesan') {
                         $item->produk->update([
-                            'status' => 'Terjual'
+                            'status' => 'Tersedia',
+                            'status_iklan' => 'Tayang',
                         ]);
                     }
                 }
+                $payment->status = $status === 'expire' ? 'expired' : 'failed';
+                $payment->save();
             }
-
-            if ($order->status !== 'completed') {
-                $order->status = 'paid';
-            }
-
-            $payment->status = 'paid';
-            $payment->paid_at = now();
-
-            Log::info("Order {$order->id_order} berhasil dibayar");
-        } elseif ($status === 'pending') {
-            Log::info("Callback pending diterima untuk order {$order->id_order}, status simulasi tetap {$order->status}");
-        } elseif (in_array($status, ['deny', 'cancel', 'expire'])) {
-            Log::info("Callback {$status} diterima untuk order {$order->id_order}, status simulasi tetap {$order->status}");
         }
-
-        $order->save();
-        $payment->save();
-
-        Log::info("Status order {$order->id_order} => {$order->status}");
-        Log::info("Status payment {$payment->id_payments} => {$payment->status}");
 
         return response()->json(['message' => 'Callback processed']);
     }
@@ -783,49 +758,60 @@ class OrderController extends Controller
             ->with('success', 'Terima kasih! Pesanan Anda sudah masuk.');
     }
 
+    /**
+     * Sinkronisasi status pembayaran secara aman di server melalui Midtrans Sandbox Status API.
+     * Tidak pernah mempercayai input klien untuk melunasi order secara sepihak.
+     */
     public function forcePaid(Request $request, string $id)
     {
         $order = Order::with(['orderItems.produk'])->findOrFail($id);
         $this->ensureOrderOwner($order);
 
         $payment = Payment::where('id_order', $id)->first();
-
-        if (!$payment) {
-            return response()->json([
-                'message' => 'Payment tidak ditemukan',
-                'id_order' => $id
-            ], 404);
+        if (!$payment || empty($payment->no_invoice)) {
+            return response()->json(['message' => 'Data pembayaran tidak ditemukan.'], 404);
         }
 
-        foreach ($order->orderItems as $item) {
-            if ($item->produk) {
-                $item->produk->update([
-                    'status' => 'Terjual'
+        Config::$serverKey = config('midtrans.server_key');
+        Config::$isProduction = false;
+
+        try {
+            $statusResp = (object) Transaction::status($payment->no_invoice);
+            $txStatus = $statusResp->transaction_status ?? 'pending';
+            $fraudStatus = $statusResp->fraud_status ?? null;
+
+            if ($txStatus === 'settlement' || ($txStatus === 'capture' && ($fraudStatus === null || $fraudStatus === 'accept'))) {
+                app(EscrowService::class)->holdEscrowOnPayment($order, 'MIDTRANS_SYNC');
+                $payment->status = 'paid';
+                $payment->paid_at = $payment->paid_at ?? now();
+                if (!empty($statusResp->payment_type)) {
+                    $payment->metode = $statusResp->payment_type;
+                }
+                $payment->save();
+                $order->refresh();
+
+                return response()->json([
+                    'message' => 'Pembayaran terverifikasi oleh server Midtrans dan dana ditahan di escrow SIMORA.',
+                    'id_order' => $order->id_order,
+                    'order_status' => $order->status_transaksi,
+                    'payment_status' => $payment->status,
                 ]);
             }
+
+            return response()->json([
+                'message' => 'Status Midtrans saat ini: ' . $txStatus . '. Menunggu penyelesaian pembayaran.',
+                'id_order' => $order->id_order,
+                'order_status' => $order->status_transaksi,
+                'payment_status' => $payment->status,
+            ], 202);
+        } catch (\Throwable $e) {
+            Log::warning('Midtrans status sync gagal: ' . $e->getMessage());
+            return response()->json([
+                'message' => 'Menunggu verifikasi notifikasi dari server Midtrans.',
+                'id_order' => $order->id_order,
+                'order_status' => $order->status_transaksi,
+            ], 202);
         }
-
-        if ($order->status !== 'completed') {
-            $order->status = 'paid';
-        }
-
-        $order->save();
-
-        $payment->status = 'paid';
-        $payment->paid_at = now();
-
-        if ($request->filled('payment_type')) {
-            $payment->metode = $request->payment_type;
-        }
-
-        $payment->save();
-
-        return response()->json([
-            'message' => 'Pembayaran berhasil diperbarui',
-            'id_order' => $order->id_order,
-            'order_status' => $order->status,
-            'payment_status' => $payment->status,
-        ]);
     }
 
     public function formOrderProses()

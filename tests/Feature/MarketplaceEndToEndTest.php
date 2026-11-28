@@ -1,0 +1,400 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\ChatAccessLog;
+use App\Models\Customer;
+use App\Models\Laporan;
+use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\Payment;
+use App\Models\Percakapan;
+use App\Models\Produk;
+use App\Models\SaldoLedger;
+use App\Models\ShowroomProfile;
+use App\Models\User;
+use App\Services\EscrowService;
+use App\Services\TopsisService;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Hash;
+use LogicException;
+use RuntimeException;
+use Tests\TestCase;
+
+class MarketplaceEndToEndTest extends TestCase
+{
+    use DatabaseTransactions;
+
+    private function makeUser(string $role, bool $verified = true, int $status = 1): User
+    {
+        return User::create([
+            'nama' => 'Test User ' . uniqid(),
+            'email' => 'test_' . uniqid() . '@simora.test',
+            'role' => $role,
+            'status' => $status,
+            'is_verified' => $verified,
+            'hp' => '081234567890',
+            'password' => Hash::make('Password123!'),
+        ]);
+    }
+
+    private function makeShowroomWithProfile(bool $verified = true, float $saldoTersedia = 0): array
+    {
+        $seller = $this->makeUser('4', $verified, 1);
+        $profile = ShowroomProfile::create([
+            'id_user' => $seller->id_user,
+            'nama_showroom' => $seller->nama,
+            'slug' => 'showroom-' . strtolower($seller->id_user),
+            'kota' => 'Jakarta Pusat',
+            'alamat' => 'Jl. Menteng No. 1',
+            'kontak_wa' => '081234567890',
+            'nama_bank' => 'BCA',
+            'nomor_rekening' => '1234567890',
+            'atas_nama_rekening' => 'SHOWROOM TEST',
+            'saldo_tersedia' => $saldoTersedia,
+            'saldo_ditahan' => 0,
+        ]);
+        return [$seller, $profile];
+    }
+
+    private function makeCustomerUser(): array
+    {
+        $user = $this->makeUser('2', true, 1);
+        $cust = Customer::create([
+            'id_customer' => 'CT' . random_int(100, 999),
+            'id_user' => $user->id_user,
+            'alamat' => 'Jl. Pembeli No. 1',
+            'kode_pos' => '10310',
+        ]);
+        return [$user, $cust];
+    }
+
+    private function makeProduk(User $seller, array $overrides = []): Produk
+    {
+        return Produk::create(array_merge([
+            'id_produk' => 'PT' . random_int(1000, 9999),
+            'id_user' => $seller->id_user,
+            'jenis_iklan' => 'Showroom',
+            'nama_penjual' => $seller->nama,
+            'kota_penjual' => 'Jakarta Pusat',
+            'nama_motor' => 'Honda Vario 160 Merah',
+            'merk' => 'Honda',
+            'model_motor' => 'Vario 160',
+            'tipe' => 'Matic',
+            'transmisi' => 'Otomatis',
+            'warna' => 'Merah',
+            'warna_hex' => '#dc2626',
+            'tahun' => 2023,
+            'kapasitas_mesin' => 160,
+            'km' => 5000,
+            'kondisi' => 'sangat baik',
+            'status_pajak' => 'Hidup',
+            'ada_stnk' => true,
+            'ada_bpkb' => true,
+            'ada_faktur' => true,
+            'nomor_rangka' => 'MH1SECRET123456',
+            'harga' => 22000000,
+            'status' => 'Tersedia',
+            'status_iklan' => 'Tayang',
+            'deskripsi' => 'Unit mulus siap pakai.',
+            'foto' => 'sample.jpg',
+        ], $overrides));
+    }
+
+    public function test_role_access_boundaries_for_admin_penjual_and_customer(): void
+    {
+        $admin = User::where('role', '0')->where('status', 1)->firstOrFail();
+        [$sellerVerified] = $this->makeShowroomWithProfile(true);
+        [$sellerUnverified] = $this->makeShowroomWithProfile(false);
+        [$customer] = $this->makeCustomerUser();
+
+        // 1. Admin akses panel admin, tapi dilarang membuat/mengedit produk
+        $this->actingAs($admin)->get(route('backend.beranda'))->assertStatus(200);
+        $this->actingAs($admin)->get(route('backend.statistik'))->assertStatus(200);
+        $this->actingAs($admin)->get(route('backend.pencairan.index'))->assertStatus(200);
+        $this->actingAs($admin)->get(route('backend.refund.index'))->assertStatus(200);
+        $this->actingAs($admin)->get(route('backend.produk.create'))->assertStatus(403);
+        $this->actingAs($admin)->get(route('backend.produk.edit', 'SPK001'))->assertStatus(403);
+
+        // 2. Penjual terverifikasi akses portal penjual, tapi ditolak di backend admin
+        $this->actingAs($sellerVerified)->get(route('penjual.dashboard'))->assertStatus(200);
+        $this->actingAs($sellerVerified)->get(route('penjual.produk.create'))->assertStatus(200);
+        $this->actingAs($sellerVerified)->get(route('backend.beranda'))->assertStatus(403);
+
+        // 3. Penjual BELUM terverifikasi boleh buka ringkasan/profil, tapi ditolak tambah produk
+        $this->actingAs($sellerUnverified)->get(route('penjual.dashboard'))->assertStatus(200);
+        $this->actingAs($sellerUnverified)->get(route('penjual.produk.create'))->assertRedirect(route('beranda'));
+
+        // 4. Customer ditolak di backend admin & portal penjual
+        $this->actingAs($customer)->get(route('beranda'))->assertStatus(200);
+        $this->actingAs($customer)->get(route('spk.rekomendasi'))->assertStatus(200);
+        $this->actingAs($customer)->get(route('backend.beranda'))->assertStatus(403);
+        $this->actingAs($customer)->get(route('penjual.dashboard'))->assertStatus(403);
+    }
+
+    public function test_admin_cannot_demote_block_or_delete_self(): void
+    {
+        $admin = User::where('role', '0')->where('status', 1)->firstOrFail();
+
+        // Coba blokir diri sendiri
+        $this->actingAs($admin)
+            ->put(route('backend.user.update', $admin->id_user), [
+                'nama' => $admin->nama,
+                'email' => $admin->email,
+                'role' => '0',
+                'status' => '0',
+                'hp' => '081234567890',
+            ])
+            ->assertSessionHas('error');
+
+        $this->assertEquals(1, (int) $admin->fresh()->status);
+
+        // Coba turunkan role diri sendiri
+        $this->actingAs($admin)
+            ->put(route('backend.user.update', $admin->id_user), [
+                'nama' => $admin->nama,
+                'email' => $admin->email,
+                'role' => '2',
+                'status' => '1',
+                'hp' => '081234567890',
+            ])
+            ->assertSessionHas('error');
+
+        $this->assertEquals('0', (string) $admin->fresh()->role);
+
+        // Coba hapus diri sendiri
+        $this->actingAs($admin)
+            ->delete(route('backend.user.destroy', $admin->id_user))
+            ->assertSessionHas('error');
+
+        $this->assertNotNull(User::find($admin->id_user));
+    }
+
+    public function test_single_checkout_single_showroom_and_private_document_security(): void
+    {
+        [$sellerA] = $this->makeShowroomWithProfile(true);
+        [$sellerB] = $this->makeShowroomWithProfile(true);
+        [$customer] = $this->makeCustomerUser();
+
+        $unitA = $this->makeProduk($sellerA);
+        $unitB = $this->makeProduk($sellerB);
+
+        // Checkout 2 unit dari 2 showroom berbeda wajib ditolak
+        $this->actingAs($customer)
+            ->withSession(['cart' => [$unitA->id_produk => 1, $unitB->id_produk => 1]])
+            ->post(route('order.checkout'), [
+                'selected_items' => [$unitA->id_produk, $unitB->id_produk],
+            ])
+            ->assertRedirect(route('order.cart'))
+            ->assertSessionHas('error');
+
+        // Customer dilarang mengunduh dokumen surat privat milik showroom
+        $this->actingAs($customer)
+            ->get(route('produk.dokumen', $unitA->id_produk))
+            ->assertStatus(403);
+    }
+
+    public function test_admin_chat_audit_requires_related_report_and_logs_access(): void
+    {
+        $admin = User::where('role', '0')->where('status', 1)->firstOrFail();
+        [$seller] = $this->makeShowroomWithProfile(true);
+        [$customer] = $this->makeCustomerUser();
+        $unit = $this->makeProduk($seller);
+
+        $chat = Percakapan::create([
+            'id_produk' => $unit->id_produk,
+            'pembeli_id' => $customer->id_user,
+            'penjual_id' => $seller->id_user,
+            'last_message_at' => now(),
+        ]);
+
+        $laporan = Laporan::create([
+            'pelapor_id' => $customer->id_user,
+            'target_tipe' => 'iklan',
+            'target_id' => $unit->id_produk,
+            'alasan' => 'Indikasi penipuan',
+            'status' => 'baru',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('backend.laporan_pengguna.inspect_chat', [$laporan->id, $chat->id]))
+            ->assertStatus(200);
+
+        $this->assertTrue(
+            ChatAccessLog::where('admin_id', $admin->id_user)
+                ->where('percakapan_id', $chat->id)
+                ->where('laporan_id', $laporan->id)
+                ->exists()
+        );
+    }
+
+    public function test_midtrans_callback_idempotency_escrow_handover_payout_and_immutable_ledger(): void
+    {
+        $admin = User::where('role', '0')->where('status', 1)->firstOrFail();
+        [$seller, $profile] = $this->makeShowroomWithProfile(true, 0);
+        [$customer, $custRow] = $this->makeCustomerUser();
+        $unit = $this->makeProduk($seller, ['harga' => 15000000]);
+
+        $orderId = 'OT' . random_int(1000, 9999);
+        $order = Order::create([
+            'id_order' => $orderId,
+            'id_customer' => $custRow->id_customer,
+            'id_user' => $customer->id_user,
+            'penjual_id' => $seller->id_user,
+            'subtotal' => 15000000,
+            'total' => 15000000,
+            'status' => 'pending',
+            'status_transaksi' => 'Menunggu Pembayaran',
+            'expired_at' => now()->addHours(24),
+        ]);
+        OrderItem::create([
+            'id_order' => $orderId,
+            'id_produk' => $unit->id_produk,
+            'quantity' => 1,
+            'harga' => 15000000,
+        ]);
+        $invoice = $orderId . '-' . time();
+        Payment::create([
+            'id_order' => $orderId,
+            'metode' => 'midtrans',
+            'status' => 'pending',
+            'no_invoice' => $invoice,
+            'snap_token' => 'dummy-token',
+        ]);
+
+        // 1. Callback Midtrans dengan signature SALAH ditolak 403
+        $this->postJson('/midtrans/callback', [
+            'order_id' => $invoice,
+            'status_code' => '200',
+            'gross_amount' => '15000000.00',
+            'signature_key' => 'invalid-sig',
+            'transaction_status' => 'settlement',
+        ])->assertStatus(403);
+
+        // 2. Callback Midtrans VALID (kirim 2x untuk menguji idempotensi)
+        $sig = hash('sha512', $invoice . '200' . '15000000.00' . config('midtrans.server_key'));
+        $payload = [
+            'order_id' => $invoice,
+            'status_code' => '200',
+            'gross_amount' => '15000000.00',
+            'signature_key' => $sig,
+            'transaction_status' => 'settlement',
+            'payment_type' => 'qris',
+        ];
+        $this->postJson('/midtrans/callback', $payload)->assertStatus(200);
+        $this->postJson('/midtrans/callback', $payload)->assertStatus(200); // Duplikat!
+
+        $profile->refresh();
+        $order->refresh();
+        $this->assertEquals('Dibayar', $order->status_transaksi);
+        $this->assertEquals(15000000.0, (float) $profile->saldo_ditahan); // Tetap 15jt, TIDAK jadi 30jt!
+        $this->assertEquals(0.0, (float) $profile->saldo_tersedia);
+
+        // 3. Serah Terima -> Customer Konfirmasi -> Dana pindah ke saldo_tersedia & unit Terjual
+        $escrow = app(EscrowService::class);
+        $escrow->markHandover($order, $seller->id_user, 'bukti_serah.jpg', 'Diserahkan lengkap');
+        $this->assertEquals('Serah Terima', $order->fresh()->status_transaksi);
+
+        $escrow->confirmAndReleaseEscrow($order, $customer->id_user);
+        $profile->refresh();
+        $order->refresh();
+        $this->assertEquals('Selesai', $order->status_transaksi);
+        $this->assertEquals('Terjual', $unit->fresh()->status_iklan);
+        $this->assertEquals(0.0, (float) $profile->saldo_ditahan);
+        $this->assertEquals(15000000.0, (float) $profile->saldo_tersedia);
+
+        // 4. Refund ditolak karena dana SUDAH cair
+        $refundBlocked = false;
+        try {
+            $escrow->processRefundByAdmin($order, $admin->id_user, 'Coba refund setelah cair', null);
+        } catch (RuntimeException $e) {
+            $refundBlocked = true;
+        }
+        $this->assertTrue($refundBlocked);
+
+        // 5. Pencairan Dana: melebihi saldo ditolak, nominal valid langsung potong saldo (cegah ganda)
+        $overdraftBlocked = false;
+        try {
+            $escrow->requestPayout($seller->id_user, 20000000);
+        } catch (RuntimeException $e) {
+            $overdraftBlocked = true;
+        }
+        $this->assertTrue($overdraftBlocked);
+
+        $wd = $escrow->requestPayout($seller->id_user, 15000000);
+        $this->assertEquals(0.0, (float) $profile->fresh()->saldo_tersedia);
+
+        // Pengajuan kedua (pencairan ganda) wajib ditolak
+        $doublePayoutBlocked = false;
+        try {
+            $escrow->requestPayout($seller->id_user, 100000);
+        } catch (RuntimeException $e) {
+            $doublePayoutBlocked = true;
+        }
+        $this->assertTrue($doublePayoutBlocked);
+
+        $escrow->approvePayoutByAdmin($wd, $admin->id_user, 'bukti_tf.jpg', 'Transfer selesai');
+        $this->assertEquals('selesai', $wd->fresh()->status);
+
+        // 6. Riwayat saldo tidak boleh dihapus
+        $ledger = SaldoLedger::where('id_user', $seller->id_user)->firstOrFail();
+        $deleteBlocked = false;
+        try {
+            $ledger->delete();
+        } catch (LogicException $e) {
+            $deleteBlocked = true;
+        }
+        $this->assertTrue($deleteBlocked);
+    }
+
+    public function test_refund_before_release_succeeds_and_unlocks_unit(): void
+    {
+        $admin = User::where('role', '0')->where('status', 1)->firstOrFail();
+        [$seller, $profile] = $this->makeShowroomWithProfile(true, 0);
+        [$customer, $custRow] = $this->makeCustomerUser();
+        $unit = $this->makeProduk($seller, ['harga' => 12000000]);
+
+        $orderId = 'RF' . random_int(1000, 9999);
+        $order = Order::create([
+            'id_order' => $orderId,
+            'id_customer' => $custRow->id_customer,
+            'id_user' => $customer->id_user,
+            'penjual_id' => $seller->id_user,
+            'subtotal' => 12000000,
+            'total' => 12000000,
+            'status' => 'pending',
+            'status_transaksi' => 'Menunggu Pembayaran',
+        ]);
+        OrderItem::create([
+            'id_order' => $orderId,
+            'id_produk' => $unit->id_produk,
+            'quantity' => 1,
+            'harga' => 12000000,
+        ]);
+
+        $escrow = app(EscrowService::class);
+        $escrow->holdEscrowOnPayment($order, 'MIDTRANS');
+        $this->assertEquals(12000000.0, (float) $profile->fresh()->saldo_ditahan);
+
+        $escrow->openDispute($order, $customer->id_user, 'Surat BPKB tidak sesuai', null);
+        $this->assertEquals('Sengketa', $order->fresh()->status_transaksi);
+
+        $escrow->processRefundByAdmin($order, $admin->id_user, 'Disetujui refund berdasarkan bukti', null);
+        $this->assertEquals('Refund', $order->fresh()->status_transaksi);
+        $this->assertEquals(0.0, (float) $profile->fresh()->saldo_ditahan);
+        $this->assertEquals('Tayang', $unit->fresh()->status_iklan);
+    }
+
+    public function test_topsis_service_formula_remains_intact(): void
+    {
+        $svc = app(TopsisService::class);
+        $res = $svc->hitung([
+            ['id_produk' => 'A1', 'kode_alternatif' => 'A1', 'nama_motor' => 'Motor A', 'C1' => 5, 'C2' => 4, 'C3' => 2, 'C4' => 3],
+            ['id_produk' => 'A2', 'kode_alternatif' => 'A2', 'nama_motor' => 'Motor B', 'C1' => 2, 'C2' => 2, 'C3' => 5, 'C4' => 2],
+        ], 'test');
+
+        $this->assertCount(2, $res['ranking']);
+        $this->assertEquals('A1', $res['ranking'][0]['id_produk']);
+        $this->assertGreaterThan($res['ranking'][1]['nilai_preferensi'], $res['ranking'][0]['nilai_preferensi']);
+    }
+}

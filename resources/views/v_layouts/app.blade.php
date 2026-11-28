@@ -7,12 +7,12 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <link rel="icon" type="image/svg+xml" href="{{ asset('image/simora-icon.svg') }}">
-    <title>SIMORA - Showroom Motor Bekas Berkualitas</title>
+    <title>{{ $judul ?? 'SIMORA' }} — Marketplace Motor Bekas Terpercaya</title>
 
-    <!-- Google Fonts with Preconnect -->
+    <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
 
     <!-- Vendor Styles -->
     <link rel="stylesheet" href="{{ asset('frontend/css/bootstrap.min.css') }}">
@@ -22,53 +22,29 @@
     <link rel="stylesheet" href="{{ asset('frontend/css/font-awesome.min.css') }}">
     <link rel="stylesheet" href="{{ asset('frontend/css/style.css') }}">
 
-    <!-- SIMORA Custom Theme Style -->
+    <!-- SIMORA Theme Styles -->
     <link rel="stylesheet" href="{{ asset('frontend/css/custom-theme.css') }}">
-    <link rel="stylesheet" href="{{ asset('frontend/css/ui-mode.css') }}?v={{ filemtime(public_path('frontend/css/ui-mode.css')) }}">
+    <link rel="stylesheet" href="{{ asset('frontend/css/simora-marketplace.css') }}?v={{ file_exists(public_path('frontend/css/simora-marketplace.css')) ? filemtime(public_path('frontend/css/simora-marketplace.css')) : 1 }}">
 
     @stack('styles')
 </head>
 
-@php
-    $isBeranda = (request()->segment(1) == '' || request()->segment(1) == 'beranda');
-    $isSimple = ($isSimpleMode ?? false);
-    $isBeranda3D = $isBeranda && !$isSimple;
-@endphp
-<body class="{{ $isBeranda3D ? 'is-3d-home' : '' }} {{ $isSimple ? 'ui-mode-simple' : 'ui-mode-modern' }}" data-ui-mode="{{ $uiMode ?? 'modern' }}">
+<body class="simora-marketplace">
 
-    @if (!$isBeranda3D)
-        @include('v_layouts.partials.topbar')
-    @endif
-
+    @include('v_layouts.partials.topbar')
     @include('v_layouts.partials.header')
 
-    @if ($isBeranda3D)
-        @include('v_layouts.partials.hero-search')
-    @else
-        @if ($isBeranda && $isSimple)
-            @include('v_layouts.partials.hero-simple')
-        @endif
-
-        <main class="section">
-            <div class="container">
-                <div class="row">
-                    <div id="main" class="col-md-12">
-                        @yield('content')
-                    </div>
+    <main class="section" style="padding-top:18px;padding-bottom:36px;">
+        <div class="container">
+            <div class="row">
+                <div id="main" class="col-md-12">
+                    @yield('content')
                 </div>
             </div>
-        </main>
+        </div>
+    </main>
 
-        @if ($isBeranda && $isSimple)
-            @include('v_layouts.partials.stats')
-            @include('v_layouts.partials.benefits')
-            @include('v_layouts.partials.reviews')
-        @endif
-
-        @include('v_layouts.partials.footer')
-    @endif
-
-    @include('v_layouts.partials.ui-mode-modals')
+    @include('v_layouts.partials.footer')
 
     <!-- Vendor Scripts -->
     <script src="{{ asset('frontend/js/jquery.min.js') }}"></script>
@@ -77,10 +53,7 @@
     <script src="{{ asset('frontend/js/nouislider.min.js') }}"></script>
     <script src="{{ asset('frontend/js/jquery.zoom.min.js') }}"></script>
     <script src="{{ asset('frontend/js/main.js') }}"></script>
-
-    <!-- SIMORA Custom Theme Script -->
     <script src="{{ asset('frontend/js/custom-theme.js') }}"></script>
-    <script src="{{ asset('frontend/js/ui-mode.js') }}"></script>
 
     @stack('scripts')
 </body>

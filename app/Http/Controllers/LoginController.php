@@ -21,8 +21,8 @@ class LoginController extends Controller
             if ($user->isAdmin()) {
                 return redirect()->route('backend.beranda');
             }
-            if ($user->isKasir()) {
-                return redirect()->route('kasir.index');
+            if ($user->isPenjual()) {
+                return redirect()->route('penjual.dashboard');
             }
             return redirect()->route('beranda');
         }
@@ -82,18 +82,18 @@ class LoginController extends Controller
         Auth::login($user, $request->filled('remember'));
         $request->session()->regenerate();
 
-        // 1. Jika Admin (role 0) atau SuperAdmin (role 1): Arahkan ke Dashboard Admin
+        // 1. Admin (role 0): Arahkan ke Dashboard Admin
         if ($user->isAdmin()) {
             return redirect()->intended(route('backend.beranda'));
         }
 
-        // 2. Kasir (role 3): Arahkan ke menu Kasir
-        if ($user->isKasir()) {
-            return redirect()->intended(route('kasir.index'));
+        // 2. Penjual / Showroom (role 4): Arahkan ke Portal Penjual
+        if ($user->isPenjual()) {
+            return redirect()->intended(route('penjual.dashboard'));
         }
 
-        // 3. Customer (role 2) / Mitra Showroom (role 4): Pastikan data customer ada
-        if ($user->isPembeliPenjual()) {
+        // 3. Customer (role 2): Pastikan data customer ada
+        if ($user->isCustomer()) {
             $customer = Customer::where('id_user', $user->id_user)->first();
             if (!$customer) {
                 $firstName = explode(' ', $user->nama)[0];

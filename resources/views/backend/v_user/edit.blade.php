@@ -446,24 +446,16 @@
                                             - Pilih Hak Akses -
                                         </option>
 
-                                        <option value="1" {{ old('role', $edit->role) == '1' ? 'selected' : '' }}>
-                                            Super Admin
-                                        </option>
-
                                         <option value="0" {{ old('role', $edit->role) == '0' ? 'selected' : '' }}>
-                                            Admin
-                                        </option>
-
-                                        <option value="2" {{ old('role', $edit->role) == '2' ? 'selected' : '' }}>
-                                            Customer
+                                            Admin (Pemilik Platform)
                                         </option>
 
                                         <option value="4" {{ old('role', $edit->role) == '4' ? 'selected' : '' }}>
-                                            Mitra Showroom
+                                            Penjual (Showroom)
                                         </option>
 
-                                        <option value="3" {{ old('role', $edit->role) == '3' ? 'selected' : '' }}>
-                                            Kasir
+                                        <option value="2" {{ old('role', $edit->role) == '2' ? 'selected' : '' }}>
+                                            Customer (Pembeli)
                                         </option>
                                     </select>
 

@@ -40,7 +40,7 @@ class UserController extends Controller
         $validatedData = $request->validate([
             'nama' => 'required|max:255',
             'email' => 'required|max:255|email|unique:user',
-            'role' => 'required|in:0,1,2,3,4',
+            'role' => 'required|in:0,2,4',
             'hp' => 'required|min:10|max:13',
             'password' => 'required|min:4|confirmed',
             'foto' => 'image|mimes:jpeg,jpg,png,gif|file|max:1024',
@@ -49,12 +49,9 @@ class UserController extends Controller
             'foto.max' => 'Ukuran file gambar Maksimal adalah 1024 KB.'
         ]);
 
-        // Hanya SuperAdmin yang boleh membuat akun SuperAdmin
-        if ((string) $validatedData['role'] === '1' && !auth()->user()->isSuperAdmin()) {
-            abort(403, 'Hanya SuperAdmin yang dapat membuat akun SuperAdmin.');
-        }
-
-        $validatedData['status'] = 0;
+        $validatedData['status'] = 1;
+        // Penjual baru default belum terverifikasi sampai diverifikasi Admin
+        $validatedData['is_verified'] = (string) $validatedData['role'] === '4' ? false : true;
 
         // Generate ID user unik: U + roleCode + 3 digit global urutan
         do {
@@ -124,7 +121,7 @@ class UserController extends Controller
 
         $rules = [
             'nama' => 'required|max:255',
-            'role' => 'required|in:0,1,2,3,4',
+            'role' => 'required|in:0,2,4',
             'status' => 'required|in:0,1',
             'hp' => 'required|min:10|max:13',
             'foto' => 'image|mimes:jpeg,jpg,png,gif|file|max:1024',
@@ -139,15 +136,30 @@ class UserController extends Controller
         }
         $validatedData = $request->validate($rules, $messages);
 
-        // Proteksi eskalasi role: non-SuperAdmin tidak boleh mengubah akun SuperAdmin atau menaikkan ke SuperAdmin
         $targetRole = (string) $validatedData['role'];
-        if (!$actor->isSuperAdmin() && ($user->isSuperAdmin() || $targetRole === '1')) {
-            abort(403, 'Anda tidak berhak mengubah role SuperAdmin.');
+        $targetStatus = (int) $validatedData['status'];
+
+        // 1. Admin tidak dapat menurunkan role atau memblokir/menonaktifkan dirinya sendiri
+        if ($actor->id_user === $user->id_user) {
+            if ($targetRole !== (string) $user->role) {
+                return redirect()->back()
+                    ->withInput()
+                    ->with('error', 'Anda tidak diperbolehkan menurunkan atau mengubah role akun Anda sendiri.');
+            }
+            if ($targetStatus === 0) {
+                return redirect()->back()
+                    ->withInput()
+                    ->with('error', 'Anda tidak diperbolehkan memblokir atau menonaktifkan akun Anda sendiri.');
+            }
         }
 
-        // User tidak diperbolehkan mengubah role dirinya sendiri
-        if ($actor->id_user === $user->id_user) {
-            $validatedData['role'] = $user->role;
+        // 2. Proteksi Minimal 1 Admin Aktif di platform
+        if ($user->isAdmin() && ($targetRole !== '0' || $targetStatus === 0)) {
+            if (User::activeAdminCount($user->id_user) < 1) {
+                return redirect()->back()
+                    ->withInput()
+                    ->with('error', 'Gagal: Platform wajib memiliki minimal 1 akun Admin yang aktif.');
+            }
         }
   
         // menggunakan ImageHelper 
@@ -244,6 +256,12 @@ class UserController extends Controller
         if ($user->id_user === auth()->user()->id_user) {
             return redirect()->route('backend.user.index')
                 ->with('error', 'Anda tidak dapat menghapus akun Anda sendiri.');
+        }
+
+        // Proteksi Minimal 1 Admin Aktif
+        if ($user->isAdmin() && User::activeAdminCount($user->id_user) < 1) {
+            return redirect()->route('backend.user.index')
+                ->with('error', 'Gagal menghapus: Platform wajib memiliki minimal 1 akun Admin yang aktif.');
         }
 
         if (!empty($user->foto)) {

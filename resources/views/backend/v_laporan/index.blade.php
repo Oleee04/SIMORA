@@ -4,9 +4,12 @@
 <div style="padding: 4px 0 28px;">
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
         <div>
-            <h3 style="font-size:24px;font-weight:900;color:#111827;margin-bottom:4px;">Laporan Pengguna (Iklan &amp; Penjual)</h3>
-            <p style="color:#6b7280;margin:0;font-size:13.5px;">Tindak lanjuti laporan pengguna, sembunyikan iklan bermasalah, atau blokir akun pelanggar.</p>
+            <h3 style="font-size:24px;font-weight:900;color:#111827;margin-bottom:4px;">Laporan Pengguna &amp; Audit Chat</h3>
+            <p style="color:#6b7280;margin:0;font-size:13.5px;">Tindak lanjuti laporan pengguna, audit percakapan terkait laporan (tercatat di log), sembunyikan iklan bermasalah, atau blokir akun pelanggar.</p>
         </div>
+        <a href="{{ route('backend.refund.index') }}" class="btn btn-danger btn-sm fw-bold" style="border-radius:10px;">
+            <i class="fas fa-scale-balanced me-1"></i> Kelola Sengketa &amp; Refund Transaksi
+        </a>
     </div>
 
     <div style="background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:18px;overflow-x:auto;">
@@ -71,6 +74,12 @@
                                         <i class="fas fa-user-slash"></i> Blokir Akun
                                     </button>
                                 </form>
+
+                                @foreach (($chatMap[$lap->id] ?? collect()) as $chatRel)
+                                    <a href="{{ route('backend.laporan_pengguna.inspect_chat', [$lap->id, $chatRel->id]) }}" class="btn btn-sm btn-outline-dark fw-bold" style="border-radius:8px;">
+                                        <i class="fas fa-comments"></i> Audit Chat #{{ $chatRel->id }}
+                                    </a>
+                                @endforeach
                             </div>
                         </td>
                     </tr>

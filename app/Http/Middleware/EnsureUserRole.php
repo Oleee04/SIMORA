@@ -13,9 +13,10 @@ class EnsureUserRole
      */
     private const ROLE_MAP = [
         'admin' => '0',
-        'superadmin' => '1',
+        'superadmin' => '0', // Super Admin disatukan ke Admin (0)
         'customer' => '2',
-        'kasir' => '3',
+        'penjual' => '4',
+        'showroom' => '4',
         'mitra' => '4',
     ];
 
@@ -34,7 +35,22 @@ class EnsureUserRole
             return redirect()->route('login')->with('error', 'Silakan login terlebih dahulu.');
         }
 
-        $userRole = (string) auth()->user()->role;
+        $user = auth()->user();
+
+        // Tolak dan logout otomatis jika akun sudah diblokir/dinonaktifkan
+        if ((int) $user->status === 0) {
+            auth()->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            if ($request->expectsJson()) {
+                return response()->json(['message' => 'Akun Anda sedang nonaktif atau diblokir.'], 403);
+            }
+
+            return redirect()->route('login')->with('error', 'Akun Anda sedang nonaktif atau diblokir.');
+        }
+
+        $userRole = (string) $user->role;
 
         $allowedRoles = array_map(function (string $role) {
             $key = strtolower(trim($role));

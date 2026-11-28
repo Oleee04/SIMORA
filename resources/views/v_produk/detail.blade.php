@@ -1,704 +1,804 @@
 @extends('v_layouts.app')
 
 @section('content')
+@php
+    $showroomProfile = optional($row->user)->showroomProfile;
+    $penjualNama = optional($showroomProfile)->nama_showroom ?: ($row->nama_penjual ?: (optional($row->user)->nama ?: 'Showroom SIMORA'));
+    $penjualKota = optional($showroomProfile)->kota ?: ($row->kota_penjual ?: 'Indonesia');
+    $penjualAlamat = optional($showroomProfile)->alamat ?: $penjualKota;
+    $shareUrl = urlencode(route('produk.detail', $row->id_produk));
+    $shareText = urlencode('Lihat motor ' . $row->nama_motor . ' (' . $row->tahun . ') Rp ' . number_format($row->harga, 0, ',', '.') . ' di SIMORA: ');
+@endphp
 
 <style>
-    .detail-page {
-        padding: 10px 0 28px;
-    }
-
-    .detail-top {
+    .dp-wrap { padding: 8px 0 36px; }
+    .dp-grid {
         display: grid;
-        grid-template-columns: 1.08fr .92fr;
-        gap: 42px;
-        align-items: stretch;
+        grid-template-columns: 1.08fr 0.92fr;
+        gap: 28px;
+        align-items: start;
     }
-
-    /* =========================
-       LEFT GALLERY - NO CARD
-    ========================= */
-    .detail-gallery {
-        background: transparent;
+    .dp-card {
+        background: #ffffff;
+        border: 2px solid #111111;
+        border-radius: 22px;
+        padding: 22px;
+        box-shadow: 6px 6px 0 #111111;
+    }
+    .dp-media-tabs {
+        display: inline-flex;
+        gap: 8px;
+        margin-bottom: 14px;
+        background: #f2f4f8;
+        padding: 6px;
+        border-radius: 14px;
+        border: 1.5px solid #e5e7eb;
+    }
+    .dp-tab-btn {
         border: none;
-        border-radius: 0;
-        box-shadow: none;
-        padding: 0;
+        background: transparent;
+        color: #111111;
+        font-weight: 800;
+        font-size: 13.5px;
+        padding: 8px 18px;
+        border-radius: 10px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
     }
-
-    .detail-gallery-inner {
-        display: grid;
-        grid-template-columns: 84px 1fr;
-        gap: 20px;
-        align-items: stretch;
+    .dp-tab-btn.active {
+        background: #dc2626;
+        color: #ffffff;
+        box-shadow: 0 4px 12px rgba(220, 38, 38, 0.25);
     }
-
-    .detail-thumbnail-row {
+    .dp-stage {
+        position: relative;
+        min-height: 430px;
+        background: #f8fafc;
+        border: 2px solid #e5e7eb;
+        border-radius: 18px;
         display: flex;
-        flex-direction: column;
-        gap: 13px;
-        overflow-y: auto;
-        overflow-x: hidden;
-        max-height: 520px;
-        padding: 2px 2px 2px 0;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        padding: 18px;
     }
-
-    .detail-thumbnail {
-        width: 82px;
-        height: 74px;
-        border: 1.5px solid #e5e5e5;
-        border-radius: 16px;
+    .dp-stage img {
+        max-width: 100%;
+        max-height: 400px;
+        object-fit: contain;
+    }
+    .dp-thumbs {
+        display: flex;
+        gap: 10px;
+        margin-top: 12px;
+        overflow-x: auto;
+        padding-bottom: 4px;
+    }
+    .dp-thumb {
+        width: 76px;
+        height: 66px;
+        border: 2px solid #e5e7eb;
+        border-radius: 12px;
         background: #fff;
-        padding: 8px;
+        padding: 4px;
+        cursor: pointer;
         flex: 0 0 auto;
         display: flex;
         align-items: center;
         justify-content: center;
-        transition: .25s ease;
-        cursor: pointer;
     }
-
-    .detail-thumbnail:hover {
-        border-color: #111;
-        transform: translateY(-2px);
-        box-shadow: 0 8px 18px rgba(0, 0, 0, .08);
-    }
-
-    .detail-thumbnail.active {
-        border-color: #e50914;
-        box-shadow: 0 10px 22px rgba(229, 9, 20, .14);
-    }
-
-    .detail-thumbnail img {
-        width: 100%;
-        height: 100%;
-        object-fit: contain;
-        display: block;
-        pointer-events: none;
-    }
-
-    .detail-main-image {
+    .dp-thumb.active { border-color: #dc2626; }
+    .dp-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .dp-3d-wrap {
+        display: none;
         position: relative;
-        min-height: 520px;
-        background: #ffffff;
-        border: none;
-        border-radius: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 24px;
+        width: 100%;
+        height: 430px;
+        background: radial-gradient(circle at center, #ffffff 0%, #e5e7eb 100%);
+        border: 2px solid #111111;
+        border-radius: 18px;
         overflow: hidden;
     }
-
-    .detail-main-image img {
-        position: relative;
-        z-index: 1;
-        max-width: 88%;
-        max-height: 88%;
-        width: auto;
-        height: auto;
-        object-fit: contain;
-        display: block;
-        transition: .25s ease;
-    }
-
-    .detail-main-image:hover img {
-        transform: scale(1.025);
-    }
-
-    .detail-badge-area {
+    .dp-3d-wrap.active { display: block; }
+    .dp-3d-canvas { width: 100%; height: 100%; display: block; }
+    .dp-3d-disclaimer {
         position: absolute;
-        top: 22px;
-        left: 24px;
-        right: 24px;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 10px;
-        z-index: 3;
+        bottom: 12px;
+        left: 12px;
+        right: 12px;
+        background: rgba(17, 17, 17, 0.88);
+        color: #ffffff;
+        font-size: 12.5px;
+        font-weight: 800;
+        padding: 8px 12px;
+        border-radius: 10px;
+        text-align: center;
+        pointer-events: none;
     }
-
-    .detail-badge {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        padding: 9px 16px;
-        border-radius: 999px;
+    .dp-3d-controls {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        display: flex;
+        gap: 6px;
+        z-index: 5;
+    }
+    .dp-3d-ctrl-btn {
+        background: #111111;
+        color: #ffffff;
+        border: none;
+        border-radius: 8px;
+        padding: 6px 10px;
         font-size: 12px;
         font-weight: 800;
-        text-transform: uppercase;
-        letter-spacing: .3px;
-        line-height: 1;
-        white-space: nowrap;
+        cursor: pointer;
     }
-
-    .badge-merk {
-        background: #0f1115;
-        color: #fff;
-        box-shadow: 0 8px 18px rgba(0, 0, 0, .15);
-    }
-
-    .badge-ready {
-        background: #f2fff6;
-        color: #18a54a;
-        border: 1px solid #98e1b1;
-    }
-
-    .badge-sold {
-        background: #fff3f4;
-        color: #e50914;
-        border: 1px solid #f1b8bc;
-    }
-
-    /* =========================
-       RIGHT DETAIL - NO CARD
-    ========================= */
-    .detail-info {
-        background: transparent;
-        border: none;
-        border-radius: 0;
-        box-shadow: none;
-        padding: 28px 0 28px 38px;
-        border-left: 1px solid #eeeeee;
+    .dp-3d-loading {
+        position: absolute;
+        inset: 0;
         display: flex;
-        flex-direction: column;
-    }
-
-    .detail-label {
-        color: #e50914;
-        font-size: 13px;
+        align-items: center;
+        justify-content: center;
+        background: rgba(255,255,255,0.85);
         font-weight: 800;
-        text-transform: uppercase;
-        letter-spacing: 1px;
-        margin-bottom: 12px;
-    }
-
-    .detail-title {
-        margin: 0 0 10px;
         color: #111;
-        font-size: 42px;
-        font-weight: 900;
-        line-height: 1.08;
-        letter-spacing: -1.4px;
+        z-index: 4;
     }
-
-    .detail-price {
-        margin: 0 0 22px;
-        color: #e50914;
-        font-size: 40px;
+    .dp-title {
+        margin: 6px 0 8px;
+        font-family: 'Montserrat', 'Inter', sans-serif;
+        font-size: 30px;
         font-weight: 900;
-        line-height: 1.1;
-        letter-spacing: -1px;
+        color: #111111;
+        line-height: 1.12;
     }
-
-    .detail-meta-line {
+    .dp-price {
+        font-size: 32px;
+        font-weight: 900;
+        color: #dc2626;
+        margin: 0 0 14px;
         display: flex;
         align-items: center;
         flex-wrap: wrap;
-        gap: 0;
-        margin: 0 0 24px;
-        padding-bottom: 20px;
-        border-bottom: 1px solid #eeeeee;
-        color: #444;
-        font-size: 14px;
-        font-weight: 700;
-        line-height: 1.5;
+        gap: 10px;
     }
-
-    .detail-meta-line span {
+    .dp-swatches {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 8px;
+    }
+    .dp-swatch {
         display: inline-flex;
         align-items: center;
-        gap: 7px;
-        padding: 0 12px;
-        border-right: 1px solid #dddddd;
-        white-space: nowrap;
-    }
-
-    .detail-meta-line span:first-child {
-        padding-left: 0;
-    }
-
-    .detail-meta-line span:last-child {
-        border-right: none;
-        padding-right: 0;
-    }
-
-    .detail-meta-line i {
-        color: #222;
+        gap: 8px;
+        padding: 7px 13px;
+        border-radius: 999px;
+        border: 2px solid #d4d4d8;
+        background: #ffffff;
+        color: #111111;
         font-size: 13px;
-    }
-
-    .detail-meta-line .meta-condition {
-        color: #e50914;
         font-weight: 800;
+        cursor: pointer;
     }
-
-    .detail-meta-line .meta-condition i {
-        color: #e50914;
+    .dp-swatch.active {
+        border-color: #dc2626;
+        background: #fef2f2;
+        box-shadow: 2px 2px 0 #111111;
     }
-
-    .short-desc-box {
-        margin-bottom: 26px;
-        padding: 18px 20px;
-        background: #fafafa;
-        border: 1px solid #eeeeee;
-        border-radius: 18px;
+    .dp-swatch-dot {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        border: 1.5px solid #111111;
+        display: inline-block;
     }
-
-    .short-desc-box h4 {
-        margin: 0 0 8px;
-        color: #111;
-        font-size: 17px;
-        font-weight: 900;
-        letter-spacing: -.3px;
+    .dp-specs-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+        margin: 16px 0;
     }
-
-    .short-desc-box p {
-        margin: 0;
-        color: #555;
-        font-size: 14px;
-        line-height: 1.75;
-        font-weight: 500;
+    .dp-spec-box {
+        background: #f2f4f8;
+        border-radius: 12px;
+        padding: 10px 12px;
+        box-shadow: inset 3px 3px 7px rgba(17,17,17,0.06), inset -3px -3px 7px rgba(255,255,255,0.9);
     }
-
-    .detail-note {
-        margin: 0 0 24px;
-        color: #777;
-        font-size: 13px;
-        line-height: 1.7;
+    .dp-spec-box small { display: block; font-size: 11px; font-weight: 700; color: #52525b; text-transform: uppercase; }
+    .dp-spec-box strong { font-size: 14px; font-weight: 900; color: #111111; }
+    .dp-surat-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 12px 0 18px;
     }
-
-    .detail-note strong {
-        color: #111;
+    .dp-surat-pill {
+        padding: 5px 11px;
+        border-radius: 8px;
+        font-size: 12px;
         font-weight: 800;
+        border: 1.5px solid #e5e7eb;
     }
-
-    .detail-actions {
+    .dp-surat-pill.ok { background: #dcfce7; color: #166534; border-color: #86efac; }
+    .dp-surat-pill.no { background: #f4f4f5; color: #52525b; }
+    .dp-actions-primary {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 12px;
-        margin-top: auto;
+        gap: 10px;
+        margin-top: 16px;
     }
-
-    .form-pesan-detail {
-        margin: 0;
+    .dp-btn-red {
         width: 100%;
-    }
-
-    .btn-pesan-detail,
-    .btn-wa-detail,
-    .btn-back-full {
-        width: 100%;
-        height: 54px;
-        border-radius: 16px;
-        font-size: 15px;
-        font-weight: 800;
-        display: flex;
+        padding: 13px 16px;
+        border: 2px solid #111111;
+        border-radius: 14px;
+        background: #dc2626;
+        color: #ffffff;
+        font-weight: 900;
+        font-size: 14.5px;
+        cursor: pointer;
+        box-shadow: 4px 4px 0 #111111;
+        display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 9px;
-        transition: .25s ease;
+        gap: 8px;
     }
-
-    .btn-pesan-detail {
-        border: none;
-        background: linear-gradient(135deg, #ff111c 0%, #e50914 100%);
-        color: #fff;
-        box-shadow: 0 12px 24px rgba(229, 9, 20, .22);
+    .dp-btn-black {
+        width: 100%;
+        padding: 13px 16px;
+        border: 2px solid #111111;
+        border-radius: 14px;
+        background: #111111;
+        color: #ffffff;
+        font-weight: 900;
+        font-size: 14.5px;
+        cursor: pointer;
+        box-shadow: 4px 4px 0 #dc2626;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
     }
-
-    .btn-pesan-detail:hover {
-        background: linear-gradient(135deg, #d90812 0%, #b70710 100%);
-        transform: translateY(-2px);
-        box-shadow: 0 15px 30px rgba(229, 9, 20, .30);
+    .dp-btn-outline {
+        padding: 9px 13px;
+        border: 2px solid #111111;
+        border-radius: 12px;
+        background: #ffffff;
+        color: #111111 !important;
+        font-weight: 800;
+        font-size: 13px;
+        cursor: pointer;
+        text-decoration: none !important;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
     }
-
-    .btn-pesan-detail:disabled {
-        background: #bdbdbd;
-        box-shadow: none;
-        cursor: not-allowed;
-        transform: none;
-    }
-
-    .btn-wa-detail {
-        border: 1px solid #7edc99;
-        background: #fff;
-        color: #1ea952 !important;
-    }
-
-    .btn-wa-detail:hover {
-        background: #1ea952;
-        border-color: #1ea952;
-        color: #fff !important;
-        transform: translateY(-2px);
-    }
-
-    .btn-back-full {
-        grid-column: 1 / -1;
-        border: 1px solid #dddddd;
-        background: #fff;
-        color: #111 !important;
-    }
-
-    .btn-back-full:hover {
-        background: #111;
-        border-color: #111;
-        color: #fff !important;
-        transform: translateY(-2px);
-    }
-
-    /* =========================
-       RESPONSIVE
-    ========================= */
-    @media (max-width: 991px) {
-        .detail-top {
-            grid-template-columns: 1fr;
-            gap: 30px;
-        }
-
-        .detail-info {
-            padding: 0;
-            border-left: none;
-        }
-
-        .detail-main-image {
-            min-height: 420px;
-        }
-
-        .detail-title {
-            font-size: 34px;
-        }
-
-        .detail-price {
-            font-size: 34px;
-        }
-    }
-
-    @media (max-width: 576px) {
-        .detail-gallery-inner {
-            grid-template-columns: 1fr;
-        }
-
-        .detail-main-image {
-            min-height: 320px;
-            padding: 24px;
-            border-radius: 0;
-        }
-
-        .detail-thumbnail-row {
-            order: 2;
-            flex-direction: row;
-            max-height: none;
-            overflow-x: auto;
-            overflow-y: hidden;
-            padding-bottom: 4px;
-        }
-
-        .detail-thumbnail {
-            width: 82px;
-            height: 70px;
-        }
-
-        .detail-title {
-            font-size: 28px;
-        }
-
-        .detail-price {
-            font-size: 30px;
-        }
-
-        .detail-meta-line {
-            gap: 8px;
-        }
-
-        .detail-meta-line span {
-            border-right: none;
-            padding: 0;
-        }
-
-        .detail-actions {
-            grid-template-columns: 1fr;
-        }
-
-        .btn-back-full {
-            grid-column: auto;
-        }
+    @media (max-width: 960px) {
+        .dp-grid { grid-template-columns: 1fr; }
+        .dp-specs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .dp-actions-primary { grid-template-columns: 1fr; }
     }
 </style>
 
-<div class="detail-page">
+<div class="dp-wrap">
+    @if (session('success'))
+        <div class="alert alert-success" style="border-radius:12px;font-weight:700;">{{ session('success') }}</div>
+    @endif
+    @if (session('error'))
+        <div class="alert alert-danger" style="border-radius:12px;font-weight:700;">{{ session('error') }}</div>
+    @endif
 
-    <div class="detail-top">
-
-        <div class="detail-gallery">
-            <div class="detail-gallery-inner">
-
-                <div class="detail-thumbnail-row">
-                    @php
-                        $thumbLg = ($row->foto && file_exists(public_path('storage/img-produk/thumb_lg_' . $row->foto)))
-                            ? asset('storage/img-produk/thumb_lg_' . $row->foto)
-                            : (($row->foto && file_exists(public_path('storage/img-produk/' . $row->foto)))
-                                ? asset('storage/img-produk/' . $row->foto)
-                                : asset('image/no-image.png'));
-                        $thumbSm = ($row->foto && file_exists(public_path('storage/img-produk/thumb_sm_' . $row->foto)))
-                            ? asset('storage/img-produk/thumb_sm_' . $row->foto)
-                            : $thumbLg;
-                    @endphp
-                    <div
-                        class="detail-thumbnail active"
-                        data-image="{{ $thumbLg }}"
-                    >
-                        <img src="{{ $thumbSm }}" alt="{{ $row->nama_motor }}" onerror="this.onerror=null;this.src='{{ asset('image/no-image.png') }}';">
-                    </div>
-
-                    @if (isset($fotoProdukTambahan))
-                        @foreach ($fotoProdukTambahan as $item)
-                            @if (
-                                (isset($item->id_produk) && $item->id_produk == $row->id_produk) ||
-                                (isset($item->produk_id) && $item->produk_id == $row->id_produk)
-                            )
-                                <div
-                                    class="detail-thumbnail"
-                                    data-image="{{ asset('storage/img-produk/' . $item->foto) }}"
-                                >
-                                    <img src="{{ asset('storage/img-produk/' . $item->foto) }}" alt="{{ $row->nama_motor }}" onerror="this.onerror=null;this.src='{{ asset('image/no-image.png') }}';">
-                                </div>
-                            @endif
-                        @endforeach
-                    @endif
+    <div class="dp-grid">
+        {{-- KOLOM KIRI: TAB FOTO & TAB 3D (LAZY LOAD) --}}
+        <div class="dp-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                <div class="dp-media-tabs" role="tablist">
+                    <button type="button" class="dp-tab-btn active" id="tabFotoBtn" role="tab" aria-selected="true">
+                        <i class="fa fa-camera"></i> Foto Asli
+                    </button>
+                    <button type="button" class="dp-tab-btn" id="tab3dBtn" role="tab" aria-selected="false"
+                        style="{{ $activePayload['model_3d_url'] ? '' : 'display:none;' }}">
+                        <i class="fa fa-cube"></i> 3D
+                    </button>
                 </div>
+                <span class="mp-badge mp-badge--black" id="dpMerkBadge">{{ $activePayload['merk'] }}</span>
+            </div>
 
-                <div class="detail-main-image">
-                    <div class="detail-badge-area">
-                        <span class="detail-badge badge-merk">
-                            {{ $row->merk ?? '-' }}
-                        </span>
-
-                        @if ($row->status == 'Tersedia')
-                            <span class="detail-badge badge-ready">
-                                {{ $row->status }}
-                            </span>
-                        @else
-                            <span class="detail-badge badge-sold">
-                                {{ $row->status }}
-                            </span>
-                        @endif
-                    </div>
-
-                    <img
-                        id="mainDetailImage"
-                        src="{{ $thumbLg }}"
-                        alt="{{ $row->nama_motor }}"
-                        onerror="this.onerror=null;this.src='{{ asset('image/no-image.png') }}';"
-                    >
+            {{-- PANEL FOTO (TAMPIL LEBIH DULU) --}}
+            <div id="panelFoto">
+                <div class="dp-stage">
+                    <img id="dpMainImg" src="{{ $activePayload['photos'][0] }}" alt="{{ $activePayload['nama_motor'] }}"
+                         onerror="this.onerror=null;this.src='{{ asset('image/no-image.png') }}';">
                 </div>
+                <div class="dp-thumbs" id="dpThumbs">
+                    @foreach ($activePayload['photos'] as $idx => $ph)
+                        <div class="dp-thumb {{ $idx === 0 ? 'active' : '' }}" data-img="{{ $ph }}">
+                            <img src="{{ $ph }}" alt="Foto {{ $idx + 1 }}" onerror="this.onerror=null;this.src='{{ asset('image/no-image.png') }}';">
+                        </div>
+                    @endforeach
+                </div>
+            </div>
 
+            {{-- PANEL 3D (LAZY LOAD SAAT TAB DIBUKA) --}}
+            <div class="dp-3d-wrap" id="panel3d">
+                <div class="dp-3d-loading" id="dp3dLoading">Memuat model 3D...</div>
+                <div class="dp-3d-controls">
+                    <button type="button" class="dp-3d-ctrl-btn" id="btn3dZoomIn" title="Perbesar">+</button>
+                    <button type="button" class="dp-3d-ctrl-btn" id="btn3dZoomOut" title="Perkecil">−</button>
+                    <button type="button" class="dp-3d-ctrl-btn" id="btn3dReset" title="Reset Sudut">Reset</button>
+                </div>
+                <canvas id="dp3dCanvas" class="dp-3d-canvas"></canvas>
+                <div class="dp-3d-disclaimer">
+                    <i class="fa fa-info-circle"></i> 3D hanya ilustrasi, kondisi asli lihat foto
+                </div>
             </div>
         </div>
 
-        <div class="detail-info">
-            <div class="detail-label">Detail Motor</div>
-
-            <h2 class="detail-title">
-                {{ $row->nama_motor }}
-            </h2>
-
-            <h3 class="detail-price">
-                Rp {{ number_format($row->harga, 0, ',', '.') }}
-                <span style="font-size: 13px; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: #f3f4f6; color: #111827; vertical-align: middle; margin-left: 8px;">
-                    {{ ($row->harga_nego ?? true) ? 'Bisa Nego' : 'Harga Pas' }}
+        {{-- KOLOM KANAN: HARGA, WARNA, SPESIFIKASI, SURAT, SHOWROOM, AKSI --}}
+        <div class="dp-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span style="font-size:12px;font-weight:900;color:#dc2626;text-transform:uppercase;letter-spacing:.7px;">
+                    Unit Motor Bekas
                 </span>
-            </h3>
-
-            <div class="detail-meta-line">
-                <span>
-                    <i class="fa fa-calendar"></i>
-                    {{ $row->tahun ?? '-' }}
-                </span>
-
-                <span>
-                    <i class="fa fa-sliders"></i>
-                    {{ $row->tipe ?? '-' }}
-                </span>
-
-                <span>
-                    <i class="fa fa-cogs"></i>
-                    {{ $row->kapasitas_mesin ?? '-' }} CC
-                </span>
-
-                <span>
-                    <i class="fa fa-dashboard"></i>
-                    {{ $row->km ? number_format($row->km, 0, ',', '.') . ' KM' : '-' }}
-                </span>
-
-                <span class="meta-condition">
-                    <i class="fa fa-check-circle"></i>
-                    {{ $row->kondisi ?? '-' }}
+                <span class="mp-badge {{ $activePayload['status'] === 'Tersedia' ? 'mp-badge--black' : 'mp-badge--red' }}" id="dpStatusBadge">
+                    {{ $activePayload['status'] }}
                 </span>
             </div>
 
-            <div class="short-desc-box">
-                <h4>Deskripsi Motor</h4>
-                <p>
-                    {{ $row->deskripsi_publik ? \Illuminate\Support\Str::limit(strip_tags($row->deskripsi_publik), 180) : 'Motor siap pakai dan informasi deskripsi belum tersedia.' }}
-                </p>
+            <h1 class="dp-title" id="dpTitle">{{ $activePayload['nama_motor'] }}</h1>
+
+            <div class="dp-price">
+                <span id="dpPrice">{{ $activePayload['harga_formatted'] }}</span>
+                <span id="dpNegoBadge" style="font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;background:#111111;color:#ffffff;">
+                    {{ $activePayload['harga_nego'] ? 'Bisa Nego' : 'Harga Pas' }}
+                </span>
             </div>
 
-            {{-- Informasi Penjual Berdasarkan Data Asli --}}
-            @php
-                $penjualNama = $row->nama_penjual ?: (optional($row->user)->nama ?: 'Showroom SIMORA');
-                $penjualPeran = optional($row->user)->roleLabel() ?? 'Showroom';
-                $penjualKota = $row->kota_penjual ?: 'Lokasi belum diisi';
-            @endphp
-            <div class="marketplace-seller-box" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px 18px; margin: 20px 0;">
-                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
-                    <div style="display: flex; align-items: center; gap: 10px;">
-                        <div style="width: 36px; height: 36px; border-radius: 50%; background: #fee2e2; color: #dc2626; display: flex; align-items: center; justify-content: center; font-size: 15px;">
-                            <i class="fa fa-user"></i>
-                        </div>
-                        <div>
-                            <h4 style="margin: 0; font-size: 14px; font-weight: 800; color: #0f172a;">
-                                <a href="{{ route('penjual.profil', $row->id_user) }}" style="color:#0f172a;text-decoration:underline;">
-                                    {{ $penjualNama }}
-                                </a>
-                                @if (optional($row->user)->is_verified)
-                                    <span style="margin-left:6px;padding:2px 8px;border-radius:999px;background:#dcfce7;color:#166534;font-size:11px;font-weight:800;">
-                                        <i class="fa fa-check-circle"></i> Terverifikasi
-                                    </span>
-                                @endif
-                            </h4>
-                            <span style="font-size: 12px; color: #475569; font-weight: 600;">
-                                {{ $penjualPeran }} • <a href="{{ route('penjual.profil', $row->id_user) }}" style="color:#dc2626;font-weight:700;">Lihat Profil Penjual</a>
-                            </span>
-                        </div>
-                    </div>
-                    <span style="background: #f1f5f9; color: #1e293b; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 20px;">
-                        <i class="fa fa-map-marker"></i> {{ $penjualKota }}
-                    </span>
+            {{-- PILIHAN WARNA (Hanya unit tersedia dengan model & showroom sama) --}}
+            <div style="padding:14px;background:#f8fafc;border:1.5px solid #e5e7eb;border-radius:14px;margin-bottom:14px;">
+                <div style="font-size:12.5px;font-weight:800;color:#111111;">
+                    Pilihan Warna Tersedia (<span id="dpWarnaLabel">{{ $activePayload['warna'] }}</span>):
                 </div>
-                <div style="font-size: 12px; color: #475569; padding-top: 8px; border-top: 1px dashed #cbd5e1;">
-                    <i class="fa fa-info-circle"></i> Periksa kondisi fisik motor dan kelengkapan surat (STNK/BPKB) secara langsung sebelum melakukan pembayaran.
-                </div>
-            </div>
-
-            <p class="detail-note">
-                <strong>Catatan:</strong> Pastikan data motor sudah sesuai sebelum melakukan pemesanan.
-                Kamu bisa menghubungi admin untuk menanyakan informasi lebih lanjut sebelum melakukan pemesanan.
-            </p>
-
-            <div class="detail-actions">
-                @if ($row->status == 'Tersedia')
-                    @if ($row->usesCart())
-                        <form action="{{ route('order.addToCart', $row->id_produk) }}" method="post" class="form-pesan-detail">
-                            @csrf
-                            <button type="submit" class="btn-pesan-detail">
-                                <i class="fa fa-shopping-cart"></i> Pesan Motor (Keranjang)
-                            </button>
-                        </form>
-                    @else
-                        <div style="grid-column: 1 / -1; background: #fff7ed; border: 1.5px solid #fdba74; color: #7c2d12; padding: 12px 14px; border-radius: 12px; font-size: 13px; font-weight: 700;">
-                            <i class="fa fa-handshake-o"></i> Iklan <strong>Jual Sendiri</strong> — transaksi langsung dengan penjual tanpa keranjang.
-                        </div>
-                    @endif
-                @else
-                    <button type="button" class="btn-pesan-detail" disabled>
-                        <i class="fa fa-ban"></i> Motor Terjual
-                    </button>
-                @endif
-
-                <a href="{{ route('lokasi') }}" class="btn-wa-detail">
-                    <i class="fa fa-whatsapp"></i> Konsultasi WA
-                </a>
-
-                <a href="{{ route('produk.all') }}" class="btn-back-full">
-                    <i class="fa fa-arrow-left"></i> Kembali
-                </a>
-            </div>
-
-            {{-- Aksi Marketplace: Chat & Tawar, Favorit, Bandingkan, Bagikan, & Laporkan --}}
-            @php
-                $shareUrl = urlencode(route('produk.detail', $row->id_produk));
-                $shareText = urlencode('Lihat motor ' . $row->nama_motor . ' (' . $row->tahun . ') Rp ' . number_format($row->harga, 0, ',', '.') . ' di SIMORA: ');
-            @endphp
-            <div style="margin-top:16px;padding-top:14px;border-top:1px solid #e5e7eb;display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-                @if ($row->status == 'Tersedia')
-                    <form action="{{ route('chat.start', $row->id_produk) }}" method="POST" style="margin:0;">
-                        @csrf
-                        <button type="submit" class="btn-cari-katalog" style="min-height:40px;padding:8px 14px;font-size:13px;">
-                            <i class="fa fa-comments"></i> Chat &amp; Tawar Penjual
+                <div class="dp-swatches" id="dpSwatches">
+                    @foreach ($variantPayloads as $vid => $vp)
+                        <button type="button"
+                                class="dp-swatch {{ $vid === $row->id_produk ? 'active' : '' }}"
+                                data-unit-id="{{ $vid }}">
+                            <span class="dp-swatch-dot" style="background:{{ $vp['warna_hex'] }};"></span>
+                            {{ $vp['warna'] }}
                         </button>
-                    </form>
+                    @endforeach
+                </div>
+                @if (count($variantPayloads) > 1)
+                    <div style="font-size:11.5px;color:#52525b;margin-top:6px;">
+                        Memilih warna akan otomatis mengganti unit aktif (foto asli, harga, KM, surat, dan warna 3D).
+                    </div>
                 @endif
+            </div>
 
-                <form action="{{ route('favorit.toggle', $row->id_produk) }}" method="POST" style="margin:0;">
+            {{-- SPESIFIKASI --}}
+            <div class="dp-specs-grid">
+                <div class="dp-spec-box"><small>Tahun</small><strong id="dpTahun">{{ $activePayload['tahun'] }}</strong></div>
+                <div class="dp-spec-box"><small>Jarak Tempuh</small><strong id="dpKm">{{ $activePayload['km_formatted'] }}</strong></div>
+                <div class="dp-spec-box"><small>Kapasitas</small><strong id="dpCc">{{ $activePayload['kapasitas_mesin'] }} CC</strong></div>
+                <div class="dp-spec-box"><small>Transmisi</small><strong id="dpTransmisi">{{ $activePayload['transmisi'] }}</strong></div>
+                <div class="dp-spec-box"><small>Kondisi</small><strong id="dpKondisi">{{ $activePayload['kondisi'] }}</strong></div>
+                <div class="dp-spec-box"><small>Kota</small><strong id="dpKota">{{ $activePayload['kota_penjual'] }}</strong></div>
+            </div>
+
+            {{-- KELENGKAPAN SURAT (Publik hanya lihat status, bukan nomor rangka/file dokumen) --}}
+            <div style="font-size:12.5px;font-weight:800;color:#111111;">Kelengkapan Surat &amp; Pajak:</div>
+            <div class="dp-surat-row">
+                <span class="dp-surat-pill {{ $activePayload['ada_stnk'] ? 'ok' : 'no' }}" id="dpStnk">STNK: {{ $activePayload['ada_stnk'] ? 'Ada' : 'Tidak' }}</span>
+                <span class="dp-surat-pill {{ $activePayload['ada_bpkb'] ? 'ok' : 'no' }}" id="dpBpkb">BPKB: {{ $activePayload['ada_bpkb'] ? 'Ada' : 'Tidak' }}</span>
+                <span class="dp-surat-pill {{ $activePayload['ada_faktur'] ? 'ok' : 'no' }}" id="dpFaktur">Faktur: {{ $activePayload['ada_faktur'] ? 'Ada' : 'Tidak' }}</span>
+                <span class="dp-surat-pill {{ $activePayload['status_pajak'] === 'Hidup' ? 'ok' : 'no' }}" id="dpPajak">Pajak: {{ $activePayload['status_pajak'] }}</span>
+            </div>
+
+            <div style="background:#f8fafc;border:1.5px solid #e5e7eb;border-radius:14px;padding:12px 14px;margin-bottom:14px;">
+                <div style="font-size:12.5px;font-weight:800;color:#111111;margin-bottom:4px;">Deskripsi Kondisi</div>
+                <p id="dpDeskripsi" style="margin:0;font-size:13.5px;color:#374151;line-height:1.6;">{{ $activePayload['deskripsi'] }}</p>
+            </div>
+
+            {{-- INFO SHOWROOM --}}
+            <div style="background:#111111;color:#ffffff;border-radius:14px;padding:14px 16px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                <div>
+                    <div style="font-size:14.5px;font-weight:900;">
+                        <a href="{{ route('penjual.profil', $row->id_user) }}" style="color:#ffffff;text-decoration:underline;">
+                            {{ $penjualNama }}
+                        </a>
+                        @if (optional($row->user)->is_verified)
+                            <span style="margin-left:6px;padding:2px 8px;border-radius:999px;background:#16a34a;color:#ffffff;font-size:11px;font-weight:800;">
+                                <i class="fa fa-check-circle"></i> Terverifikasi
+                            </span>
+                        @endif
+                    </div>
+                    <div style="font-size:12px;color:#d4d4d8;margin-top:3px;">
+                        <i class="fa fa-map-marker" style="color:#dc2626;"></i> {{ $penjualAlamat }}
+                    </div>
+                </div>
+                <a href="{{ route('penjual.profil', $row->id_user) }}" style="background:#ffffff;color:#111111;padding:6px 12px;border-radius:9px;font-size:12px;font-weight:800;text-decoration:none;">
+                    Profil Showroom
+                </a>
+            </div>
+
+            {{-- TOMBOL AKSI UTAMA: KERANJANG, CHAT, JANJI CEK --}}
+            <div class="dp-actions-primary">
+                <form id="dpCartForm" action="{{ $activePayload['cart_url'] }}" method="POST" style="margin:0;">
                     @csrf
-                    <button type="submit" class="btn-reset-katalog" style="min-height:40px;padding:8px 12px;font-size:13px;">
-                        <i class="fa fa-heart-o"></i> Favorit
+                    <button type="submit" class="dp-btn-red" {{ $activePayload['status'] !== 'Tersedia' ? 'disabled' : '' }}>
+                        <i class="fa fa-shopping-cart"></i> Tambah Keranjang
                     </button>
                 </form>
 
-                <form action="{{ route('bandingkan.toggle', $row->id_produk) }}" method="POST" style="margin:0;">
+                <form id="dpChatForm" action="{{ $activePayload['chat_url'] }}" method="POST" style="margin:0;">
                     @csrf
-                    <button type="submit" class="btn-reset-katalog" style="min-height:40px;padding:8px 12px;font-size:13px;">
-                        <i class="fa fa-balance-scale"></i> Bandingkan
+                    <button type="submit" class="dp-btn-black">
+                        <i class="fa fa-comments"></i> Chat Showroom
                     </button>
                 </form>
+            </div>
 
-                <a href="https://wa.me/?text={{ $shareText . $shareUrl }}" target="_blank" rel="noopener" class="btn-reset-katalog" style="min-height:40px;padding:8px 12px;font-size:13px;text-decoration:none;">
+            {{-- FORM JANJI CEK LANGSUNG --}}
+            <details style="margin-top:14px;background:#fef2f2;border:2px solid #dc2626;border-radius:14px;padding:12px 14px;">
+                <summary style="font-weight:900;font-size:14px;color:#991b1b;cursor:pointer;">
+                    <i class="fa fa-calendar-check-o"></i> Buat Janji Cek Unit di Showroom (Disarankan sebelum bayar)
+                </summary>
+                <form id="dpJanjiForm" action="{{ $activePayload['janji_url'] }}" method="POST" style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                    @csrf
+                    <div>
+                        <label style="font-size:12px;font-weight:800;">Tanggal Cek</label>
+                        <input type="date" name="tanggal_cek" min="{{ date('Y-m-d') }}" required style="width:100%;padding:8px;border:1.5px solid #d4d4d8;border-radius:8px;">
+                    </div>
+                    <div>
+                        <label style="font-size:12px;font-weight:800;">Jam</label>
+                        <input type="time" name="jam_cek" value="10:00" required style="width:100%;padding:8px;border:1.5px solid #d4d4d8;border-radius:8px;">
+                    </div>
+                    <div style="grid-column:1/-1;">
+                        <label style="font-size:12px;font-weight:800;">Lokasi Cek</label>
+                        <input type="text" name="lokasi_cek" value="{{ $penjualNama }} — {{ $penjualAlamat }}" required style="width:100%;padding:8px;border:1.5px solid #d4d4d8;border-radius:8px;">
+                    </div>
+                    <div style="grid-column:1/-1;">
+                        <input type="text" name="catatan" placeholder="Catatan tambahan (opsional)" style="width:100%;padding:8px;border:1.5px solid #d4d4d8;border-radius:8px;">
+                    </div>
+                    <div style="grid-column:1/-1;">
+                        <button type="submit" class="dp-btn-black" style="padding:10px;">Kirim Permintaan Janji Cek</button>
+                    </div>
+                </form>
+            </details>
+
+            {{-- AKSI SEKUNDER: FAVORIT, BANDINGKAN, BAGIKAN, LAPORKAN --}}
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding-top:14px;border-top:1.5px solid #e5e7eb;">
+                <form id="dpFavoritForm" action="{{ $activePayload['favorit_url'] }}" method="POST" style="margin:0;">
+                    @csrf
+                    <button type="submit" class="dp-btn-outline"><i class="fa fa-heart-o"></i> Favorit</button>
+                </form>
+                <form id="dpBandingForm" action="{{ $activePayload['bandingkan_url'] }}" method="POST" style="margin:0;">
+                    @csrf
+                    <button type="submit" class="dp-btn-outline"><i class="fa fa-balance-scale"></i> Bandingkan</button>
+                </form>
+                <a href="https://wa.me/?text={{ $shareText . $shareUrl }}" target="_blank" rel="noopener" class="dp-btn-outline">
                     <i class="fa fa-whatsapp"></i> Bagikan WA
                 </a>
-
-                <a href="https://www.facebook.com/sharer/sharer.php?u={{ $shareUrl }}" target="_blank" rel="noopener" class="btn-reset-katalog" style="min-height:40px;padding:8px 12px;font-size:13px;text-decoration:none;">
-                    <i class="fa fa-facebook"></i> Facebook
-                </a>
-
-                <a href="https://twitter.com/intent/tweet?text={{ $shareText }}&url={{ $shareUrl }}" target="_blank" rel="noopener" class="btn-reset-katalog" style="min-height:40px;padding:8px 12px;font-size:13px;text-decoration:none;">
-                    <i class="fa fa-share-alt"></i> X
+                <a href="{{ route('produk.all') }}" class="dp-btn-outline">
+                    <i class="fa fa-arrow-left"></i> Katalog
                 </a>
             </div>
 
             @auth
-                <form action="{{ route('laporan.store') }}" method="POST" style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <form action="{{ route('laporan.store') }}" method="POST" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
                     @csrf
                     <input type="hidden" name="target_tipe" value="iklan">
-                    <input type="hidden" name="target_id" value="{{ $row->id_produk }}">
-                    <select name="alasan" class="cf-input" style="height:36px;width:auto;font-size:12.5px;" required>
+                    <input type="hidden" name="target_id" id="dpLaporanTargetId" value="{{ $activePayload['id_produk'] }}">
+                    <select name="alasan" required style="padding:7px 10px;border:1.5px solid #d4d4d8;border-radius:8px;font-size:12.5px;">
                         <option value="">Laporkan iklan ini...</option>
                         <option value="Harga atau informasi tidak sesuai">Harga / info tidak sesuai</option>
                         <option value="Indikasi penipuan">Indikasi penipuan</option>
                         <option value="Motor sudah terjual / duplikat">Motor sudah terjual / duplikat</option>
                     </select>
-                    <button type="submit" class="btn-reset-katalog" style="min-height:36px;padding:5px 11px;font-size:12.5px;">
+                    <button type="submit" class="dp-btn-outline" style="padding:7px 12px;font-size:12.5px;color:#dc2626 !important;border-color:#dc2626;">
                         <i class="fa fa-flag"></i> Laporkan
                     </button>
                 </form>
             @endauth
         </div>
-
     </div>
-
 </div>
 
 <script>
-    document.addEventListener('DOMContentLoaded', function () {
-        const mainImage = document.getElementById('mainDetailImage');
-        const thumbnails = document.querySelectorAll('.detail-thumbnail');
+document.addEventListener('DOMContentLoaded', function () {
+    const VARIANTS = @json($variantPayloads);
+    let activeUnitId = @json($activePayload['id_produk']);
+    let activeUnit = VARIANTS[activeUnitId];
 
-        thumbnails.forEach(function (thumbnail) {
-            thumbnail.addEventListener('click', function () {
-                const newImage = this.getAttribute('data-image');
+    // Cek dukungan WebGL perangkat
+    function detectWebGL() {
+        try {
+            const c = document.createElement('canvas');
+            return !!(window.WebGLRenderingContext && (c.getContext('webgl') || c.getContext('experimental-webgl')));
+        } catch (e) {
+            return false;
+        }
+    }
+    const webglSupported = detectWebGL();
 
-                if (newImage && mainImage) {
-                    mainImage.src = newImage;
+    const tabFotoBtn = document.getElementById('tabFotoBtn');
+    const tab3dBtn = document.getElementById('tab3dBtn');
+    const panelFoto = document.getElementById('panelFoto');
+    const panel3d = document.getElementById('panel3d');
+    const dp3dLoading = document.getElementById('dp3dLoading');
+
+    // Sembunyikan tab 3D jika perangkat tanpa WebGL atau unit tanpa model 3D
+    function sync3dTabVisibility() {
+        if (!webglSupported || !activeUnit.model_3d_url) {
+            tab3dBtn.style.display = 'none';
+            switchToFotoTab();
+        } else {
+            tab3dBtn.style.display = 'inline-flex';
+        }
+    }
+
+    function switchToFotoTab() {
+        tabFotoBtn.classList.add('active');
+        tab3dBtn.classList.remove('active');
+        panelFoto.style.display = 'block';
+        panel3d.classList.remove('active');
+    }
+
+    // State Three.js (lazy-loaded HANYA saat tab 3D pertama kali dibuka)
+    let threeLoaded = false;
+    let threeLoadingPromise = null;
+    let scene, camera, renderer, controls, currentModel = null, loadedModelUrl = null;
+
+    function loadScript(src) {
+        return new Promise((resolve, reject) => {
+            const s = document.createElement('script');
+            s.src = src;
+            s.onload = resolve;
+            s.onerror = reject;
+            document.head.appendChild(s);
+        });
+    }
+
+    async function ensureThreeLoaded() {
+        if (threeLoaded) return;
+        if (!threeLoadingPromise) {
+            threeLoadingPromise = (async () => {
+                await loadScript('{{ asset("frontend/js/three.min.js") }}');
+                await loadScript('{{ asset("frontend/js/OrbitControls.js") }}');
+                await loadScript('{{ asset("frontend/js/GLTFLoader.js") }}');
+                await loadScript('{{ asset("frontend/js/DRACOLoader.js") }}');
+                threeLoaded = true;
+            })();
+        }
+        return threeLoadingPromise;
+    }
+
+    function init3dScene() {
+        if (renderer) return;
+        const canvas = document.getElementById('dp3dCanvas');
+        const w = panel3d.clientWidth || 540;
+        const h = panel3d.clientHeight || 430;
+
+        scene = new THREE.Scene();
+        camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 100);
+        camera.position.set(2.4, 1.35, 2.8);
+
+        renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+        renderer.setSize(w, h);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+        const hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1.2);
+        scene.add(hemi);
+        const dir1 = new THREE.DirectionalLight(0xffffff, 1.1);
+        dir1.position.set(5, 8, 5);
+        scene.add(dir1);
+        const dir2 = new THREE.DirectionalLight(0xffffff, 0.5);
+        dir2.position.set(-5, 3, -5);
+        scene.add(dir2);
+
+        controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.enablePan = false;
+        controls.minDistance = 1.2;
+        controls.maxDistance = 6.5;
+        controls.target.set(0, 0.55, 0);
+
+        document.getElementById('btn3dZoomIn').addEventListener('click', () => {
+            camera.position.multiplyScalar(0.85);
+            controls.update();
+        });
+        document.getElementById('btn3dZoomOut').addEventListener('click', () => {
+            camera.position.multiplyScalar(1.18);
+            controls.update();
+        });
+        document.getElementById('btn3dReset').addEventListener('click', () => {
+            camera.position.set(2.4, 1.35, 2.8);
+            controls.target.set(0, 0.55, 0);
+            controls.update();
+        });
+
+        window.addEventListener('resize', () => {
+            if (!panel3d.classList.contains('active')) return;
+            const nw = panel3d.clientWidth || 540;
+            const nh = panel3d.clientHeight || 430;
+            camera.aspect = nw / nh;
+            camera.updateProjectionMatrix();
+            renderer.setSize(nw, nh);
+        });
+
+        function animate() {
+            requestAnimationFrame(animate);
+            if (panel3d.classList.contains('active')) {
+                controls.update();
+                renderer.render(scene, camera);
+            }
+        }
+        animate();
+    }
+
+    function applyColorTo3dModel(hexColor) {
+        if (!currentModel || !hexColor || typeof THREE === 'undefined') return;
+        const targetColor = new THREE.Color(hexColor);
+        currentModel.traverse((child) => {
+            if (child.isMesh && child.material) {
+                const name = (child.name + ' ' + (child.material.name || '')).toLowerCase();
+                // Hindari mewarnai ban/kaca/lampu/velg jika terdeteksi
+                if (/tire|wheel|rubber|glass|lens|light|chrome|exhaust|seat/.test(name)) return;
+                if (child.material.color) {
+                    child.material = child.material.clone();
+                    child.material.color.lerp(targetColor, 0.65);
                 }
+            }
+        });
+    }
 
-                thumbnails.forEach(function (item) {
-                    item.classList.remove('active');
-                });
+    async function loadAndRender3d() {
+        if (!webglSupported || !activeUnit.model_3d_url) return;
+        dp3dLoading.style.display = 'flex';
+        dp3dLoading.textContent = 'Memuat model 3D...';
+        try {
+            await ensureThreeLoaded();
+            init3dScene();
 
+            if (loadedModelUrl === activeUnit.model_3d_url && currentModel) {
+                applyColorTo3dModel(activeUnit.warna_hex);
+                dp3dLoading.style.display = 'none';
+                return;
+            }
+
+            if (currentModel) {
+                scene.remove(currentModel);
+                currentModel = null;
+            }
+
+            const loader = new THREE.GLTFLoader();
+            if (THREE.DRACOLoader) {
+                const draco = new THREE.DRACOLoader();
+                draco.setDecoderPath('{{ asset("frontend/js/draco/") }}/');
+                loader.setDRACOLoader(draco);
+            }
+
+            loader.load(activeUnit.model_3d_url, (gltf) => {
+                currentModel = gltf.scene;
+                const box = new THREE.Box3().setFromObject(currentModel);
+                const size = box.getSize(new THREE.Vector3());
+                const maxDim = Math.max(size.x, size.y, size.z) || 1;
+                const scale = 2.1 / maxDim;
+                currentModel.scale.setScalar(scale);
+
+                const scaledBox = new THREE.Box3().setFromObject(currentModel);
+                const center = scaledBox.getCenter(new THREE.Vector3());
+                currentModel.position.sub(center);
+                currentModel.position.y += (scaledBox.max.y - scaledBox.min.y) / 2;
+
+                scene.add(currentModel);
+                loadedModelUrl = activeUnit.model_3d_url;
+                applyColorTo3dModel(activeUnit.warna_hex);
+                dp3dLoading.style.display = 'none';
+            }, undefined, () => {
+                dp3dLoading.textContent = 'Model 3D gagal dimuat. Silakan lihat foto asli.';
+            });
+        } catch (err) {
+            dp3dLoading.textContent = 'Perangkat tidak mendukung penampil 3D.';
+        }
+    }
+
+    tabFotoBtn.addEventListener('click', switchToFotoTab);
+    tab3dBtn.addEventListener('click', function () {
+        if (!webglSupported || !activeUnit.model_3d_url) return;
+        tab3dBtn.classList.add('active');
+        tabFotoBtn.classList.remove('active');
+        panelFoto.style.display = 'none';
+        panel3d.classList.add('active');
+        loadAndRender3d();
+    });
+
+    // Thumbnail click binding
+    function bindThumbnails() {
+        const mainImg = document.getElementById('dpMainImg');
+        document.querySelectorAll('#dpThumbs .dp-thumb').forEach((el) => {
+            el.addEventListener('click', function () {
+                mainImg.src = this.getAttribute('data-img');
+                document.querySelectorAll('#dpThumbs .dp-thumb').forEach(t => t.classList.remove('active'));
                 this.classList.add('active');
             });
         });
-    });
-</script>
+    }
+    bindThumbnails();
 
+    // Memilih warna mengganti seluruh data unit aktif: foto, harga, km, surat, form aksi, & warna 3D
+    document.querySelectorAll('#dpSwatches .dp-swatch').forEach((btn) => {
+        btn.addEventListener('click', function () {
+            const nextId = this.getAttribute('data-unit-id');
+            if (!VARIANTS[nextId]) return;
+
+            activeUnitId = nextId;
+            activeUnit = VARIANTS[nextId];
+
+            document.querySelectorAll('#dpSwatches .dp-swatch').forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+
+            // Update teks & spesifikasi
+            document.getElementById('dpTitle').textContent = activeUnit.nama_motor;
+            document.getElementById('dpPrice').textContent = activeUnit.harga_formatted;
+            document.getElementById('dpNegoBadge').textContent = activeUnit.harga_nego ? 'Bisa Nego' : 'Harga Pas';
+            document.getElementById('dpWarnaLabel').textContent = activeUnit.warna;
+            document.getElementById('dpTahun').textContent = activeUnit.tahun;
+            document.getElementById('dpKm').textContent = activeUnit.km_formatted;
+            document.getElementById('dpCc').textContent = activeUnit.kapasitas_mesin + ' CC';
+            document.getElementById('dpTransmisi').textContent = activeUnit.transmisi;
+            document.getElementById('dpKondisi').textContent = activeUnit.kondisi;
+            document.getElementById('dpKota').textContent = activeUnit.kota_penjual;
+            document.getElementById('dpDeskripsi').textContent = activeUnit.deskripsi;
+
+            // Update surat
+            const stnk = document.getElementById('dpStnk');
+            stnk.textContent = 'STNK: ' + (activeUnit.ada_stnk ? 'Ada' : 'Tidak');
+            stnk.className = 'dp-surat-pill ' + (activeUnit.ada_stnk ? 'ok' : 'no');
+            const bpkb = document.getElementById('dpBpkb');
+            bpkb.textContent = 'BPKB: ' + (activeUnit.ada_bpkb ? 'Ada' : 'Tidak');
+            bpkb.className = 'dp-surat-pill ' + (activeUnit.ada_bpkb ? 'ok' : 'no');
+            const faktur = document.getElementById('dpFaktur');
+            faktur.textContent = 'Faktur: ' + (activeUnit.ada_faktur ? 'Ada' : 'Tidak');
+            faktur.className = 'dp-surat-pill ' + (activeUnit.ada_faktur ? 'ok' : 'no');
+            const pajak = document.getElementById('dpPajak');
+            pajak.textContent = 'Pajak: ' + activeUnit.status_pajak;
+            pajak.className = 'dp-surat-pill ' + (activeUnit.status_pajak === 'Hidup' ? 'ok' : 'no');
+
+            // Update foto asli & galeri
+            const mainImg = document.getElementById('dpMainImg');
+            mainImg.src = activeUnit.photos[0];
+            const thumbsWrap = document.getElementById('dpThumbs');
+            thumbsWrap.innerHTML = activeUnit.photos.map((ph, i) =>
+                `<div class="dp-thumb ${i === 0 ? 'active' : ''}" data-img="${ph}"><img src="${ph}" alt="Foto ${i+1}"></div>`
+            ).join('');
+            bindThumbnails();
+
+            // Update URL form aksi & URL halaman
+            document.getElementById('dpCartForm').action = activeUnit.cart_url;
+            document.getElementById('dpChatForm').action = activeUnit.chat_url;
+            document.getElementById('dpJanjiForm').action = activeUnit.janji_url;
+            document.getElementById('dpFavoritForm').action = activeUnit.favorit_url;
+            document.getElementById('dpBandingForm').action = activeUnit.bandingkan_url;
+            const lapTarget = document.getElementById('dpLaporanTargetId');
+            if (lapTarget) lapTarget.value = activeUnit.id_produk;
+            if (window.history && window.history.replaceState) {
+                window.history.replaceState({}, '', activeUnit.detail_url);
+            }
+
+            // Sinkronkan tab 3D & warna 3D
+            sync3dTabVisibility();
+            if (panel3d.classList.contains('active') && activeUnit.model_3d_url) {
+                loadAndRender3d();
+            }
+        });
+    });
+
+    sync3dTabVisibility();
+});
+</script>
 @endsection

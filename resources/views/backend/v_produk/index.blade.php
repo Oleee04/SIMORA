@@ -787,9 +787,9 @@
             </div>
 
             <div class="title-actions">
-                <a href="{{ route('backend.produk.create') }}" class="btn-primary-red">
-                    <i class="fas fa-plus"></i>
-                    Tambah Data Motor
+                <a href="{{ route('backend.review.index') }}" class="btn-primary-red">
+                    <i class="fas fa-clipboard-check"></i>
+                    Review Iklan Masuk
                 </a>
             </div>
         </div>

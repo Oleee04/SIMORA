@@ -1,206 +1,221 @@
 @extends('v_layouts.app')
 
 @section('content')
+<div class="mp-home">
 
-<div class="produk-page">
+    {{-- HERO MARKETPLACE + PENCARIAN LANGSUNG --}}
+    <section class="mp-hero">
+        <span class="mp-hero-pill">
+            <i class="fa fa-shield"></i> Marketplace Motor Bekas Multi-Showroom &amp; Escrow Midtrans
+        </span>
+        <h1 class="mp-hero-title">
+            Temukan Motor Bekas <span>Terverifikasi</span> dari Banyak Showroom
+        </h1>
+        <p class="mp-hero-sub">
+            Bandingkan unit asli, cek rekomendasi SPK TOPSIS, jadwalkan Janji Cek langsung di showroom, dan bayar aman non-tunai lewat SIMORA (dana ditahan hingga unit diterima).
+        </p>
 
-    @if ($isSimpleMode ?? false)
-        @php
-            $simpleBrandList = [
-                ['nama' => 'Honda', 'tag' => 'Terlaris'],
-                ['nama' => 'Yamaha', 'tag' => 'Sport & Matic'],
-                ['nama' => 'Suzuki', 'tag' => 'Tangguh'],
-                ['nama' => 'Kawasaki', 'tag' => 'Sport'],
-                ['nama' => 'Vespa', 'tag' => 'Klasik'],
-            ];
-            $simplePriceRanges = [
-                ['label' => 'Di Bawah Rp 15 Jt', 'sub' => 'Harian & Ekonomis', 'badge' => 'HEMAT', 'accent' => 'red', 'params' => ['harga_max' => 15000000]],
-                ['label' => 'Rp 15 – 25 Juta', 'sub' => 'Pilihan Terpopuler', 'badge' => 'POPULER', 'accent' => 'dark', 'params' => ['harga_min' => 15000000, 'harga_max' => 25000000]],
-                ['label' => 'Rp 25 – 40 Juta', 'sub' => 'Matic Besar & Sport', 'badge' => 'PREMIUM', 'accent' => 'red', 'params' => ['harga_min' => 25000000, 'harga_max' => 40000000]],
-                ['label' => 'Di Atas Rp 40 Jt', 'sub' => 'Koleksi & Performa', 'badge' => 'FLAGSHIP', 'accent' => 'dark', 'params' => ['harga_min' => 40000000]],
-            ];
-        @endphp
+        <form action="{{ route('produk.all') }}" method="GET" class="mp-search-bar">
+            <input type="text" name="q" class="mp-search-input" placeholder="Cari merk, model, atau warna (misal: NMAX, R15, Scoopy)...">
+            <select name="merk" class="mp-search-input">
+                <option value="">Semua Merk</option>
+                @foreach ($merks as $m)
+                    <option value="{{ $m->nama }}">{{ $m->nama }} ({{ $m->unit_tayang }})</option>
+                @endforeach
+            </select>
+            <select name="harga_max" class="mp-search-input">
+                <option value="">Semua Budget</option>
+                <option value="15000000">Maks Rp 15 Juta</option>
+                <option value="25000000">Maks Rp 25 Juta</option>
+                <option value="40000000">Maks Rp 40 Juta</option>
+                <option value="75000000">Maks Rp 75 Juta</option>
+            </select>
+            <button type="submit" class="mp-search-btn">
+                <i class="fa fa-search"></i> Cari Motor
+            </button>
+        </form>
 
-        {{-- Bagian Merk & Kisaran Harga (Khusus Mode Sederhana) --}}
-        <section class="simple-discover" aria-label="Jelajah Berdasarkan Merk dan Kisaran Harga">
-            <div class="simple-discover-block simple-discover-brands">
-                <div class="simple-block-head">
-                    <span class="simple-sticker simple-sticker--dark"><i class="fa fa-flag-checkered" aria-hidden="true"></i> MERK FAVORIT</span>
-                    <h2 class="simple-block-title">Pilih <span>Merk Motor</span></h2>
-                </div>
-                <div class="simple-brand-grid">
-                    @foreach ($simpleBrandList as $b)
-                        <a href="{{ route('produk.all', ['merk' => $b['nama']]) }}" class="simple-brand-tile">
-                            <span class="simple-brand-tile-icon" aria-hidden="true"><i class="fa fa-motorcycle"></i></span>
-                            <span class="simple-brand-tile-body">
-                                <strong>{{ $b['nama'] }}</strong>
-                                <small>{{ $b['tag'] }}</small>
-                            </span>
-                            <i class="fa fa-arrow-right simple-brand-tile-arrow" aria-hidden="true"></i>
-                        </a>
-                    @endforeach
-                    <a href="{{ route('produk.all') }}" class="simple-brand-tile simple-brand-tile--all">
-                        <span class="simple-brand-tile-icon" aria-hidden="true"><i class="fa fa-th-large"></i></span>
-                        <span class="simple-brand-tile-body">
-                            <strong>Semua Merk</strong>
-                            <small>Buka Katalog Lengkap</small>
-                        </span>
-                        <i class="fa fa-arrow-right simple-brand-tile-arrow" aria-hidden="true"></i>
-                    </a>
+        <div class="mp-hero-stats">
+            <div class="mp-hero-stat">
+                <i class="fa fa-motorcycle" style="color:#ff2e38;font-size:20px;"></i>
+                <div>
+                    <strong>{{ number_format($motorTersedia, 0, ',', '.') }}</strong>
+                    <span>Unit Tayang Siap Cek</span>
                 </div>
             </div>
-
-            <div class="simple-discover-block simple-discover-prices">
-                <div class="simple-block-head">
-                    <span class="simple-sticker simple-sticker--red"><i class="fa fa-tags" aria-hidden="true"></i> KISARAN HARGA</span>
-                    <h2 class="simple-block-title">Sesuaikan <span>Budget Anda</span></h2>
-                </div>
-                <div class="simple-price-grid">
-                    @foreach ($simplePriceRanges as $pr)
-                        <a href="{{ route('produk.all', $pr['params']) }}" class="simple-price-tile simple-price-tile--{{ $pr['accent'] }}">
-                            <span class="simple-price-badge">{{ $pr['badge'] }}</span>
-                            <strong>{{ $pr['label'] }}</strong>
-                            <span>{{ $pr['sub'] }}</span>
-                        </a>
-                    @endforeach
+            <div class="mp-hero-stat">
+                <i class="fa fa-check-circle" style="color:#ff2e38;font-size:20px;"></i>
+                <div>
+                    <strong>{{ number_format($totalShowroom, 0, ',', '.') }}</strong>
+                    <span>Showroom Terverifikasi</span>
                 </div>
             </div>
-        </section>
-    @endif
-
-    <div class="produk-header">
-        @if ($isSimpleMode ?? false)
-            <span class="simple-sticker simple-sticker--red" style="margin-bottom:10px;">
-                <i class="fa fa-fire" aria-hidden="true"></i> MOTOR TERBARU
-            </span>
-        @endif
-        <h2 class="produk-title">
-            Pilihan Motor <span>Bekas</span>
-        </h2>
-    </div>
-
-    @if ($produk->count() > 0)
-        <div class="produk-grid">
-            @foreach ($produk as $row)
-                <div class="motor-card" data-nama="{{ $row->nama_motor }}" data-tipe="{{ $row->tipe }}" data-cc="{{ $row->kapasitas_mesin }}" data-harga="{{ (int) $row->harga }}" data-tahun="{{ $row->tahun }}">
-
-                    <div class="motor-image">
-                        <div class="motor-badge-area">
-                            <span class="motor-badge badge-merk">
-                                {{ $row->merk ?? '-' }}
-                            </span>
-
-                            @if ($row->isUnggulanAktif())
-                                <span class="motor-badge" style="background:#dc2626;color:#ffffff;">
-                                    <i class="fa fa-star"></i> Unggulan
-                                </span>
-                            @elseif ($row->status == 'Tersedia')
-                                <span class="motor-badge badge-ready">
-                                    {{ $row->status }}
-                                </span>
-                            @else
-                                <span class="motor-badge badge-sold">
-                                    {{ $row->status }}
-                                </span>
-                            @endif
-                        </div>
-
-                        @php
-                            $fotoPath = $row->foto ? public_path('storage/img-produk/thumb_md_' . $row->foto) : null;
-                            $fotoOrigPath = $row->foto ? public_path('storage/img-produk/' . $row->foto) : null;
-                            if ($fotoPath && file_exists($fotoPath)) {
-                                $berandaImgSrc = asset('storage/img-produk/thumb_md_' . $row->foto);
-                            } elseif ($fotoOrigPath && file_exists($fotoOrigPath)) {
-                                $berandaImgSrc = asset('storage/img-produk/' . $row->foto);
-                            } else {
-                                $berandaImgSrc = asset('image/no-image.png');
-                            }
-                        @endphp
-                        <img src="{{ $berandaImgSrc }}" alt="{{ $row->nama_motor }}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='{{ asset('image/no-image.png') }}';">
-                    </div>
-
-                    <div class="motor-body">
-                        <h2 class="motor-name">
-                            <a href="{{ route('produk.detail', $row->id_produk) }}">
-                                {{ $row->nama_motor }}
-                            </a>
-                        </h2>
-
-                        <h3 class="motor-price">
-                            Rp {{ number_format($row->harga, 0, ',', '.') }}
-                        </h3>
-
-                        <div class="motor-spec-line">
-                            <span>
-                                <i class="fa fa-calendar"></i>
-                                {{ $row->tahun ?? '-' }}
-                            </span>
-
-                            <span>
-                                <i class="fa fa-sliders"></i>
-                                {{ $row->tipe ?? '-' }}
-                            </span>
-
-                            <span>
-                                <i class="fa fa-cogs"></i>
-                                {{ $row->kapasitas_mesin ?? '-' }} CC
-                            </span>
-
-                            <span>
-                                <i class="fa fa-dashboard"></i>
-                                {{ $row->km ? number_format($row->km, 0, ',', '.') . ' KM' : '-' }}
-                            </span>
-                        </div>
-
-                        <div class="motor-condition">
-                            <i class="fa fa-check"></i>
-                            <span>Kondisi: {{ $row->kondisi ?? '-' }}</span>
-                        </div>
-
-                        <div class="motor-dealer-line" style="display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: #475569; margin-top: 6px; padding-top: 6px; border-top: 1px dashed #e2e8f0;">
-                            <span style="color: #111827; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;">
-                                <i class="fa fa-user-o"></i> {{ $row->nama_penjual ?: (optional($row->user)->nama ?: 'Showroom SIMORA') }}
-                            </span>
-                            <span style="color: #64748b; display: inline-flex; align-items: center; gap: 3px;">
-                                <i class="fa fa-map-marker"></i> {{ $row->kota_penjual ?: 'Lokasi belum diisi' }}
-                            </span>
-                        </div>
-
-                        <div class="motor-actions">
-                            <a href="{{ route('produk.detail', $row->id_produk) }}" class="btn-detail-motor" title="Lihat Detail Motor">
-                                Lihat Detail <i class="fa fa-arrow-right" aria-hidden="true"></i>
-                            </a>
-
-                            @if ($row->status == 'Tersedia')
-                                <form action="{{ route('order.addToCart', $row->id_produk) }}" method="post" class="form-pesan">
-                                    @csrf
-                                    <button type="submit" class="btn-pesan">
-                                        <i class="fa fa-shopping-cart"></i> Pesan Motor
-                                    </button>
-                                </form>
-                            @else
-                                <button type="button" class="btn-pesan" disabled>
-                                    <i class="fa fa-ban"></i> Terjual
-                                </button>
-                            @endif
-                        </div>
-                    </div>
-
+            <div class="mp-hero-stat">
+                <i class="fa fa-users" style="color:#ff2e38;font-size:20px;"></i>
+                <div>
+                    <strong>{{ number_format($pelangganTerdaftar, 0, ',', '.') }}</strong>
+                    <span>Pembeli Terdaftar</span>
                 </div>
+            </div>
+            <div class="mp-hero-stat">
+                <i class="fa fa-lock" style="color:#ff2e38;font-size:20px;"></i>
+                <div>
+                    <strong>{{ number_format($transaksiSelesai, 0, ',', '.') }}</strong>
+                    <span>Transaksi Tercatat</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {{-- JELAJAH MERK (DATA RIIL) --}}
+    <section class="mp-section">
+        <div class="mp-section-head">
+            <div>
+                <span class="mp-section-tag">MERK MOTOR</span>
+                <h2 class="mp-section-title">Jelajah Berdasarkan <span>Merk</span></h2>
+            </div>
+            <a href="{{ route('produk.all') }}" class="mp-btn-outline">
+                Lihat Semua Katalog <i class="fa fa-arrow-right"></i>
+            </a>
+        </div>
+
+        <div class="mp-brand-grid">
+            @foreach ($merks as $m)
+                <a href="{{ route('produk.all', ['merk' => $m->nama]) }}" class="mp-brand-card">
+                    <strong>{{ $m->nama }}</strong>
+                    <span>{{ $m->unit_tayang }} unit tayang</span>
+                </a>
             @endforeach
         </div>
+    </section>
 
-        <div class="produk-pagination">
-            {{ $produk->links('vendor.pagination.custom') }}
+    {{-- REKOMENDASI SPK TOPSIS --}}
+    @if (count($topSpk) > 0)
+    <section class="mp-section">
+        <div class="mp-section-head">
+            <div>
+                <span class="mp-section-tag mp-section-tag--red">SPK TOPSIS</span>
+                <h2 class="mp-section-title">Top 3 Rekomendasi <span>Terbaik Hari Ini</span></h2>
+            </div>
+            <a href="{{ route('spk.rekomendasi') }}" class="mp-btn-outline">
+                Lihat Semua Ranking SPK <i class="fa fa-arrow-right"></i>
+            </a>
         </div>
-    @else
-        <div class="empty-produk">
-            <i class="fa fa-motorcycle"></i>
-            <h3>Belum Ada Motor Tersedia</h3>
-            <p>Data motor akan tampil setelah admin menambahkan produk.</p>
+
+        <div class="mp-product-grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr));">
+            @foreach ($topSpk as $spk)
+                @php $unit = $produkSpkMap[$spk['id_produk']] ?? null; @endphp
+                @if ($unit)
+                    <a href="{{ route('produk.detail', $unit->id_produk) }}" class="mp-card">
+                        <div class="mp-card-media">
+                            <div class="mp-card-badges">
+                                <span class="mp-badge mp-badge--red">SPK #{{ $spk['ranking'] }}</span>
+                                <span class="mp-badge mp-badge--black">Skor V: {{ number_format($spk['nilai_preferensi'], 4) }}</span>
+                            </div>
+                            <img src="{{ $unit->foto ? asset('storage/img-produk/' . $unit->foto) : asset('image/no-image.png') }}"
+                                 onerror="this.onerror=null;this.src='{{ asset('image/no-image.png') }}';"
+                                 alt="{{ $unit->nama_motor }}">
+                        </div>
+                        <div class="mp-card-body">
+                            <h3 class="mp-card-title">{{ $unit->nama_motor }}</h3>
+                            <div class="mp-card-price">Rp {{ number_format($unit->harga, 0, ',', '.') }}</div>
+                            <div class="mp-card-specs">
+                                <span class="mp-spec-pill">{{ $unit->tahun }}</span>
+                                <span class="mp-spec-pill">{{ $unit->kapasitas_mesin }} CC</span>
+                                <span class="mp-spec-pill">{{ number_format($unit->km, 0, ',', '.') }} KM</span>
+                                <span class="mp-spec-pill">{{ $unit->warna ?? 'Standar' }}</span>
+                            </div>
+                            <div class="mp-card-seller">
+                                <span><i class="fa fa-check-circle" style="color:#16a34a;"></i> {{ $unit->nama_penjual ?: optional($unit->user)->nama }}</span>
+                                <span>{{ $unit->kota_penjual ?: 'Indonesia' }}</span>
+                            </div>
+                        </div>
+                    </a>
+                @endif
+            @endforeach
         </div>
+    </section>
+    @endif
+
+    {{-- GRID PRODUK MARKETPLACE --}}
+    <section class="mp-section">
+        <div class="mp-section-head">
+            <div>
+                <span class="mp-section-tag">UNIT TERBARU</span>
+                <h2 class="mp-section-title">Pilihan Motor <span>Bekas Siap Pakai</span></h2>
+            </div>
+            <a href="{{ route('produk.all') }}" class="mp-btn-outline">
+                Filter Lengkap <i class="fa fa-sliders"></i>
+            </a>
+        </div>
+
+        @if ($produk->count() > 0)
+            <div class="mp-product-grid">
+                @foreach ($produk as $row)
+                    <a href="{{ route('produk.detail', $row->id_produk) }}" class="mp-card">
+                        <div class="mp-card-media">
+                            <div class="mp-card-badges">
+                                <span class="mp-badge mp-badge--black">{{ $row->merk ?? '-' }}</span>
+                                @if ($row->warna)
+                                    <span class="mp-badge mp-badge--white">{{ $row->warna }}</span>
+                                @endif
+                            </div>
+                            <img src="{{ $row->foto ? asset('storage/img-produk/' . $row->foto) : asset('image/no-image.png') }}"
+                                 onerror="this.onerror=null;this.src='{{ asset('image/no-image.png') }}';"
+                                 alt="{{ $row->nama_motor }}">
+                        </div>
+                        <div class="mp-card-body">
+                            <h3 class="mp-card-title">{{ $row->nama_motor }}</h3>
+                            <div class="mp-card-price">Rp {{ number_format($row->harga, 0, ',', '.') }}</div>
+                            <div class="mp-card-specs">
+                                <span class="mp-spec-pill">{{ $row->tahun }}</span>
+                                <span class="mp-spec-pill">{{ $row->transmisi ?? 'Otomatis' }}</span>
+                                <span class="mp-spec-pill">{{ $row->kapasitas_mesin }} CC</span>
+                                <span class="mp-spec-pill">{{ number_format($row->km, 0, ',', '.') }} KM</span>
+                            </div>
+                            <div class="mp-card-seller">
+                                <span>
+                                    @if (optional($row->user)->is_verified)
+                                        <i class="fa fa-check-circle" style="color:#16a34a;"></i>
+                                    @endif
+                                    {{ $row->nama_penjual ?: optional($row->user)->nama }}
+                                </span>
+                                <span><i class="fa fa-map-marker"></i> {{ $row->kota_penjual ?: 'Indonesia' }}</span>
+                            </div>
+                        </div>
+                    </a>
+                @endforeach
+            </div>
+
+            <div style="margin-top:26px;display:flex;justify-content:center;">
+                {{ $produk->links() }}
+            </div>
+        @else
+            <div style="background:#fff;border:2px solid #111;border-radius:18px;padding:32px;text-align:center;">
+                <strong>Belum ada unit motor yang tayang saat ini.</strong>
+            </div>
+        @endif
+    </section>
+
+    {{-- SHOWROOM TERVERIFIKASI --}}
+    @if ($showrooms->count() > 0)
+    <section class="mp-section">
+        <div class="mp-section-head">
+            <div>
+                <span class="mp-section-tag">MITRA RESMI</span>
+                <h2 class="mp-section-title">Showroom <span>Terverifikasi</span></h2>
+            </div>
+        </div>
+        <div class="mp-brand-grid" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr));">
+            @foreach ($showrooms as $sh)
+                <a href="{{ route('penjual.profil', $sh->id_user) }}" class="mp-brand-card">
+                    <strong><i class="fa fa-check-circle" style="color:#16a34a;"></i> {{ optional($sh->showroomProfile)->nama_showroom ?? $sh->nama }}</strong>
+                    <span style="color:#4b5563;">{{ optional($sh->showroomProfile)->kota ?? 'Indonesia' }}</span>
+                </a>
+            @endforeach
+        </div>
+    </section>
     @endif
 
 </div>
-
 @endsection
