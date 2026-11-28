@@ -2670,3 +2670,748 @@ body.ui-mode-simple .simple-summary-item span {
         grid-column: span 1;
     }
 }
+
+/* =========================================================================
+   MODE SEDERHANA — TAHAP 2: MERK, KISARAN HARGA, KARTU MOTOR, KATALOG,
+   STATS, BENEFITS, REVIEWS, FOOTER & HALAMAN LAIN (MAXIMALISM x NEUMORPHISM)
+   Scoped STRICTLY to body.ui-mode-simple
+   ========================================================================= */
+
+/* ---------- Bagian Merk & Kisaran Harga Bervariasi ---------- */
+body.ui-mode-simple .simple-discover {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 22px;
+    margin-bottom: 34px;
+}
+
+body.ui-mode-simple .simple-discover-block {
+    position: relative;
+    overflow: hidden;
+    background: var(--neu-surface);
+    border: 1.5px solid var(--neu-border-light);
+    border-radius: 26px;
+    box-shadow: var(--neu-raised);
+    padding: 24px 24px 22px;
+}
+
+body.ui-mode-simple .simple-discover-brands::before,
+body.ui-mode-simple .simple-discover-prices::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 6px;
+    pointer-events: none;
+}
+
+body.ui-mode-simple .simple-discover-brands::before {
+    background: linear-gradient(90deg, var(--neu-ink) 0%, var(--neu-ink) 65%, var(--neu-red) 65%, var(--neu-red) 100%);
+}
+
+body.ui-mode-simple .simple-discover-prices::before {
+    background: repeating-linear-gradient(-55deg, #DC2626 0 12px, #111827 12px 24px);
+}
+
+body.ui-mode-simple .simple-block-head {
+    margin-bottom: 16px;
+}
+
+body.ui-mode-simple .simple-block-title {
+    margin: 10px 0 0;
+    font-family: 'Montserrat', sans-serif !important;
+    font-size: 24px !important;
+    font-weight: 900 !important;
+    color: var(--neu-ink) !important;
+    letter-spacing: -0.6px;
+    line-height: 1.15;
+    text-transform: uppercase;
+}
+
+body.ui-mode-simple .simple-block-title span {
+    color: var(--neu-red);
+}
+
+body.ui-mode-simple .simple-brand-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+body.ui-mode-simple .simple-brand-tile {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 64px;
+    padding: 12px 14px;
+    border-radius: 20px;
+    background: var(--neu-surface);
+    border: 1.5px solid var(--neu-border-light);
+    box-shadow: var(--neu-raised-sm);
+    color: var(--neu-ink) !important;
+    text-decoration: none !important;
+}
+
+body.ui-mode-simple .simple-brand-tile:hover {
+    box-shadow: var(--neu-inset);
+    border-color: var(--neu-red);
+    color: var(--neu-red) !important;
+}
+
+body.ui-mode-simple .simple-brand-tile--all {
+    background: var(--neu-ink);
+    border-color: #000000;
+    color: #FFFFFF !important;
+    box-shadow: 5px 5px 12px rgba(17, 24, 39, 0.25), -4px -4px 10px #FFFFFF;
+}
+
+body.ui-mode-simple .simple-brand-tile--all:hover {
+    background: var(--neu-red);
+    border-color: #991B1B;
+    color: #FFFFFF !important;
+    box-shadow: 4px 4px 10px rgba(185, 28, 28, 0.30);
+}
+
+body.ui-mode-simple .simple-brand-tile-icon {
+    width: 38px;
+    height: 38px;
+    flex: 0 0 38px;
+    border-radius: 14px;
+    background: var(--neu-surface);
+    box-shadow: var(--neu-inset);
+    color: var(--neu-red);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    line-height: 1;
+}
+
+body.ui-mode-simple .simple-brand-tile--all .simple-brand-tile-icon {
+    background: rgba(255, 255, 255, 0.14);
+    box-shadow: none;
+    color: #FFFFFF;
+}
+
+body.ui-mode-simple .simple-brand-tile-body {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+body.ui-mode-simple .simple-brand-tile-body strong {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 15px;
+    font-weight: 900;
+    line-height: 1.2;
+}
+
+body.ui-mode-simple .simple-brand-tile-body small {
+    font-size: 12px;
+    font-weight: 600;
+    opacity: 0.78;
+    line-height: 1.25;
+}
+
+body.ui-mode-simple .simple-brand-tile-arrow {
+    font-size: 13px;
+    opacity: 0.6;
+}
+
+/* Kisaran Harga Tiles */
+body.ui-mode-simple .simple-price-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
+    gap: 12px;
+}
+
+body.ui-mode-simple .simple-price-tile {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 15px 16px;
+    min-height: 92px;
+    border-radius: 20px;
+    background: var(--neu-surface);
+    border: 1.5px solid var(--neu-border-light);
+    box-shadow: var(--neu-raised-sm);
+    color: var(--neu-ink) !important;
+    text-decoration: none !important;
+}
+
+body.ui-mode-simple .simple-price-tile:hover {
+    box-shadow: var(--neu-inset);
+    border-color: var(--neu-red);
+}
+
+body.ui-mode-simple .simple-price-badge {
+    align-self: flex-start;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.6px;
+    background: var(--neu-red);
+    color: #FFFFFF;
+    margin-bottom: 6px;
+}
+
+body.ui-mode-simple .simple-price-tile--dark .simple-price-badge {
+    background: var(--neu-ink);
+}
+
+body.ui-mode-simple .simple-price-tile strong {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 16px;
+    font-weight: 900;
+    color: var(--neu-ink);
+    line-height: 1.25;
+}
+
+body.ui-mode-simple .simple-price-tile span:last-child {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--neu-ink-soft);
+    margin-top: 2px;
+}
+
+/* ---------- Heading Bagian & Filter Katalog Neumorphic ---------- */
+body.ui-mode-simple .produk-title,
+body.ui-mode-simple .modern-heading,
+body.ui-mode-simple .account-title,
+body.ui-mode-simple .stats-title {
+    font-family: 'Montserrat', sans-serif !important;
+    font-size: clamp(26px, 3vw, 36px) !important;
+    font-weight: 900 !important;
+    letter-spacing: -0.8px !important;
+    color: var(--neu-ink) !important;
+    text-transform: uppercase;
+}
+
+body.ui-mode-simple .produk-title span,
+body.ui-mode-simple .modern-heading span,
+body.ui-mode-simple .stats-title span {
+    color: var(--neu-red) !important;
+}
+
+body.ui-mode-simple .produk-subtitle,
+body.ui-mode-simple .produk-result-text {
+    font-size: 16px !important;
+    color: var(--neu-ink-soft) !important;
+}
+
+body.ui-mode-simple .catalog-filter,
+body.ui-mode-simple .catalog-filter-v2 {
+    position: relative;
+    overflow: hidden;
+    background: var(--neu-surface) !important;
+    border: 1.5px solid var(--neu-border-light) !important;
+    border-radius: 26px !important;
+    box-shadow: var(--neu-raised) !important;
+    padding: 24px !important;
+    margin-bottom: 22px !important;
+}
+
+body.ui-mode-simple .catalog-filter-v2::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 6px;
+    background: repeating-linear-gradient(-55deg, #DC2626 0 12px, #111827 12px 24px);
+}
+
+body.ui-mode-simple .cf-field label {
+    font-family: 'Montserrat', sans-serif !important;
+    font-size: 13.5px !important;
+    font-weight: 800 !important;
+    color: var(--neu-ink) !important;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+body.ui-mode-simple .cf-input,
+body.ui-mode-simple input[type="text"],
+body.ui-mode-simple input[type="email"],
+body.ui-mode-simple input[type="password"],
+body.ui-mode-simple input[type="number"],
+body.ui-mode-simple input[type="tel"],
+body.ui-mode-simple input[type="search"],
+body.ui-mode-simple select,
+body.ui-mode-simple textarea,
+body.ui-mode-simple .form-control {
+    min-height: 48px !important;
+    height: auto;
+    padding: 10px 14px !important;
+    font-size: 16px !important;
+    font-weight: 600 !important;
+    color: var(--neu-ink) !important;
+    background: var(--neu-surface) !important;
+    border: 1.5px solid var(--neu-border) !important;
+    border-radius: 20px !important;
+    box-shadow: var(--neu-inset) !important;
+}
+
+body.ui-mode-simple .cf-loc-btn {
+    width: 48px !important;
+    height: 48px !important;
+    flex: 0 0 48px !important;
+    border-radius: 20px !important;
+    background: var(--neu-surface) !important;
+    border: 1.5px solid var(--neu-border) !important;
+    box-shadow: var(--neu-raised-sm) !important;
+    color: var(--neu-ink) !important;
+}
+
+body.ui-mode-simple .cf-loc-btn.is-active,
+body.ui-mode-simple .cf-loc-btn:hover {
+    background: var(--neu-red) !important;
+    border-color: #991B1B !important;
+    color: #FFFFFF !important;
+}
+
+body.ui-mode-simple .btn-cari-katalog {
+    min-height: 48px !important;
+    padding: 10px 20px !important;
+    border-radius: 20px !important;
+    background: var(--neu-red) !important;
+    color: #FFFFFF !important;
+    border: 1.5px solid #991B1B !important;
+    box-shadow: 5px 5px 12px rgba(185, 28, 28, 0.28), -4px -4px 10px #FFFFFF !important;
+    font-family: 'Montserrat', sans-serif !important;
+    font-size: 15.5px !important;
+    font-weight: 800 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px;
+}
+
+body.ui-mode-simple .btn-cari-katalog:hover {
+    background: var(--neu-red-hover) !important;
+}
+
+body.ui-mode-simple .btn-reset-katalog {
+    min-height: 48px !important;
+    padding: 10px 18px !important;
+    border-radius: 20px !important;
+    background: var(--neu-surface) !important;
+    color: var(--neu-ink) !important;
+    border: 1.5px solid rgba(17, 24, 39, 0.2) !important;
+    box-shadow: var(--neu-raised-sm) !important;
+    font-family: 'Montserrat', sans-serif !important;
+    font-size: 15.5px !important;
+    font-weight: 800 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px;
+}
+
+body.ui-mode-simple .btn-reset-katalog:hover {
+    box-shadow: var(--neu-inset) !important;
+    color: var(--neu-red) !important;
+}
+
+/* ---------- Kartu Motor Maximalist Neumorphism ---------- */
+body.ui-mode-simple .produk-grid {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 24px !important;
+    align-items: stretch;
+}
+
+@media (min-width: 1280px) {
+    body.ui-mode-simple .produk-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    }
+}
+
+body.ui-mode-simple .motor-card {
+    background: var(--neu-surface) !important;
+    border: 1.5px solid var(--neu-border-light) !important;
+    border-radius: 24px !important;
+    box-shadow: var(--neu-raised) !important;
+    overflow: hidden;
+    display: flex !important;
+    flex-direction: column !important;
+    height: 100%;
+}
+
+body.ui-mode-simple .motor-card:hover {
+    border-color: rgba(220, 38, 38, 0.4) !important;
+    box-shadow: 10px 10px 22px #BCC4D2, -10px -10px 22px #FFFFFF !important;
+}
+
+body.ui-mode-simple .motor-image {
+    margin: 14px 14px 0 !important;
+    border-radius: 20px !important;
+    background: var(--neu-surface) !important;
+    border: 1px solid rgba(17, 24, 39, 0.08) !important;
+    box-shadow: var(--neu-inset) !important;
+    overflow: hidden;
+    position: relative;
+}
+
+body.ui-mode-simple .motor-badge-area {
+    z-index: 2;
+    gap: 6px;
+}
+
+body.ui-mode-simple .motor-badge {
+    font-family: 'Montserrat', sans-serif !important;
+    font-size: 11.5px !important;
+    font-weight: 900 !important;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    padding: 5px 11px !important;
+    border-radius: 14px !important;
+    border: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+body.ui-mode-simple .motor-badge.badge-merk {
+    background: var(--neu-ink) !important;
+    color: #FFFFFF !important;
+}
+
+body.ui-mode-simple .motor-badge.badge-ready {
+    background: #15803D !important;
+    color: #FFFFFF !important;
+}
+
+body.ui-mode-simple .motor-badge.badge-sold {
+    background: var(--neu-red) !important;
+    color: #FFFFFF !important;
+}
+
+body.ui-mode-simple .motor-body {
+    padding: 18px 20px 20px !important;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+body.ui-mode-simple .motor-name,
+body.ui-mode-simple .motor-name a {
+    font-family: 'Montserrat', sans-serif !important;
+    font-size: 18.5px !important;
+    font-weight: 900 !important;
+    color: var(--neu-ink) !important;
+    line-height: 1.3 !important;
+    text-decoration: none !important;
+}
+
+body.ui-mode-simple .motor-name a:hover {
+    color: var(--neu-red) !important;
+}
+
+body.ui-mode-simple .motor-price {
+    font-family: 'Montserrat', sans-serif !important;
+    font-size: 22px !important;
+    font-weight: 900 !important;
+    color: var(--neu-red) !important;
+    margin: 6px 0 12px !important;
+    letter-spacing: -0.4px;
+}
+
+body.ui-mode-simple .motor-spec-line {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px !important;
+    margin-bottom: 10px;
+}
+
+body.ui-mode-simple .motor-spec-line span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 14px;
+    background: var(--neu-surface);
+    box-shadow: var(--neu-inset);
+    font-size: 14px !important;
+    font-weight: 700 !important;
+    color: var(--neu-ink) !important;
+}
+
+body.ui-mode-simple .motor-spec-line i {
+    color: var(--neu-red);
+}
+
+body.ui-mode-simple .motor-condition {
+    font-size: 15px !important;
+    font-weight: 700 !important;
+    color: #166534 !important;
+    margin-bottom: 8px;
+}
+
+body.ui-mode-simple .motor-dealer-line {
+    font-size: 14.5px !important;
+    color: var(--neu-ink-soft) !important;
+    border-top: 1px dashed rgba(17, 24, 39, 0.18) !important;
+    padding-top: 10px !important;
+    margin-top: auto !important;
+}
+
+body.ui-mode-simple .motor-actions {
+    display: flex !important;
+    gap: 10px !important;
+    margin-top: 16px !important;
+}
+
+body.ui-mode-simple .motor-actions .form-pesan {
+    flex: 1;
+    margin: 0;
+}
+
+body.ui-mode-simple .motor-actions .btn-detail-motor {
+    flex: 1;
+    min-height: 48px !important;
+    padding: 10px 14px !important;
+    border-radius: 20px !important;
+    font-family: 'Montserrat', sans-serif !important;
+    font-size: 15px !important;
+    font-weight: 800 !important;
+    background: var(--neu-surface) !important;
+    color: var(--neu-ink) !important;
+    border: 1.5px solid rgba(17, 24, 39, 0.2) !important;
+    box-shadow: var(--neu-raised-sm) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px;
+}
+
+body.ui-mode-simple .motor-actions .btn-detail-motor:hover {
+    box-shadow: var(--neu-inset) !important;
+    color: var(--neu-red) !important;
+    border-color: var(--neu-red) !important;
+}
+
+/* Jika Lihat Detail adalah satu-satunya tombol (di halaman katalog /produk/all), jadikan merah solid */
+body.ui-mode-simple .motor-actions .btn-detail-motor:only-child {
+    background: var(--neu-red) !important;
+    color: #FFFFFF !important;
+    border-color: #991B1B !important;
+    box-shadow: 5px 5px 12px rgba(185, 28, 28, 0.28), -4px -4px 10px #FFFFFF !important;
+}
+
+body.ui-mode-simple .motor-actions .btn-detail-motor:only-child:hover {
+    background: var(--neu-red-hover) !important;
+    color: #FFFFFF !important;
+}
+
+body.ui-mode-simple .btn-pesan {
+    width: 100%;
+    min-height: 48px !important;
+    padding: 10px 14px !important;
+    border-radius: 20px !important;
+    font-family: 'Montserrat', sans-serif !important;
+    font-size: 15px !important;
+    font-weight: 800 !important;
+    background: var(--neu-red) !important;
+    color: #FFFFFF !important;
+    border: 1.5px solid #991B1B !important;
+    box-shadow: 5px 5px 12px rgba(185, 28, 28, 0.28), -4px -4px 10px #FFFFFF !important;
+}
+
+body.ui-mode-simple .btn-pesan:hover:not(:disabled) {
+    background: var(--neu-red-hover) !important;
+}
+
+/* ---------- Stats Strip, Benefits, Reviews, Empty/State Cards & Halaman Lain ---------- */
+body.ui-mode-simple .stats-section,
+body.ui-mode-simple .benefit-section,
+body.ui-mode-simple .review-section {
+    background: var(--neu-surface) !important;
+    padding: 28px 0 !important;
+}
+
+body.ui-mode-simple .stats-strip {
+    background: var(--neu-surface) !important;
+    border: 1.5px solid var(--neu-border-light) !important;
+    border-radius: 26px !important;
+    box-shadow: var(--neu-raised) !important;
+    overflow: hidden;
+    position: relative;
+}
+
+body.ui-mode-simple .stats-strip::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 6px;
+    background: repeating-linear-gradient(-55deg, #DC2626 0 12px, #111827 12px 24px);
+}
+
+body.ui-mode-simple .stats-icon {
+    width: 54px !important;
+    height: 54px !important;
+    border-radius: 18px !important;
+    background: var(--neu-surface) !important;
+    box-shadow: var(--neu-inset) !important;
+    color: var(--neu-red) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    line-height: 1 !important;
+}
+
+body.ui-mode-simple .stats-item--dark .stats-icon {
+    color: var(--neu-ink) !important;
+}
+
+body.ui-mode-simple .stats-icon i {
+    display: block !important;
+    line-height: 1 !important;
+    margin: 0 !important;
+}
+
+body.ui-mode-simple .stats-number {
+    font-family: 'Montserrat', sans-serif !important;
+    font-weight: 900 !important;
+    color: var(--neu-ink) !important;
+}
+
+body.ui-mode-simple .benefit-card,
+body.ui-mode-simple .review-card,
+body.ui-mode-simple .empty-produk,
+body.ui-mode-simple .account-card,
+body.ui-mode-simple .order-card,
+body.ui-mode-simple .history-tabs-wrap,
+body.ui-mode-simple .ui-account-settings-card,
+body.ui-mode-simple .simora-state-empty {
+    background: var(--neu-surface) !important;
+    border: 1.5px solid var(--neu-border-light) !important;
+    border-radius: 24px !important;
+    box-shadow: var(--neu-raised) !important;
+    color: var(--neu-ink) !important;
+}
+
+body.ui-mode-simple .benefit-card i {
+    width: 56px !important;
+    height: 56px !important;
+    border-radius: 18px !important;
+    background: var(--neu-surface) !important;
+    box-shadow: var(--neu-inset) !important;
+    color: var(--neu-red) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    line-height: 1 !important;
+}
+
+body.ui-mode-simple .benefit-card h4,
+body.ui-mode-simple .review-name {
+    font-family: 'Montserrat', sans-serif !important;
+    font-weight: 900 !important;
+    color: var(--neu-ink) !important;
+}
+
+body.ui-mode-simple .mini-label,
+body.ui-mode-simple .stats-label {
+    background: var(--neu-ink) !important;
+    color: #FFFFFF !important;
+    box-shadow: 4px 4px 10px rgba(17, 24, 39, 0.22) !important;
+    border-radius: 20px !important;
+    font-family: 'Montserrat', sans-serif !important;
+    font-size: 12px !important;
+    font-weight: 900 !important;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    padding: 6px 14px !important;
+}
+
+/* Pagination Neumorphic */
+body.ui-mode-simple .produk-pagination .pagination li a,
+body.ui-mode-simple .produk-pagination .pagination li span {
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: 16px !important;
+    background: var(--neu-surface) !important;
+    border: 1.5px solid var(--neu-border-light) !important;
+    box-shadow: var(--neu-raised-sm) !important;
+    color: var(--neu-ink) !important;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+body.ui-mode-simple .produk-pagination .pagination li.active span,
+body.ui-mode-simple .produk-pagination .pagination li a:hover {
+    background: var(--neu-red) !important;
+    border-color: #991B1B !important;
+    color: #FFFFFF !important;
+}
+
+/* Footer Blok Hitam-Merah Kontras Tinggi */
+body.ui-mode-simple #footer {
+    background: var(--neu-ink) !important;
+    color: #F8FAFC !important;
+    border-top: 6px solid var(--neu-red) !important;
+}
+
+body.ui-mode-simple #footer .maps-btn {
+    background: var(--neu-red) !important;
+    color: #FFFFFF !important;
+    border: 1.5px solid #991B1B !important;
+    border-radius: 20px !important;
+    min-height: 48px !important;
+}
+
+/* ---------- Responsif Tahap 2 (1 Kolom di HP, Tanpa Scroll Samping) ---------- */
+@media (max-width: 1100px) {
+    body.ui-mode-simple .simple-discover {
+        grid-template-columns: 1fr;
+    }
+
+    body.ui-mode-simple .simple-brand-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 991px) {
+    body.ui-mode-simple .produk-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+
+    body.ui-mode-simple .simple-brand-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    body.ui-mode-simple .produk-grid,
+    body.ui-mode-simple .simple-brand-grid,
+    body.ui-mode-simple .simple-price-grid {
+        grid-template-columns: 1fr !important;
+    }
+
+    body.ui-mode-simple .simple-discover-block,
+    body.ui-mode-simple .catalog-filter-v2 {
+        border-radius: 22px !important;
+        padding: 18px !important;
+    }
+
+    body.ui-mode-simple .motor-actions {
+        flex-direction: column;
+    }
+
+    body.ui-mode-simple .cf-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    body.ui-mode-simple .btn-cari-katalog,
+    body.ui-mode-simple .btn-reset-katalog {
+        width: 100%;
+    }
+}

@@ -4,7 +4,76 @@
 
 <div class="produk-page">
 
+    @if ($isSimpleMode ?? false)
+        @php
+            $simpleBrandList = [
+                ['nama' => 'Honda', 'tag' => 'Terlaris'],
+                ['nama' => 'Yamaha', 'tag' => 'Sport & Matic'],
+                ['nama' => 'Suzuki', 'tag' => 'Tangguh'],
+                ['nama' => 'Kawasaki', 'tag' => 'Sport'],
+                ['nama' => 'Vespa', 'tag' => 'Klasik'],
+            ];
+            $simplePriceRanges = [
+                ['label' => 'Di Bawah Rp 15 Jt', 'sub' => 'Harian & Ekonomis', 'badge' => 'HEMAT', 'accent' => 'red', 'params' => ['harga_max' => 15000000]],
+                ['label' => 'Rp 15 – 25 Juta', 'sub' => 'Pilihan Terpopuler', 'badge' => 'POPULER', 'accent' => 'dark', 'params' => ['harga_min' => 15000000, 'harga_max' => 25000000]],
+                ['label' => 'Rp 25 – 40 Juta', 'sub' => 'Matic Besar & Sport', 'badge' => 'PREMIUM', 'accent' => 'red', 'params' => ['harga_min' => 25000000, 'harga_max' => 40000000]],
+                ['label' => 'Di Atas Rp 40 Jt', 'sub' => 'Koleksi & Performa', 'badge' => 'FLAGSHIP', 'accent' => 'dark', 'params' => ['harga_min' => 40000000]],
+            ];
+        @endphp
+
+        {{-- Bagian Merk & Kisaran Harga (Khusus Mode Sederhana) --}}
+        <section class="simple-discover" aria-label="Jelajah Berdasarkan Merk dan Kisaran Harga">
+            <div class="simple-discover-block simple-discover-brands">
+                <div class="simple-block-head">
+                    <span class="simple-sticker simple-sticker--dark"><i class="fa fa-flag-checkered" aria-hidden="true"></i> MERK FAVORIT</span>
+                    <h2 class="simple-block-title">Pilih <span>Merk Motor</span></h2>
+                </div>
+                <div class="simple-brand-grid">
+                    @foreach ($simpleBrandList as $b)
+                        <a href="{{ route('produk.all', ['merk' => $b['nama']]) }}" class="simple-brand-tile">
+                            <span class="simple-brand-tile-icon" aria-hidden="true"><i class="fa fa-motorcycle"></i></span>
+                            <span class="simple-brand-tile-body">
+                                <strong>{{ $b['nama'] }}</strong>
+                                <small>{{ $b['tag'] }}</small>
+                            </span>
+                            <i class="fa fa-arrow-right simple-brand-tile-arrow" aria-hidden="true"></i>
+                        </a>
+                    @endforeach
+                    <a href="{{ route('produk.all') }}" class="simple-brand-tile simple-brand-tile--all">
+                        <span class="simple-brand-tile-icon" aria-hidden="true"><i class="fa fa-th-large"></i></span>
+                        <span class="simple-brand-tile-body">
+                            <strong>Semua Merk</strong>
+                            <small>Buka Katalog Lengkap</small>
+                        </span>
+                        <i class="fa fa-arrow-right simple-brand-tile-arrow" aria-hidden="true"></i>
+                    </a>
+                </div>
+            </div>
+
+            <div class="simple-discover-block simple-discover-prices">
+                <div class="simple-block-head">
+                    <span class="simple-sticker simple-sticker--red"><i class="fa fa-tags" aria-hidden="true"></i> KISARAN HARGA</span>
+                    <h2 class="simple-block-title">Sesuaikan <span>Budget Anda</span></h2>
+                </div>
+                <div class="simple-price-grid">
+                    @foreach ($simplePriceRanges as $pr)
+                        <a href="{{ route('produk.all', $pr['params']) }}" class="simple-price-tile simple-price-tile--{{ $pr['accent'] }}">
+                            <span class="simple-price-badge">{{ $pr['badge'] }}</span>
+                            <strong>{{ $pr['label'] }}</strong>
+                            <span>{{ $pr['sub'] }}</span>
+                        </a>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+    @endif
+
     <div class="produk-header">
+        @if ($isSimpleMode ?? false)
+            <span class="simple-sticker simple-sticker--red" style="margin-bottom:10px;">
+                <i class="fa fa-fire" aria-hidden="true"></i> MOTOR TERBARU
+            </span>
+        @endif
         <h2 class="produk-title">
             Pilihan Motor <span>Bekas</span>
         </h2>
