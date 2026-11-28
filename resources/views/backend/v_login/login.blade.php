@@ -4,65 +4,139 @@
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-
     <link rel="icon" type="image/svg+xml" href="{{ asset('image/simora-icon.svg') }}">
-    <title>Login Admin - SIMORA</title>
-
-    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;800&display=swap" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-
+    <title>Admin Login — SIMORA</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
     <style>
-        /* Reset dan global */
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { min-height: 100vh; font-family: 'Roboto', sans-serif; background: #fff5f5; display: flex; align-items: center; justify-content: center; padding: 24px; color: #111; }
-
-        /* Card login */
-        .login-card { width: 100%; max-width: 410px; background: #ffffff; border: 1px solid #f4d7d9; border-radius: 14px; box-shadow: 0 10px 28px rgba(229, 9, 20, 0.08); padding: 30px 28px 26px; }
-
-        /* Brand/logo */
-        .brand { text-align: center; margin-bottom: 22px; }
-        .brand-logo { width: 74px; height: 74px; object-fit: contain; display: block; margin: 0 auto 12px; }
-        .brand h1 { margin: 0; font-size: 24px; font-weight: 800; color: #111; letter-spacing: -.4px; }
-        .brand h1 span { color: #e50914; }
-        .brand p { margin: 8px 0 0; color: #e50914; font-size: 14px; font-weight: 500; }
-
-        /* Alert error */
-        .alert-danger { margin-bottom: 16px; padding: 11px 13px; border: 1px solid #f2b8bc; border-radius: 7px; background: #fff4f4; color: #b70710; font-size: 12px; font-weight: 600; line-height: 1.45; }
-        .alert-danger i { margin-right: 6px; color: #e50914; }
-
-        /* Form */
-        .form-group { margin-bottom: 16px; }
-        .form-label { display: block; margin-bottom: 8px; color: #c40812; font-size: 12px; font-weight: 700; }
-        .input-wrap { position: relative; }
-        .input-wrap .left-icon { position: absolute; top: 50%; left: 13px; transform: translateY(-50%); color: #e97d83; font-size: 14px; }
-        .form-control-admin { width: 100%; height: 38px; padding: 0 14px 0 38px; border: 1px solid #f2b8bc; border-radius: 7px; background: #fffafa; color: #111; font-size: 13px; outline: none; transition: .2s ease; }
-        .form-control-admin:focus { border-color: #e50914; box-shadow: 0 0 0 3px rgba(229, 9, 20, .12); background: #fff; }
-        .form-control-admin::placeholder { color: #d98d92; }
-
-        /* Button login */
-        .btn-login { width: 100%; height: 37px; margin-top: 4px; border: none; border-radius: 7px; background: #e50914; color: #fff; font-size: 14px; font-weight: 700; cursor: pointer; box-shadow: 0 7px 14px rgba(229, 9, 20, .18); transition: .2s ease; }
-        .btn-login:hover { background: #cf0812; }
-
-        /* Footer */
-        .login-footer { margin-top: 22px; text-align: center; color: #d37a80; font-size: 12px; font-weight: 500; }
-
-        /* Responsive */
-        @media (max-width: 480px) {
-            body { padding: 16px; }
-            .login-card { padding: 26px 20px 22px; }
-            .brand-logo { width: 66px; height: 66px; }
+        body {
+            min-height: 100vh;
+            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+            background:
+                radial-gradient(circle at 20% 20%, rgba(225, 29, 46, 0.14), transparent 36%),
+                radial-gradient(circle at 80% 80%, rgba(225, 29, 46, 0.08), transparent 40%),
+                #09090b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            color: #f4f4f5;
         }
+        .login-card {
+            width: 100%;
+            max-width: 420px;
+            background: #141419;
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            border-radius: 24px;
+            box-shadow: 0 28px 64px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            padding: 36px 32px 30px;
+        }
+        .brand {
+            text-align: center;
+            margin-bottom: 28px;
+        }
+        .brand-logo {
+            height: 44px;
+            width: auto;
+            object-fit: contain;
+            display: block;
+            margin: 0 auto 12px;
+        }
+        .brand-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 999px;
+            background: rgba(225, 29, 46, 0.15);
+            border: 1px solid rgba(225, 29, 46, 0.32);
+            color: #ff6b78;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+        .alert-danger {
+            margin-bottom: 18px;
+            padding: 12px 14px;
+            border: 1px solid rgba(225, 29, 46, 0.35);
+            border-radius: 12px;
+            background: rgba(225, 29, 46, 0.14);
+            color: #fca5a5;
+            font-size: 12.5px;
+            font-weight: 600;
+            line-height: 1.45;
+        }
+        .alert-danger i { margin-right: 6px; color: #ff5b6b; }
+        .form-group { margin-bottom: 18px; }
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            color: #cbd5e1;
+            font-size: 12.5px;
+            font-weight: 700;
+        }
+        .input-wrap { position: relative; }
+        .input-wrap .left-icon {
+            position: absolute;
+            top: 50%;
+            left: 14px;
+            transform: translateY(-50%);
+            color: #71717a;
+            font-size: 14px;
+        }
+        .form-control-admin {
+            width: 100%;
+            height: 44px;
+            padding: 0 14px 0 42px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 12px;
+            background: #0c0c10;
+            color: #ffffff;
+            font-size: 14px;
+            outline: none;
+            transition: all .18s ease;
+        }
+        .form-control-admin:focus {
+            border-color: #e11d2e;
+            box-shadow: 0 0 0 3px rgba(225, 29, 46, 0.2);
+        }
+        .form-control-admin::placeholder { color: #52525b; }
+        .btn-login {
+            width: 100%;
+            height: 46px;
+            margin-top: 6px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #e11d2e 0%, #c81424 100%);
+            color: #ffffff;
+            font-size: 14.5px;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 10px 24px rgba(225, 29, 46, 0.34);
+            transition: transform .15s ease, background .18s ease;
+        }
+        .btn-login:hover { background: #be123c; transform: translateY(-1px); }
+        .login-footer {
+            margin-top: 24px;
+            text-align: center;
+            color: #71717a;
+            font-size: 12px;
+        }
+        .login-footer a {
+            color: #9ca3af;
+            text-decoration: none;
+            font-weight: 600;
+        }
+        .login-footer a:hover { color: #ffffff; }
     </style>
 </head>
-
 <body>
-
 <div class="login-card">
-
     <div class="brand">
-        <img src="{{ asset('image/simora-logo-light.svg') }}" alt="SIMORA" class="brand-logo" style="width:auto;height:54px;">
-        <h1>SIMO<span>RA</span></h1>
-        <p>Admin Login</p>
+        <img src="{{ asset('image/simora-logo-dark.svg') }}" alt="SIMORA" class="brand-logo">
+        <span class="brand-badge">Panel Administrator</span>
     </div>
 
     @if(session()->has('error'))
@@ -75,14 +149,14 @@
     <form action="{{ route('backend.login') }}" method="post">
         @csrf
         <div class="form-group">
-            <label class="form-label">Username</label>
+            <label class="form-label">Email Administrator</label>
             <div class="input-wrap">
-                <i class="fas fa-user left-icon"></i>
+                <i class="fas fa-envelope left-icon"></i>
                 <input type="text" name="email" class="form-control-admin"
-                       placeholder="Masukkan username"
+                       placeholder="admin@simora.id"
                        value="{{ session('error') == 'Password salah' || session('error') == 'User belum aktif' ? old('email') : '' }}"
                        required
-                       oninvalid="this.setCustomValidity('Username wajib diisi')"
+                       oninvalid="this.setCustomValidity('Email wajib diisi')"
                        oninput="this.setCustomValidity('')">
             </div>
         </div>
@@ -99,11 +173,12 @@
             </div>
         </div>
 
-        <button type="submit" class="btn-login">Masuk</button>
+        <button type="submit" class="btn-login">Masuk ke Dashboard</button>
     </form>
 
-    <div class="login-footer">SIMORA</div>
+    <div class="login-footer">
+        <a href="{{ url('/') }}"><i class="fas fa-arrow-left" style="margin-right:4px;"></i> Kembali ke Beranda SIMORA</a>
+    </div>
 </div>
-
 </body>
 </html>
