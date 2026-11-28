@@ -2078,3 +2078,595 @@ body.ui-mode-simple .brand img.simora-brand-logo {
         max-width: 130px !important;
     }
 }
+
+/* =========================================================================
+   MODE SEDERHANA — MAXIMALISM x NEUMORPHISM (SOFT UI)
+   Scoped STRICTLY to body.ui-mode-simple (tidak bocor ke Mode 3D)
+   Tahap 1: Header Ringkas & Hero Maximalist Neumorphism
+   ========================================================================= */
+
+body.ui-mode-simple {
+    --neu-surface: #E8EDF5;
+    --neu-shadow-dark: #C5CCD8;
+    --neu-shadow-light: #FFFFFF;
+    --neu-raised: 8px 8px 18px #C5CCD8, -8px -8px 18px #FFFFFF;
+    --neu-raised-sm: 5px 5px 12px #C5CCD8, -5px -5px 12px #FFFFFF;
+    --neu-inset: inset 4px 4px 8px #C5CCD8, inset -4px -4px 8px #FFFFFF;
+    --neu-ink: #111827;
+    --neu-ink-soft: #334155;
+    --neu-red: #DC2626;
+    --neu-red-hover: #B91C1C;
+    --neu-border: rgba(17, 24, 39, 0.12);
+    --neu-border-light: rgba(255, 255, 255, 0.78);
+
+    background: var(--neu-surface) !important;
+    color: var(--neu-ink) !important;
+    font-size: 16px !important;
+    line-height: 1.65 !important;
+    overflow-x: hidden !important;
+}
+
+body.ui-mode-simple :focus-visible {
+    outline: 3px solid var(--neu-ink) !important;
+    outline-offset: 2px !important;
+}
+
+/* ---------- Topbar Ringkas (Strip Aksen Hitam-Merah, tanpa duplikasi CTA Jual Motor) ---------- */
+body.ui-mode-simple .topbar {
+    background: var(--neu-ink) !important;
+    color: #F8FAFC !important;
+    padding: 5px 0 !important;
+    font-size: 12.5px !important;
+    line-height: 1.35 !important;
+    border-bottom: 3px solid var(--neu-red) !important;
+    box-shadow: none !important;
+}
+
+body.ui-mode-simple .topbar-wrap {
+    gap: 10px !important;
+    min-height: 0 !important;
+}
+
+body.ui-mode-simple .topbar-right span:first-child {
+    display: none !important;
+}
+
+body.ui-mode-simple .topbar i {
+    color: #F87171 !important;
+}
+
+/* ---------- Header Ringkas Neumorphic ---------- */
+body.ui-mode-simple .site-header {
+    background: var(--neu-surface) !important;
+    border-bottom: 1px solid rgba(197, 204, 216, 0.7) !important;
+    box-shadow: 0 8px 20px rgba(197, 204, 216, 0.65) !important;
+    position: sticky;
+    top: 0;
+    z-index: 900;
+}
+
+body.ui-mode-simple .header-wrap {
+    min-height: 66px !important;
+    padding: 8px 0 !important;
+    gap: 10px !important;
+    flex-wrap: nowrap;
+}
+
+body.ui-mode-simple .brand img.simora-brand-logo {
+    height: 36px !important;
+    max-width: 145px !important;
+}
+
+body.ui-mode-simple .nav-menu {
+    gap: 6px !important;
+    align-items: center;
+}
+
+body.ui-mode-simple .nav-menu li a {
+    padding: 10px 13px !important;
+    min-height: 44px;
+    display: inline-flex !important;
+    align-items: center;
+    gap: 6px;
+    border-radius: 20px !important;
+    font-family: 'Montserrat', 'Inter', sans-serif !important;
+    font-size: 14px !important;
+    font-weight: 800 !important;
+    color: var(--neu-ink) !important;
+    background: var(--neu-surface) !important;
+    border: 1px solid transparent !important;
+    box-shadow: none !important;
+}
+
+body.ui-mode-simple .nav-menu li a:hover {
+    border-color: var(--neu-border-light) !important;
+    box-shadow: var(--neu-raised-sm) !important;
+    color: var(--neu-red) !important;
+}
+
+body.ui-mode-simple .nav-menu li.active a {
+    border-color: var(--neu-border) !important;
+    box-shadow: var(--neu-inset) !important;
+    color: var(--neu-red) !important;
+}
+
+/* CTA Jual Motor Tunggal di Header (Merah Solid Kontras Tinggi) */
+body.ui-mode-simple .nav-menu li.nav-cta a {
+    background: var(--neu-red) !important;
+    color: #FFFFFF !important;
+    border: 1.5px solid #991B1B !important;
+    border-radius: 20px !important;
+    padding: 10px 16px !important;
+    min-height: 44px;
+    box-shadow: 5px 5px 12px rgba(185, 28, 28, 0.28), -4px -4px 10px #FFFFFF !important;
+}
+
+body.ui-mode-simple .nav-menu li.nav-cta a:hover {
+    background: var(--neu-red-hover) !important;
+    color: #FFFFFF !important;
+}
+
+/* Toggle Mode 3D | Sederhana (Track Cekung, Aktif Merah Solid) */
+body.ui-mode-simple .mode-toggle {
+    background: var(--neu-surface) !important;
+    border: 1px solid var(--neu-border) !important;
+    border-radius: 20px !important;
+    padding: 4px !important;
+    box-shadow: var(--neu-inset) !important;
+}
+
+body.ui-mode-simple .mode-toggle button {
+    border-radius: 16px !important;
+    padding: 7px 12px !important;
+    min-height: 36px;
+    font-family: 'Montserrat', 'Inter', sans-serif !important;
+    font-size: 12.5px !important;
+    font-weight: 800 !important;
+    color: var(--neu-ink) !important;
+}
+
+body.ui-mode-simple .mode-toggle button[aria-pressed="true"] {
+    background: var(--neu-red) !important;
+    color: #FFFFFF !important;
+    box-shadow: 3px 3px 8px rgba(185, 28, 28, 0.30) !important;
+}
+
+/* Header Action Pills (Keranjang & Akun) */
+body.ui-mode-simple .header-actions {
+    gap: 8px !important;
+    align-items: center;
+}
+
+body.ui-mode-simple .header-actions a,
+body.ui-mode-simple .header-actions .dropdown-toggle,
+body.ui-mode-simple .header-action-link {
+    min-height: 44px !important;
+    padding: 6px 12px !important;
+    border-radius: 20px !important;
+    background: var(--neu-surface) !important;
+    border: 1px solid var(--neu-border) !important;
+    box-shadow: var(--neu-raised-sm) !important;
+    color: var(--neu-ink) !important;
+}
+
+body.ui-mode-simple .header-actions a:hover,
+body.ui-mode-simple .header-actions .dropdown-toggle:hover,
+body.ui-mode-simple .header-action-link:hover {
+    box-shadow: var(--neu-inset) !important;
+    color: var(--neu-red) !important;
+}
+
+body.ui-mode-simple .header-cart {
+    padding: 5px 12px 5px 6px !important;
+}
+
+body.ui-mode-simple .header-cart-badge {
+    border-color: var(--neu-surface) !important;
+    background: var(--neu-red) !important;
+}
+
+body.ui-mode-simple .circle-btn {
+    width: 30px !important;
+    height: 30px !important;
+    border-radius: 50% !important;
+    background: var(--neu-surface) !important;
+    box-shadow: var(--neu-inset) !important;
+    border: 1px solid var(--neu-border-light) !important;
+    color: var(--neu-red) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+body.ui-mode-simple .mobile-toggle {
+    width: 48px !important;
+    height: 48px !important;
+    border-radius: 20px !important;
+    background: var(--neu-surface) !important;
+    border: 1.5px solid var(--neu-border) !important;
+    box-shadow: var(--neu-raised-sm) !important;
+    color: var(--neu-ink) !important;
+}
+
+/* ---------- Hero Maximalist Neumorphism ---------- */
+body.ui-mode-simple .simple-hero,
+body.ui-mode-simple main.section {
+    background: var(--neu-surface) !important;
+}
+
+body.ui-mode-simple .simple-hero {
+    padding: 20px 0 12px !important;
+}
+
+body.ui-mode-simple .simple-hero-box {
+    position: relative;
+    overflow: hidden;
+    background: var(--neu-surface) !important;
+    border: 1.5px solid var(--neu-border-light) !important;
+    border-radius: 28px !important;
+    box-shadow: var(--neu-raised) !important;
+    padding: 36px 38px 34px !important;
+    display: grid;
+    grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr);
+    gap: 28px;
+    align-items: center;
+}
+
+body.ui-mode-simple .simple-hero-box--single {
+    grid-template-columns: 1fr;
+}
+
+/* Pola Garis Balap di Sisi Atas Hero */
+body.ui-mode-simple .simple-hero-stripe {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 10px;
+    z-index: 1;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+        -55deg,
+        #DC2626 0px,
+        #DC2626 16px,
+        #111827 16px,
+        #111827 32px
+    );
+}
+
+/* Teks Latar Besar "MOTOR BEKAS" */
+body.ui-mode-simple .simple-hero-watermark {
+    position: absolute;
+    left: -10px;
+    bottom: -18px;
+    z-index: 0;
+    pointer-events: none;
+    user-select: none;
+    font-family: 'Montserrat', sans-serif;
+    font-size: clamp(54px, 8.2vw, 114px);
+    font-weight: 900;
+    line-height: 0.9;
+    letter-spacing: -3px;
+    text-transform: uppercase;
+    color: rgba(17, 24, 39, 0.045);
+    white-space: nowrap;
+}
+
+/* Aksen Geometris SVG Ringan */
+body.ui-mode-simple .simple-hero-geo {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 190px;
+    height: 190px;
+    z-index: 0;
+    pointer-events: none;
+}
+
+body.ui-mode-simple .simple-hero-content,
+body.ui-mode-simple .simple-hero-summary {
+    position: relative;
+    z-index: 2;
+}
+
+/* Label Bergaya Stiker (Blok Hitam & Merah Berani) */
+body.ui-mode-simple .simple-hero-stickers {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+body.ui-mode-simple .simple-sticker {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 14px;
+    border-radius: 20px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 0.7px;
+    text-transform: uppercase;
+    line-height: 1.1;
+}
+
+body.ui-mode-simple .simple-sticker--dark {
+    background: var(--neu-ink);
+    color: #FFFFFF;
+    border: 1.5px solid #000000;
+    box-shadow: 4px 4px 10px rgba(17, 24, 39, 0.22), -2px -2px 6px #FFFFFF;
+}
+
+body.ui-mode-simple .simple-sticker--red {
+    background: var(--neu-red);
+    color: #FFFFFF;
+    border: 1.5px solid #991B1B;
+    box-shadow: 4px 4px 10px rgba(220, 38, 38, 0.24), -2px -2px 6px #FFFFFF;
+}
+
+/* Tipografi Judul Besar & Tebal (Montserrat) */
+body.ui-mode-simple .simple-hero-title {
+    margin: 0 0 14px !important;
+    font-family: 'Montserrat', sans-serif !important;
+    font-size: clamp(30px, 3.8vw, 48px) !important;
+    font-weight: 900 !important;
+    line-height: 1.08 !important;
+    letter-spacing: -1.2px !important;
+    color: var(--neu-ink) !important;
+    text-transform: uppercase;
+}
+
+body.ui-mode-simple .simple-hero-highlight {
+    display: inline-block;
+    margin-top: 6px;
+    padding: 4px 14px 5px;
+    border-radius: 16px;
+    background: var(--neu-red);
+    color: #FFFFFF !important;
+    box-shadow: 5px 5px 12px rgba(220, 38, 38, 0.26);
+}
+
+body.ui-mode-simple .simple-hero-desc {
+    margin: 0 0 22px !important;
+    font-size: 16.5px !important;
+    line-height: 1.65 !important;
+    color: var(--neu-ink-soft) !important;
+    font-weight: 500;
+    max-width: 560px;
+}
+
+/* Dua Tombol Hero Sejajar 1 Baris (>= 48px, Kontras Tinggi) */
+body.ui-mode-simple .simple-hero-actions {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 14px;
+}
+
+body.ui-mode-simple .simple-btn {
+    min-height: 52px !important;
+    padding: 12px 22px !important;
+    border-radius: 22px !important;
+    font-family: 'Montserrat', 'Inter', sans-serif !important;
+    font-size: 16px !important;
+    font-weight: 800 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 9px !important;
+    white-space: nowrap;
+    text-decoration: none !important;
+}
+
+body.ui-mode-simple .simple-btn-primary {
+    background: var(--neu-red) !important;
+    color: #FFFFFF !important;
+    border: 1.5px solid #991B1B !important;
+    box-shadow: 6px 6px 14px rgba(185, 28, 28, 0.30), -5px -5px 12px #FFFFFF !important;
+}
+
+body.ui-mode-simple .simple-btn-primary:hover {
+    background: var(--neu-red-hover) !important;
+    color: #FFFFFF !important;
+    box-shadow: 3px 3px 8px rgba(185, 28, 28, 0.36), -3px -3px 8px #FFFFFF !important;
+}
+
+body.ui-mode-simple .simple-btn-outline {
+    background: var(--neu-surface) !important;
+    color: var(--neu-ink) !important;
+    border: 1.5px solid rgba(17, 24, 39, 0.22) !important;
+    box-shadow: var(--neu-raised-sm) !important;
+}
+
+body.ui-mode-simple .simple-btn-outline:hover {
+    background: var(--neu-surface) !important;
+    color: var(--neu-red) !important;
+    border-color: var(--neu-red) !important;
+    box-shadow: var(--neu-inset) !important;
+}
+
+/* ---------- Kartu Statistik Hero (Tinggi Seragam, Ikon Cekung Tepat di Tengah) ---------- */
+body.ui-mode-simple .simple-hero-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
+    gap: 16px;
+    align-items: stretch;
+}
+
+body.ui-mode-simple .simple-hero-summary[data-stat-count="1"] {
+    grid-template-columns: 1fr;
+}
+
+body.ui-mode-simple .simple-hero-summary[data-stat-count="3"] .simple-summary-item:last-child {
+    grid-column: span 2;
+}
+
+body.ui-mode-simple .simple-summary-item {
+    position: relative;
+    height: 100%;
+    min-height: 98px;
+    display: flex !important;
+    align-items: center !important;
+    gap: 14px;
+    padding: 18px 18px 18px 20px !important;
+    border-radius: 22px !important;
+    background: var(--neu-surface) !important;
+    border: 1.5px solid var(--neu-border-light) !important;
+    box-shadow: var(--neu-raised) !important;
+    overflow: hidden;
+}
+
+body.ui-mode-simple .simple-summary-item::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 16px;
+    bottom: 16px;
+    width: 5px;
+    border-radius: 0 6px 6px 0;
+    background: var(--neu-red);
+}
+
+body.ui-mode-simple .simple-summary-item--dark::before {
+    background: var(--neu-ink);
+}
+
+body.ui-mode-simple .simple-summary-icon {
+    width: 52px !important;
+    height: 52px !important;
+    flex: 0 0 52px !important;
+    border-radius: 18px !important;
+    background: var(--neu-surface) !important;
+    border: 1px solid rgba(17, 24, 39, 0.08) !important;
+    box-shadow: var(--neu-inset) !important;
+    color: var(--neu-red) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    line-height: 1 !important;
+    font-size: 21px !important;
+}
+
+body.ui-mode-simple .simple-summary-item--dark .simple-summary-icon {
+    color: var(--neu-ink) !important;
+}
+
+body.ui-mode-simple .simple-summary-icon i {
+    display: block !important;
+    line-height: 1 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+body.ui-mode-simple .simple-summary-body {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+body.ui-mode-simple .simple-summary-item strong {
+    display: block;
+    font-family: 'Montserrat', sans-serif !important;
+    font-size: 19px !important;
+    font-weight: 900 !important;
+    color: var(--neu-ink) !important;
+    line-height: 1.2 !important;
+}
+
+body.ui-mode-simple .simple-summary-item span {
+    display: block;
+    font-size: 14px !important;
+    font-weight: 700 !important;
+    color: var(--neu-ink-soft) !important;
+    line-height: 1.35 !important;
+    margin-top: 3px !important;
+}
+
+/* ---------- Responsif Header & Hero Mode Sederhana (Tanpa Scroll Samping) ---------- */
+@media (max-width: 1199px) {
+    body.ui-mode-simple .header-wrap {
+        flex-wrap: wrap !important;
+        row-gap: 8px !important;
+    }
+
+    body.ui-mode-simple .nav-menu {
+        order: 3;
+        flex: 0 0 100%;
+        justify-content: center;
+        padding-top: 8px;
+        border-top: 1px solid rgba(197, 204, 216, 0.65);
+    }
+}
+
+@media (max-width: 991px) {
+    body.ui-mode-simple .simple-hero-box {
+        grid-template-columns: 1fr !important;
+        padding: 30px 24px 26px !important;
+        gap: 22px;
+    }
+
+    body.ui-mode-simple .simple-hero-geo {
+        width: 120px;
+        height: 120px;
+        opacity: 0.65;
+    }
+
+    body.ui-mode-simple .simple-hero-watermark {
+        font-size: 56px;
+        bottom: -10px;
+    }
+}
+
+@media (max-width: 767px) {
+    body.ui-mode-simple .topbar {
+        display: none !important;
+    }
+
+    body.ui-mode-simple .header-wrap {
+        min-height: 60px !important;
+        padding: 6px 0 !important;
+    }
+
+    body.ui-mode-simple .simple-hero {
+        padding: 14px 0 8px !important;
+    }
+
+    body.ui-mode-simple .simple-hero-box {
+        border-radius: 22px !important;
+        padding: 26px 18px 22px !important;
+    }
+
+    body.ui-mode-simple .simple-hero-geo,
+    body.ui-mode-simple .simple-hero-watermark {
+        display: none !important;
+    }
+
+    body.ui-mode-simple .simple-hero-title {
+        font-size: 28px !important;
+        letter-spacing: -0.6px !important;
+    }
+
+    body.ui-mode-simple .simple-hero-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    body.ui-mode-simple .simple-btn {
+        width: 100%;
+    }
+
+    body.ui-mode-simple .simple-hero-summary,
+    body.ui-mode-simple .simple-hero-summary[data-stat-count="3"] {
+        grid-template-columns: 1fr !important;
+    }
+
+    body.ui-mode-simple .simple-hero-summary[data-stat-count="3"] .simple-summary-item:last-child {
+        grid-column: span 1;
+    }
+}
