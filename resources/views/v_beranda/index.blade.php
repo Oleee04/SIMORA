@@ -30,41 +30,7 @@
         <img src="{{ asset('image/hero-bike-popout.png') }}" alt="Motor Sport SIMORA" class="auto-hero-bike">
     </section>
 
-    {{-- 2. FLOATING DARK FILTER BAR --}}
-    <form action="{{ route('produk.all') }}" method="GET" class="auto-filter-bar">
-        <div class="auto-filter-field">
-            <label for="hMerk">Merk</label>
-            <select id="hMerk" name="merk" class="auto-select">
-                <option value="">Semua Merk</option>
-                @foreach ($merks as $m)
-                    <option value="{{ $m->nama }}">{{ $m->nama }} ({{ $m->unit_tayang }})</option>
-                @endforeach
-            </select>
-        </div>
-        <div class="auto-filter-field">
-            <label for="hModel">Model / Kata Kunci</label>
-            <input id="hModel" type="text" name="q" class="auto-select" placeholder="NMAX, R15, Vario, Scoopy...">
-        </div>
-        <div class="auto-filter-field">
-            <label for="hKota">Kota</label>
-            <input id="hKota" type="text" name="kota" class="auto-select" placeholder="Semua Kota">
-        </div>
-        <div class="auto-filter-field">
-            <label for="hBudget">Kisaran Harga</label>
-            <select id="hBudget" name="harga_max" class="auto-select">
-                <option value="">Semua Harga</option>
-                <option value="15000000">Maks Rp 15 Juta</option>
-                <option value="25000000">Maks Rp 25 Juta</option>
-                <option value="40000000">Maks Rp 40 Juta</option>
-                <option value="75000000">Maks Rp 75 Juta</option>
-            </select>
-        </div>
-        <button type="submit" class="auto-btn-red" style="height:40px;padding:0 22px;">
-            Cari Motor
-        </button>
-    </form>
-
-    {{-- 3. REKOMENDASI KEBUTUHAN (TEPAT DI BAWAH BANNER & FILTER) --}}
+    {{-- 2. REKOMENDASI KEBUTUHAN (TEPAT DI BAWAH BANNER HERO) --}}
     @if (!empty($needCards))
         @include('v_marketplace.partials.kebutuhan-cards', ['needCards' => $needCards, 'kebutuhanAktif' => ''])
     @endif
