@@ -121,7 +121,7 @@
                             </div>
                             <div class="mp-card-seller">
                                 <span><i class="fa fa-check-circle" style="color:#16a34a;"></i> {{ $unit->nama_penjual ?: optional($unit->user)->nama }}</span>
-                                <span>D+ {{ number_format($item['d_plus'], 3) }} | D- {{ number_format($item['d_minus'], 3) }}</span>
+                                <span>D+ {{ number_format($item['D_plus'] ?? 0, 3) }} | D- {{ number_format($item['D_minus'] ?? 0, 3) }}</span>
                             </div>
                         </div>
                     </a>
@@ -159,8 +159,8 @@
                                 <td style="font-weight:900;">#{{ $rk['ranking'] }}</td>
                                 <td>{{ $rk['kode_alternatif'] }}</td>
                                 <td style="font-weight:700;">{{ $rk['nama_motor'] }}</td>
-                                <td class="text-right">{{ number_format($rk['d_plus'], 4) }}</td>
-                                <td class="text-right">{{ number_format($rk['d_minus'], 4) }}</td>
+                                <td class="text-right">{{ number_format($rk['D_plus'] ?? 0, 4) }}</td>
+                                <td class="text-right">{{ number_format($rk['D_minus'] ?? 0, 4) }}</td>
                                 <td class="text-right" style="font-weight:900;color:#dc2626;">{{ number_format($rk['nilai_preferensi'], 4) }}</td>
                             </tr>
                         @endforeach
