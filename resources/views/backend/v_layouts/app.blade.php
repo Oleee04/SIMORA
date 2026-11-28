@@ -1320,42 +1320,146 @@
         /* =====================================================================
            SIMORA ADMIN — DARK LUXURY AUTOMOTIVE THEME
            ===================================================================== */
-        body, .app-wrapper, .main-panel, .content-area {
+        :root {
+            --primary: #e11d2e;
+            --primary-dark: #be123c;
+            --primary-soft: rgba(225, 29, 46, 0.16);
+            --dark: #0a0a0c;
+            --text: #ffffff;
+            --muted: #9ca3af;
+            --bg: #0a0a0c;
+            --white: #141418;
+            --line: rgba(255, 255, 255, 0.08);
+            --shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+        }
+
+        html, body, .app-wrapper, .main-panel, .content-area {
             background: #0a0a0c !important;
             color: #e5e7eb !important;
         }
+        .app-wrapper::before {
+            background: radial-gradient(circle, rgba(225, 29, 46, 0.12), transparent 66%) !important;
+        }
+        .app-wrapper::after {
+            background: radial-gradient(circle, rgba(225, 29, 46, 0.05), transparent 68%) !important;
+        }
+
+        /* Sidebar */
         .mini-sidebar {
             background: #0f0f13 !important;
             border: 1px solid rgba(255, 255, 255, 0.08) !important;
-            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55) !important;
+            box-shadow: 0 20px 48px rgba(0, 0, 0, 0.6) !important;
+        }
+        .app-wrapper.sidebar-expanded .admin-brand-full {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
         }
         .admin-brand-title { color: #ffffff !important; }
         .admin-brand-subtitle { color: #9ca3af !important; }
+        .sidebar-divider { background: rgba(255, 255, 255, 0.08) !important; }
+        .app-wrapper.sidebar-expanded .menu-section-title span { color: #71717a !important; }
         .icon-menu a { color: #cbd5e1 !important; }
         .icon-menu a:hover { background: rgba(255, 255, 255, 0.06) !important; color: #ffffff !important; }
-        .icon-menu a.active { background: #e11d2e !important; color: #ffffff !important; }
+        .icon-menu a.active {
+            background: #e11d2e !important;
+            color: #ffffff !important;
+            box-shadow: 0 12px 26px rgba(225, 29, 46, 0.34) !important;
+        }
+
+        /* Topbar */
         .topbar-clean, .admin-topbar {
-            background: #141418 !important;
+            background: #111115 !important;
             border: 1px solid rgba(255, 255, 255, 0.08) !important;
+            box-shadow: 0 16px 38px rgba(0, 0, 0, 0.45) !important;
             color: #ffffff !important;
         }
-        .topbar-search, .topbar-search input {
-            background: #101014 !important;
+        .sidebar-toggle-btn {
+            background: #1a1a22 !important;
+            border: 1px solid rgba(255, 255, 255, 0.10) !important;
             color: #ffffff !important;
-            border-color: rgba(255, 255, 255, 0.12) !important;
         }
-        .card, .card-header, .card-body, .user-card, .user-form-panel, .user-form-card, .stat-card, .panel-box {
-            background: #141418 !important;
-            border-color: rgba(255, 255, 255, 0.09) !important;
+        .sidebar-toggle-btn:hover {
+            background: #e11d2e !important;
+            border-color: #e11d2e !important;
+            color: #ffffff !important;
+        }
+        .topbar-search {
+            background: #0b0b0f !important;
+            border: 1px solid rgba(255, 255, 255, 0.08) !important;
+            border-radius: 14px !important;
+        }
+        .topbar-search-input {
+            background: transparent !important;
+            color: #ffffff !important;
+            border: none !important;
+        }
+        .topbar-search-input::placeholder { color: #71717a !important; }
+        .notif-btn {
+            background: #1a1a22 !important;
+            border: 1px solid rgba(255, 255, 255, 0.10) !important;
             color: #e5e7eb !important;
         }
-        .card h1, .card h2, .card h3, .card h4, .card h5, .card strong,
-        .content-area h1, .content-area h2, .content-area h3, .content-area h4, .content-area h5,
-        .page-title h4, .user-card-title h5, .text-dark {
+        .notif-btn:hover {
+            background: #e11d2e !important;
+            border-color: #e11d2e !important;
             color: #ffffff !important;
         }
-        .text-muted, .page-title p, .user-card-title p { color: #9ca3af !important; }
-        .table { color: #e5e7eb !important; border-color: rgba(255, 255, 255, 0.08) !important; }
+        .notif-count-dot { border-color: #111115 !important; }
+        .notif-dropdown-menu,
+        .dropdown-menu-clean {
+            background: #141418 !important;
+            border: 1px solid rgba(255, 255, 255, 0.10) !important;
+            box-shadow: 0 20px 44px rgba(0, 0, 0, 0.65) !important;
+            color: #e5e7eb !important;
+        }
+        .notif-item-link,
+        .dropdown-menu-clean a {
+            color: #e5e7eb !important;
+        }
+        .notif-item-link:hover,
+        .dropdown-menu-clean a:hover {
+            background: rgba(255, 255, 255, 0.06) !important;
+            color: #ffffff !important;
+        }
+        .profile-box {
+            background: #1a1a22 !important;
+            border: 1px solid rgba(255, 255, 255, 0.10) !important;
+        }
+        .profile-name { color: #ffffff !important; }
+        .profile-email { color: #9ca3af !important; }
+
+        /* Main Content Panel */
+        .content-panel {
+            background: #0f0f13 !important;
+            border: 1px solid rgba(255, 255, 255, 0.07) !important;
+            box-shadow: 0 18px 45px rgba(0, 0, 0, 0.45) !important;
+            color: #e5e7eb !important;
+        }
+
+        /* Cards & Panels */
+        .card, .card-ui, .card-header, .card-body,
+        .user-card, .user-form-panel, .user-form-card,
+        .stat-card, .panel-box, .modal-content {
+            background: #16161c !important;
+            border-color: rgba(255, 255, 255, 0.08) !important;
+            color: #e5e7eb !important;
+        }
+        .card-header, .modal-header, .modal-footer {
+            border-color: rgba(255, 255, 255, 0.08) !important;
+        }
+
+        /* Typography */
+        .content-panel h1, .content-panel h2, .content-panel h3, .content-panel h4, .content-panel h5, .content-panel h6,
+        .card h1, .card h2, .card h3, .card h4, .card h5, .card strong,
+        .page-title, .page-title h4, .user-card-title h5, .panel-title, .section-title,
+        label, .text-dark {
+            color: #ffffff !important;
+        }
+        .text-muted, .page-subtitle, .page-title p, .user-card-title p, .panel-subtitle {
+            color: #9ca3af !important;
+        }
+
+        /* Tables & DataTables */
+        .table, table { color: #e5e7eb !important; border-color: rgba(255, 255, 255, 0.08) !important; }
         .table thead th, .table th {
             background: #101014 !important;
             color: #9ca3af !important;
@@ -1364,16 +1468,81 @@
         .table td {
             background: transparent !important;
             color: #e5e7eb !important;
-            border-color: rgba(255, 255, 255, 0.08) !important;
+            border-color: rgba(255, 255, 255, 0.07) !important;
         }
-        .form-control, .form-select, .select-modern, input, select, textarea {
+        .table-striped tbody tr:nth-of-type(odd),
+        .table-hover tbody tr:hover {
+            background-color: rgba(255, 255, 255, 0.03) !important;
+        }
+        .dataTables_wrapper .dataTables_length,
+        .dataTables_wrapper .dataTables_filter,
+        .dataTables_wrapper .dataTables_info,
+        .dataTables_wrapper .dataTables_paginate {
+            color: #9ca3af !important;
+        }
+        .page-item .page-link {
+            background: #16161c !important;
+            border-color: rgba(255, 255, 255, 0.10) !important;
+            color: #e5e7eb !important;
+        }
+        .page-item.active .page-link {
+            background: #e11d2e !important;
+            border-color: #e11d2e !important;
+            color: #ffffff !important;
+        }
+        .page-item.disabled .page-link {
+            background: #101014 !important;
+            color: #52525b !important;
+        }
+
+        /* Forms */
+        .form-control, .form-select, .custom-select, .select-modern,
+        .content-panel input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]),
+        .content-panel select,
+        .content-panel textarea {
             background-color: #101014 !important;
             color: #ffffff !important;
-            border-color: rgba(255, 255, 255, 0.14) !important;
+            border: 1px solid rgba(255, 255, 255, 0.14) !important;
         }
-        .bg-white { background-color: #141418 !important; color: #e5e7eb !important; }
-        .btn-light { background: rgba(255,255,255,0.08) !important; color: #ffffff !important; border-color: rgba(255,255,255,0.14) !important; }
-        .btn-danger { background: #e11d2e !important; border-color: #e11d2e !important; }
+        .form-control:focus, .form-select:focus, .content-panel input:focus, .content-panel select:focus, .content-panel textarea:focus {
+            border-color: #e11d2e !important;
+            box-shadow: 0 0 0 3px rgba(225, 29, 46, 0.2) !important;
+        }
+        .form-control::placeholder, .content-panel input::placeholder, .content-panel textarea::placeholder {
+            color: #71717a !important;
+        }
+
+        /* Utilities & Buttons */
+        .bg-white, .bg-light { background-color: #16161c !important; color: #e5e7eb !important; }
+        .border, .border-top, .border-bottom { border-color: rgba(255, 255, 255, 0.08) !important; }
+        .btn-light, .btn-outline-dark, .btn-outline-secondary {
+            background: rgba(255, 255, 255, 0.06) !important;
+            color: #ffffff !important;
+            border: 1px solid rgba(255, 255, 255, 0.14) !important;
+        }
+        .btn-light:hover, .btn-outline-dark:hover, .btn-outline-secondary:hover {
+            background: #e11d2e !important;
+            border-color: #e11d2e !important;
+            color: #ffffff !important;
+        }
+        .btn-danger, .btn-primary {
+            background: #e11d2e !important;
+            border-color: #e11d2e !important;
+            color: #ffffff !important;
+        }
+        .btn-danger:hover, .btn-primary:hover {
+            background: #be123c !important;
+            border-color: #be123c !important;
+        }
+
+        /* SweetAlert2 Dark */
+        .swal2-popup {
+            background: #16161c !important;
+            color: #ffffff !important;
+            border: 1px solid rgba(255, 255, 255, 0.10) !important;
+        }
+        .swal2-title { color: #ffffff !important; }
+        .swal2-html-container { color: #cbd5e1 !important; }
     </style>
 </head>
 
@@ -1587,7 +1756,7 @@
                             @endif
                         </button>
                         <div class="notif-dropdown-menu">
-                            <div style="font-size:12px;font-weight:800;color:#6b7280;padding:4px 8px 8px;border-bottom:1px solid #f3f4f6;margin-bottom:6px;">
+                            <div style="font-size:12px;font-weight:800;color:#9ca3af;padding:4px 8px 8px;border-bottom:1px solid rgba(255,255,255,0.08);margin-bottom:6px;">
                                 Antrean Perlu Tindak Lanjut
                             </div>
                             <a href="{{ route('backend.review.index') }}" class="notif-item-link">
@@ -1595,8 +1764,8 @@
                                 <span class="badge bg-danger rounded-pill">{{ $backendPendingReviewCount ?? 0 }}</span>
                             </a>
                             <a href="{{ route('backend.laporan_pengguna.index') }}" class="notif-item-link">
-                                <span><i class="fas fa-flag text-dark me-2"></i>Laporan Pengguna Masuk</span>
-                                <span class="badge bg-dark rounded-pill">{{ $backendLaporanMasukCount ?? 0 }}</span>
+                                <span><i class="fas fa-flag text-warning me-2"></i>Laporan Pengguna Masuk</span>
+                                <span class="badge bg-secondary rounded-pill">{{ $backendLaporanMasukCount ?? 0 }}</span>
                             </a>
                         </div>
                     </div>
@@ -1843,6 +2012,114 @@
         }
     </script>
 
+    <style id="simora-admin-dark-shield">
+        /* Post-content shield so child views with legacy light <style> blocks stay Dark Luxury */
+        .content-panel .card,
+        .content-panel .card-ui,
+        .content-panel .stat-card,
+        .content-panel .filter-card,
+        .content-panel .table-card,
+        .content-panel .info-card,
+        .content-panel .form-card,
+        .content-panel .detail-card,
+        .content-panel .summary-card,
+        .content-panel .box-card,
+        .content-panel .topsis-card,
+        .content-panel .panel-box {
+            background: #16161c !important;
+            border-color: rgba(255, 255, 255, 0.08) !important;
+            color: #e5e7eb !important;
+        }
+        .content-panel [style*="background:#fff"],
+        .content-panel [style*="background: #fff"],
+        .content-panel [style*="background:#ffffff"],
+        .content-panel [style*="background: #ffffff"],
+        .content-panel [style*="background-color:#fff"],
+        .content-panel [style*="background-color: #fff"],
+        .content-panel [style*="background:#f9fafb"],
+        .content-panel [style*="background: #f9fafb"],
+        .content-panel [style*="background:#f8fafc"],
+        .content-panel [style*="background: #f8fafc"],
+        .content-panel [style*="background:#f3f4f6"],
+        .content-panel [style*="background: #f3f4f6"] {
+            background: #16161c !important;
+            color: #e5e7eb !important;
+            border-color: rgba(255, 255, 255, 0.08) !important;
+        }
+        .content-panel [style*="color:#111"],
+        .content-panel [style*="color: #111"],
+        .content-panel [style*="color:#111827"],
+        .content-panel [style*="color: #111827"],
+        .content-panel [style*="color:#1f2937"],
+        .content-panel [style*="color: #1f2937"],
+        .content-panel [style*="color:#0f172a"],
+        .content-panel [style*="color: #0f172a"],
+        .content-panel [style*="color:#000"],
+        .content-panel [style*="color: #000"] {
+            color: #ffffff !important;
+        }
+        .content-panel .stat-value,
+        .content-panel .kpi-value,
+        .content-panel .panel-title,
+        .content-panel .section-title,
+        .content-panel .page-title,
+        .content-panel .card-title,
+        .content-panel .trx-code,
+        .content-panel .trx-customer,
+        .content-panel .trx-nominal,
+        .content-panel .topsis-name,
+        .content-panel strong,
+        .content-panel b {
+            color: #ffffff !important;
+        }
+        .content-panel .stat-label,
+        .content-panel .stat-desc,
+        .content-panel .page-subtitle,
+        .content-panel .panel-subtitle,
+        .content-panel .topsis-desc,
+        .content-panel .trx-motor,
+        .content-panel small,
+        .content-panel .text-muted {
+            color: #9ca3af !important;
+        }
+        .content-panel .table-modern thead th,
+        .content-panel table thead th {
+            background: #101014 !important;
+            color: #9ca3af !important;
+            border-color: rgba(255, 255, 255, 0.08) !important;
+        }
+        .content-panel .table-modern tbody td,
+        .content-panel table tbody td {
+            color: #e5e7eb !important;
+            border-color: rgba(255, 255, 255, 0.06) !important;
+        }
+        .content-panel .table-modern tbody tr:hover,
+        .content-panel table tbody tr:hover {
+            background: rgba(255, 255, 255, 0.03) !important;
+        }
+        .content-panel .icon-wrap {
+            background: rgba(255, 255, 255, 0.06) !important;
+            border: 1px solid rgba(255, 255, 255, 0.08) !important;
+            color: #f3f4f6 !important;
+        }
+        .content-panel .red-card .icon-wrap {
+            background: rgba(225, 29, 46, 0.16) !important;
+            border-color: rgba(225, 29, 46, 0.35) !important;
+            color: #ff4d5e !important;
+        }
+        .content-panel .btn-soft-outline,
+        .content-panel .btn-outline-dark,
+        .content-panel .btn-outline-secondary {
+            background: rgba(255, 255, 255, 0.05) !important;
+            color: #ffffff !important;
+            border: 1px solid rgba(255, 255, 255, 0.14) !important;
+        }
+        .content-panel .btn-soft-outline:hover {
+            background: #e11d2e !important;
+            border-color: #e11d2e !important;
+            color: #ffffff !important;
+        }
+    </style>
 </body>
 
 </html>

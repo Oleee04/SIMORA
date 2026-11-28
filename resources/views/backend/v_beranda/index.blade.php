@@ -96,12 +96,12 @@
     $gridLines = '';
     for ($i = 0; $i <= 4; $i++) {
         $y = $topPadding + (($usableHeight / 4) * $i);
-        $gridLines .= '<line x1="' . $leftPadding . '" y1="' . $y . '" x2="' . ($chartWidth - $rightPadding) . '" y2="' . $y . '" stroke="#e5e7eb" stroke-width="1"/>';
+        $gridLines .= '<line x1="' . $leftPadding . '" y1="' . $y . '" x2="' . ($chartWidth - $rightPadding) . '" y2="' . $y . '" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>';
     }
 
     $verticalLines = '';
     foreach ($points as $point) {
-        $verticalLines .= '<line x1="' . $point['x'] . '" y1="' . $topPadding . '" x2="' . $point['x'] . '" y2="' . $baselineY . '" stroke="#f3f4f6" stroke-width="1"/>';
+        $verticalLines .= '<line x1="' . $point['x'] . '" y1="' . $topPadding . '" x2="' . $point['x'] . '" y2="' . $baselineY . '" stroke="rgba(255,255,255,0.04)" stroke-width="1"/>';
     }
 
     $yAxisLabels = '';
@@ -117,21 +117,21 @@
 
 <style>
     :root {
-        --red-main: #dc2626;
-        --red-dark: #991b1b;
-        --red-soft: #fff1f1;
-        --black-main: #111827;
-        --black-soft: #1f2937;
-        --white-main: #ffffff;
-        --gray-line: #e5e7eb;
-        --gray-muted: #6b7280;
-        --gray-soft: #f9fafb;
+        --red-main: #e11d2e;
+        --red-dark: #be123c;
+        --red-soft: rgba(225, 29, 46, 0.16);
+        --black-main: #ffffff;
+        --black-soft: #e5e7eb;
+        --white-main: #16161c;
+        --gray-line: rgba(255, 255, 255, 0.08);
+        --gray-muted: #9ca3af;
+        --gray-soft: #101014;
     }
 
     .page-title {
         font-size: 28px;
         font-weight: 900;
-        color: var(--black-main);
+        color: #ffffff;
         margin-bottom: 8px;
         letter-spacing: -0.5px;
         line-height: 1.2;
@@ -139,7 +139,7 @@
 
     .page-subtitle {
         font-size: 14px;
-        color: var(--gray-muted);
+        color: #9ca3af;
         margin-bottom: 24px;
     }
 
@@ -154,7 +154,7 @@
     .section-title {
         font-size: 17px;
         font-weight: 900;
-        color: var(--black-main);
+        color: #ffffff;
         position: relative;
         padding-left: 13px;
     }
@@ -171,10 +171,10 @@
     }
 
     .card-ui {
-        background: var(--white-main);
-        border: 1px solid var(--gray-line);
+        background: #16161c;
+        border: 1px solid rgba(255, 255, 255, 0.08);
         border-radius: 22px;
-        box-shadow: 0 14px 34px rgba(17, 24, 39, 0.06);
+        box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
     }
 
     .stats-row-top {
@@ -186,20 +186,20 @@
 
     .stats-row-top .stat-card {
         position: relative;
-        min-height: 105px;
+        min-height: 112px;
         height: auto;
-        padding: 16px 18px;
+        padding: 18px 20px;
         border-radius: 20px;
-        background: #ffffff;
-        border: 1px solid var(--gray-line);
+        background: #16161c;
+        border: 1px solid rgba(255, 255, 255, 0.08);
         overflow: hidden;
         transition: 0.25s ease;
     }
 
     .stats-row-top .stat-card:hover {
         transform: translateY(-3px);
-        box-shadow: 0 18px 38px rgba(220, 38, 38, 0.12);
-        border-color: rgba(220, 38, 38, 0.28);
+        box-shadow: 0 18px 38px rgba(225, 29, 46, 0.18);
+        border-color: rgba(225, 29, 46, 0.45);
     }
 
     .stats-row-top .stat-card::after {
@@ -210,11 +210,11 @@
         width: 115px;
         height: 115px;
         border-radius: 50%;
-        background: rgba(17, 24, 39, 0.035);
+        background: rgba(255, 255, 255, 0.03);
     }
 
     .stats-row-top .stat-card.red-card::after {
-        background: rgba(220, 38, 38, 0.06);
+        background: rgba(225, 29, 46, 0.14);
     }
 
     .stat-card-content {
@@ -225,7 +225,7 @@
 
     .icon-wrap {
         position: absolute;
-        top: 15px;
+        top: 16px;
         right: 16px;
         width: 42px;
         height: 42px;
@@ -235,29 +235,31 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        background: #f5f5f5;
-        color: #111827;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        color: #f3f4f6;
         z-index: 2;
     }
 
     .red-card .icon-wrap {
-        background: #fff1f1;
-        color: var(--red-main);
+        background: rgba(225, 29, 46, 0.16);
+        border-color: rgba(225, 29, 46, 0.35);
+        color: #ff4d5e;
     }
 
     .stat-label {
         font-size: 12.5px;
         line-height: 1.3;
-        margin-bottom: 7px;
-        color: var(--gray-muted);
+        margin-bottom: 8px;
+        color: #9ca3af;
         font-weight: 700;
     }
 
     .stat-value {
-        font-size: 23px;
-        line-height: 1.05;
+        font-size: 24px;
+        line-height: 1.1;
         font-weight: 900;
-        color: var(--black-main);
+        color: #ffffff;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -267,7 +269,7 @@
     .stat-desc {
         font-size: 11.5px;
         line-height: 1.35;
-        color: var(--gray-muted);
+        color: #71717a;
         margin-top: 0;
     }
 
@@ -327,13 +329,13 @@
     .sales-chart-title {
         font-size: 15px;
         font-weight: 900;
-        color: var(--black-main);
+        color: #ffffff;
     }
 
     .sales-chart-value {
         font-size: 25px;
         font-weight: 900;
-        color: var(--black-main);
+        color: #ffffff;
         line-height: 1.1;
     }
 
@@ -341,10 +343,11 @@
         display: inline-flex;
         align-items: center;
         gap: 5px;
-        padding: 5px 9px;
+        padding: 5px 10px;
         border-radius: 999px;
-        background: var(--black-main);
-        color: #ffffff;
+        background: rgba(225, 29, 46, 0.16);
+        border: 1px solid rgba(225, 29, 46, 0.35);
+        color: #ff5b6b;
         font-size: 11px;
         font-weight: 800;
         margin-left: 8px;
@@ -353,7 +356,7 @@
     .sales-chart-date {
         margin-top: 8px;
         font-size: 11.5px;
-        color: var(--gray-muted);
+        color: #9ca3af;
         line-height: 1.4;
     }
 
@@ -361,8 +364,8 @@
         display: flex;
         align-items: center;
         gap: 6px;
-        background: #ffffff;
-        border: 1px solid var(--gray-line);
+        background: #101014;
+        border: 1px solid rgba(255, 255, 255, 0.08);
         border-radius: 14px;
         padding: 5px;
         max-width: 100%;
@@ -371,8 +374,8 @@
     .chart-filter a {
         font-size: 11.5px;
         font-weight: 800;
-        color: var(--gray-muted);
-        padding: 7px 10px;
+        color: #9ca3af;
+        padding: 7px 11px;
         border-radius: 10px;
         white-space: nowrap;
         text-decoration: none;
@@ -380,12 +383,12 @@
     }
 
     .chart-filter a:hover {
-        background: #f9fafb;
-        color: var(--black-main);
+        background: rgba(255, 255, 255, 0.06);
+        color: #ffffff;
     }
 
     .chart-filter a.active {
-        background: var(--black-main);
+        background: var(--red-main);
         color: #ffffff;
     }
 
@@ -393,8 +396,8 @@
         width: 100%;
         height: 260px;
         border-radius: 18px;
-        background: linear-gradient(180deg, #fff5f5 0%, #ffffff 100%);
-        border: 1px solid #fee2e2;
+        background: linear-gradient(180deg, rgba(225, 29, 46, 0.10) 0%, #101014 100%);
+        border: 1px solid rgba(255, 255, 255, 0.08);
         overflow: hidden;
     }
 
@@ -415,7 +418,7 @@
     .chart-months span {
         font-size: 11px;
         font-weight: 700;
-        color: var(--gray-muted);
+        color: #9ca3af;
         text-align: center;
         white-space: nowrap;
     }
@@ -431,14 +434,14 @@
     .panel-title {
         font-size: 19px;
         font-weight: 900;
-        color: var(--black-main);
+        color: #ffffff;
         margin-bottom: 6px;
         line-height: 1.25;
     }
 
     .panel-subtitle {
         font-size: 12.5px;
-        color: var(--gray-muted);
+        color: #9ca3af;
         line-height: 1.5;
     }
 
@@ -464,21 +467,21 @@
     }
 
     .btn-soft:hover {
-        background: var(--black-main);
-        border-color: var(--black-main);
+        background: var(--red-dark);
+        border-color: var(--red-dark);
         color: #ffffff;
     }
 
     .btn-soft-outline {
-        background: #ffffff;
-        color: var(--black-main);
-        border: 1px solid #d1d5db;
+        background: rgba(255, 255, 255, 0.05);
+        color: #ffffff;
+        border: 1px solid rgba(255, 255, 255, 0.14);
     }
 
     .btn-soft-outline:hover {
-        background: var(--black-main);
+        background: var(--red-main);
         color: #ffffff;
-        border-color: var(--black-main);
+        border-color: var(--red-main);
     }
 
     .table-wrap {
@@ -503,10 +506,10 @@
         text-align: left;
         font-size: 12px;
         font-weight: 900;
-        color: var(--gray-muted);
-        background: #f9fafb;
+        color: #9ca3af;
+        background: #101014;
         padding: 14px 13px;
-        border-bottom: 1px solid var(--gray-line);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
         white-space: nowrap;
     }
 
@@ -522,14 +525,14 @@
 
     .table-modern tbody td {
         font-size: 13px;
-        color: var(--black-main);
+        color: #e5e7eb;
         padding: 15px 13px;
-        border-bottom: 1px solid #f3f4f6;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
         vertical-align: middle;
     }
 
     .table-modern tbody tr:hover {
-        background: #fcfcfc;
+        background: rgba(255, 255, 255, 0.03);
     }
 
     .table-modern tbody tr:last-child td {
@@ -538,22 +541,22 @@
 
     .trx-code {
         font-weight: 900;
-        color: var(--black-main);
+        color: #ffffff;
     }
 
     .trx-customer {
         font-weight: 800;
-        color: var(--black-main);
+        color: #ffffff;
     }
 
     .trx-motor {
-        color: var(--gray-muted);
+        color: #9ca3af;
         font-weight: 600;
     }
 
     .trx-nominal {
         font-weight: 900;
-        color: var(--black-main);
+        color: #ffffff;
         white-space: nowrap;
     }
 
@@ -567,18 +570,21 @@
     }
 
     .badge-success {
-        background: var(--black-main);
-        color: #ffffff;
+        background: rgba(16, 185, 129, 0.16);
+        color: #34d399;
+        border: 1px solid rgba(16, 185, 129, 0.3);
     }
 
     .badge-warning {
-        background: var(--red-soft);
-        color: var(--red-dark);
+        background: rgba(245, 158, 11, 0.16);
+        color: #fbbf24;
+        border: 1px solid rgba(245, 158, 11, 0.3);
     }
 
     .badge-danger {
-        background: var(--red-main);
-        color: #ffffff;
+        background: rgba(225, 29, 46, 0.18);
+        color: #ff5b6b;
+        border: 1px solid rgba(225, 29, 46, 0.35);
     }
 
     .topsis-list {
@@ -593,15 +599,15 @@
         align-items: center;
         justify-content: space-between;
         gap: 12px;
-        padding: 11px;
+        padding: 12px;
         border-radius: 15px;
-        background: #ffffff;
-        border: 1px solid var(--gray-line);
+        background: #101014;
+        border: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     .topsis-item:first-child {
-        border-color: rgba(220, 38, 38, 0.35);
-        background: linear-gradient(135deg, #ffffff 0%, #fff5f5 100%);
+        border-color: rgba(225, 29, 46, 0.42);
+        background: linear-gradient(135deg, #16161c 0%, rgba(225, 29, 46, 0.14) 100%);
     }
 
     .topsis-left {
@@ -628,7 +634,7 @@
     .topsis-name {
         font-size: 13px;
         font-weight: 900;
-        color: var(--black-main);
+        color: #ffffff;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -637,14 +643,14 @@
 
     .topsis-desc {
         font-size: 11px;
-        color: var(--gray-muted);
+        color: #9ca3af;
         margin-top: 3px;
     }
 
     .topsis-score {
         font-size: 13px;
         font-weight: 900;
-        color: var(--red-main);
+        color: #ff4d5e;
         white-space: nowrap;
     }
 
@@ -652,11 +658,11 @@
         margin-top: 16px;
         padding: 14px;
         border-radius: 16px;
-        background: #f9fafb;
-        color: var(--gray-muted);
+        background: #101014;
+        color: #9ca3af;
         font-size: 12.5px;
         line-height: 1.5;
-        border: 1px solid var(--gray-line);
+        border: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     .quick-actions {
@@ -916,8 +922,8 @@
                             cx="{{ $latestPoint['x'] }}"
                             cy="{{ $latestPoint['y'] }}"
                             r="7"
-                            fill="#111827"
-                            stroke="#ffffff"
+                            fill="#ffffff"
+                            stroke="#e11d2e"
                             stroke-width="4">
                         </circle>
                     @endif
