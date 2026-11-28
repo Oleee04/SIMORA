@@ -733,6 +733,103 @@ body,
 .bg-white, .bg-light { background-color: var(--adm-card) !important; color: var(--adm-text) !important; }
 .border, .border-top, .border-bottom { border-color: var(--adm-border) !important; }
 
+/* Legacy Component Polish (Pesanan, User, Customer, Produk, TOPSIS) */
+.content-panel .summary-card::after,
+.content-panel .stat-card::after {
+    background: rgba(255, 255, 255, 0.03) !important;
+}
+.content-panel .summary-card.red-card::after,
+.content-panel .stat-card.red-card::after {
+    background: rgba(225, 29, 46, 0.10) !important;
+}
+.content-panel .table-card-header,
+.content-panel .user-card-header,
+.content-panel .customer-card-header,
+.content-panel .produk-card-header,
+.content-panel .filter-card-header {
+    background: rgba(255, 255, 255, 0.02) !important;
+    border-bottom: 1px solid var(--adm-border) !important;
+    color: #ffffff !important;
+}
+.content-panel .page-header {
+    border-bottom-color: var(--adm-border) !important;
+}
+.content-panel .order-number,
+.content-panel .row-number,
+.content-panel .ranking-number {
+    background: rgba(255, 255, 255, 0.07) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    color: #e4e4e7 !important;
+}
+.content-panel .order-id,
+.content-panel .price,
+.content-panel .date-main,
+.content-panel .summary-value,
+.content-panel .user-name,
+.content-panel .customer-name,
+.content-panel .produk-name,
+.content-panel .motor-name,
+.content-panel .detail-value,
+.content-panel .info-value {
+    color: #ffffff !important;
+}
+.content-panel .order-sub,
+.content-panel .date-sub,
+.content-panel .summary-label,
+.content-panel .summary-desc,
+.content-panel .customer-text,
+.content-panel .user-email,
+.content-panel .search-info,
+.content-panel .info-label {
+    color: var(--adm-muted) !important;
+}
+.content-panel .btn-soft,
+.content-panel .btn-detail {
+    background: #1e1e26 !important;
+    border: 1px solid rgba(255, 255, 255, 0.13) !important;
+    color: #ffffff !important;
+}
+.content-panel .btn-soft:hover,
+.content-panel .btn-detail:hover {
+    background: var(--adm-crimson) !important;
+    border-color: var(--adm-crimson) !important;
+    color: #ffffff !important;
+}
+.content-panel .btn-soft-red {
+    background: rgba(225, 29, 46, 0.15) !important;
+    border: 1px solid rgba(225, 29, 46, 0.35) !important;
+    color: #ff6b78 !important;
+}
+.content-panel .btn-soft-red:hover {
+    background: var(--adm-crimson) !important;
+    border-color: var(--adm-crimson) !important;
+    color: #ffffff !important;
+}
+.content-panel .dropdown-menu {
+    background: #16161c !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    box-shadow: 0 20px 44px rgba(0, 0, 0, 0.65) !important;
+}
+.content-panel .dropdown-item {
+    color: #e4e4e7 !important;
+}
+.content-panel .dropdown-item:hover,
+.content-panel .dropdown-item:focus,
+.content-panel .dropdown-item.active {
+    background: rgba(225, 29, 46, 0.16) !important;
+    color: #ffffff !important;
+}
+.content-panel .dataTables_length select {
+    min-width: 72px !important;
+    height: 36px !important;
+    padding: 4px 28px 4px 12px !important;
+    line-height: 1.4 !important;
+}
+.content-panel .dataTables_filter input {
+    height: 36px !important;
+    padding: 6px 12px !important;
+}
+
 /* SweetAlert2 Dark */
 .swal2-popup {
     background: #16161c !important;
