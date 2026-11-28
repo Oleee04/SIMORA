@@ -3,12 +3,19 @@
 namespace App\Http\Controllers;
 
 use App\Exports\HasilTopsisExport;
+use App\Exports\TemplateTopsisExport;
 use App\Models\Produk;
+use App\Models\TopsisKriteria;
+use App\Services\TopsisService;
 use Illuminate\Http\Request;
 use Maatwebsite\Excel\Facades\Excel;
 
 class TopsisController extends Controller
 {
+    public function __construct(private readonly TopsisService $topsis)
+    {
+    }
+
     public function index()
     {
         $hasil = $this->hitungTopsis([], 'belum_upload');
@@ -17,16 +24,85 @@ class TopsisController extends Controller
     }
 
     /**
+     * Halaman kelola Kriteria & Bobot SPK TOPSIS.
+     */
+    public function kriteria()
+    {
+        $kriterias = TopsisKriteria::orderBy('kode')->get();
+
+        return view('backend.v_topsis.kriteria', [
+            'judul' => 'Kriteria & Bobot TOPSIS',
+            'kriterias' => $kriterias,
+        ]);
+    }
+
+    /**
+     * Simpan perubahan Kriteria & Bobot (validasi total bobot wajib = 1.00 / 100%).
+     */
+    public function updateKriteria(Request $request)
+    {
+        if ($request->boolean('reset_default')) {
+            foreach (TopsisKriteria::defaultDefinitions() as $kode => $def) {
+                TopsisKriteria::where('kode', $kode)->update([
+                    'nama' => $def['nama'],
+                    'bobot' => $def['bobot'],
+                    'atribut' => $def['atribut'],
+                ]);
+            }
+
+            return redirect()->route('backend.topsis.kriteria')
+                ->with('success', 'Kriteria dan bobot TOPSIS dikembalikan ke standar awal (20% / 30% / 40% / 10%).');
+        }
+
+        $validated = $request->validate([
+            'kriteria' => 'required|array|min:4',
+            'kriteria.*.nama' => 'required|string|max:100',
+            'kriteria.*.bobot' => 'required|numeric|min:0.01|max:1',
+            'kriteria.*.atribut' => 'required|in:benefit,cost',
+            'kriteria.*.deskripsi' => 'nullable|string|max:255',
+        ], [
+            'kriteria.*.bobot.min' => 'Setiap bobot minimal 0.01 (1%).',
+            'kriteria.*.bobot.max' => 'Setiap bobot maksimal 1.00 (100%).',
+        ]);
+
+        $totalBobot = 0.0;
+        foreach ($validated['kriteria'] as $item) {
+            $totalBobot += (float) $item['bobot'];
+        }
+
+        if (abs($totalBobot - 1.0) > 0.001) {
+            return redirect()->route('backend.topsis.kriteria')
+                ->withInput()
+                ->withErrors(['total_bobot' => 'Total seluruh bobot kriteria harus tepat 1.00 (100%). Saat ini: ' . number_format($totalBobot, 2) . '.']);
+        }
+
+        foreach ($validated['kriteria'] as $kode => $item) {
+            TopsisKriteria::where('kode', $kode)->update([
+                'nama' => trim($item['nama']),
+                'bobot' => round((float) $item['bobot'], 4),
+                'atribut' => $item['atribut'],
+                'deskripsi' => $item['deskripsi'] ?? null,
+            ]);
+        }
+
+        return redirect()->route('backend.topsis.kriteria')
+            ->with('success', 'Kriteria dan bobot SPK TOPSIS berhasil diperbarui.');
+    }
+
+    /**
+     * Unduh template Excel standar untuk upload data SPK TOPSIS.
+     */
+    public function downloadTemplate()
+    {
+        return Excel::download(new TemplateTopsisExport(), 'template_spk_topsis.xlsx');
+    }
+
+    /**
      * Halaman Perhitungan Manual SPK Metode TOPSIS (Input Interaktif Baris demi Baris)
      */
     public function manual()
     {
-        $kriteria = [
-            'C1' => ['nama' => 'Tahun', 'bobot' => 0.2, 'persentase' => '20%', 'atribut' => 'benefit'],
-            'C2' => ['nama' => 'Kondisi', 'bobot' => 0.3, 'persentase' => '30%', 'atribut' => 'benefit'],
-            'C3' => ['nama' => 'Harga', 'bobot' => 0.4, 'persentase' => '40%', 'atribut' => 'cost'],
-            'C4' => ['nama' => 'Kapasitas', 'bobot' => 0.1, 'persentase' => '10%', 'atribut' => 'benefit'],
-        ];
+        $kriteria = $this->topsis->getKriteria();
 
         // Ambil produk showroom yang tersedia untuk fitur 'Muat Data Produk'
         $produkDatabase = Produk::orderBy('status', 'asc')
@@ -520,237 +596,26 @@ class TopsisController extends Controller
 
     private function hitungTopsis(array $matriksKeputusan, string $sumberData = 'belum_upload'): array
     {
-        $kriteria = [
-            'C1' => [
-                'nama' => 'Tahun',
-                'bobot' => 0.2,
-                'atribut' => 'benefit',
-            ],
-            'C2' => [
-                'nama' => 'Kondisi',
-                'bobot' => 0.3,
-                'atribut' => 'benefit',
-            ],
-            'C3' => [
-                'nama' => 'Harga',
-                'bobot' => 0.4,
-                'atribut' => 'cost',
-            ],
-            'C4' => [
-                'nama' => 'Kapasitas',
-                'bobot' => 0.1,
-                'atribut' => 'benefit',
-            ],
-        ];
-
-        if (count($matriksKeputusan) === 0) {
-            return [
-                'sumberData' => $sumberData,
-                'kriteria' => $kriteria,
-                'matriksKeputusan' => [],
-                'pembagi' => [],
-                'normalisasiR' => [],
-                'normalisasiY' => [],
-                'idealPositif' => [],
-                'idealNegatif' => [],
-                'jarakIdeal' => [],
-                'ranking' => [],
-            ];
-        }
-
-        $pembagi = [];
-
-        foreach ($kriteria as $kode => $item) {
-            $jumlahKuadrat = 0;
-
-            foreach ($matriksKeputusan as $data) {
-                $jumlahKuadrat += pow($data[$kode], 2);
-            }
-
-            $pembagi[$kode] = sqrt($jumlahKuadrat);
-        }
-
-        $normalisasiR = [];
-
-        foreach ($matriksKeputusan as $data) {
-            $row = [
-                'id_produk' => $data['id_produk'],
-                'kode_alternatif' => $data['kode_alternatif'],
-                'nama_motor' => $data['nama_motor'],
-            ];
-
-            foreach ($kriteria as $kode => $item) {
-                $row[$kode] = $pembagi[$kode] == 0
-                    ? 0
-                    : $data[$kode] / $pembagi[$kode];
-            }
-
-            $normalisasiR[] = $row;
-        }
-
-        $normalisasiY = [];
-
-        foreach ($normalisasiR as $data) {
-            $row = [
-                'id_produk' => $data['id_produk'],
-                'kode_alternatif' => $data['kode_alternatif'],
-                'nama_motor' => $data['nama_motor'],
-            ];
-
-            foreach ($kriteria as $kode => $item) {
-                $row[$kode] = $data[$kode] * $item['bobot'];
-            }
-
-            $normalisasiY[] = $row;
-        }
-
-        $idealPositif = [];
-        $idealNegatif = [];
-
-        foreach ($kriteria as $kode => $item) {
-            $nilaiKolom = array_column($normalisasiY, $kode);
-
-            if ($item['atribut'] === 'benefit') {
-                $idealPositif[$kode] = max($nilaiKolom);
-                $idealNegatif[$kode] = min($nilaiKolom);
-            } else {
-                $idealPositif[$kode] = min($nilaiKolom);
-                $idealNegatif[$kode] = max($nilaiKolom);
-            }
-        }
-
-        $jarakIdeal = [];
-
-        foreach ($normalisasiY as $data) {
-            $dPlus = 0;
-            $dMinus = 0;
-
-            foreach ($kriteria as $kode => $item) {
-                $dPlus += pow($data[$kode] - $idealPositif[$kode], 2);
-                $dMinus += pow($data[$kode] - $idealNegatif[$kode], 2);
-            }
-
-            $jarakIdeal[] = [
-                'id_produk' => $data['id_produk'],
-                'kode_alternatif' => $data['kode_alternatif'],
-                'nama_motor' => $data['nama_motor'],
-                'D_plus' => sqrt($dPlus),
-                'D_minus' => sqrt($dMinus),
-            ];
-        }
-
-        $preferensi = [];
-
-        foreach ($jarakIdeal as $data) {
-            $dPlus = $data['D_plus'];
-            $dMinus = $data['D_minus'];
-
-            $nilaiPreferensi = ($dPlus + $dMinus) == 0
-                ? 0
-                : $dMinus / ($dPlus + $dMinus);
-
-            $preferensi[] = [
-                'id_produk' => $data['id_produk'],
-                'kode_alternatif' => $data['kode_alternatif'],
-                'nama_motor' => $data['nama_motor'],
-                'D_plus' => $dPlus,
-                'D_minus' => $dMinus,
-                'nilai_preferensi' => $nilaiPreferensi,
-            ];
-        }
-
-        usort($preferensi, function (array $a, array $b): int {
-            return $b['nilai_preferensi'] <=> $a['nilai_preferensi'];
-        });
-
-        $ranking = [];
-        $no = 1;
-
-        foreach ($preferensi as $data) {
-            $ranking[] = [
-                'ranking' => $no++,
-                'id_produk' => $data['id_produk'],
-                'kode_alternatif' => $data['kode_alternatif'],
-                'nama_motor' => $data['nama_motor'],
-                'D_plus' => $data['D_plus'],
-                'D_minus' => $data['D_minus'],
-                'nilai_preferensi' => $data['nilai_preferensi'],
-            ];
-        }
-
-        return [
-            'sumberData' => $sumberData,
-            'kriteria' => $kriteria,
-            'matriksKeputusan' => $matriksKeputusan,
-            'pembagi' => $pembagi,
-            'normalisasiR' => $normalisasiR,
-            'normalisasiY' => $normalisasiY,
-            'idealPositif' => $idealPositif,
-            'idealNegatif' => $idealNegatif,
-            'jarakIdeal' => $jarakIdeal,
-            'ranking' => $ranking,
-        ];
+        return $this->topsis->hitung($matriksKeputusan, $sumberData);
     }
 
     private function nilaiTahun(int $tahun): int
     {
-        if ($tahun <= 2018) {
-            return 1;
-        } elseif ($tahun === 2019) {
-            return 2;
-        } elseif ($tahun >= 2020 && $tahun <= 2021) {
-            return 3;
-        } elseif ($tahun >= 2022) {
-            return 4;
-        }
-
-        return 1;
+        return $this->topsis->nilaiTahun($tahun);
     }
 
     private function nilaiKondisi(string $kondisi): int
     {
-        $kondisi = strtolower(trim($kondisi));
-
-        if ($kondisi === 'perlu perhatian') {
-            return 1;
-        } elseif ($kondisi === 'cukup') {
-            return 2;
-        } elseif ($kondisi === 'baik') {
-            return 3;
-        } elseif ($kondisi === 'sangat baik') {
-            return 4;
-        }
-
-        return 1;
+        return $this->topsis->nilaiKondisi($kondisi);
     }
 
     private function nilaiHarga(float $harga): int
     {
-        if ($harga <= 9000000) {
-            return 1;
-        } elseif ($harga >= 9000001 && $harga <= 14000000) {
-            return 2;
-        } elseif ($harga >= 14000001 && $harga <= 19000000) {
-            return 3;
-        } elseif ($harga > 19000000) {
-            return 4;
-        }
-
-        return 1;
+        return $this->topsis->nilaiHarga($harga);
     }
 
     private function nilaiKapasitas(int $kapasitas): int
     {
-        if ($kapasitas <= 110) {
-            return 1;
-        } elseif ($kapasitas >= 111 && $kapasitas <= 125) {
-            return 2;
-        } elseif ($kapasitas >= 126 && $kapasitas <= 155) {
-            return 3;
-        } elseif ($kapasitas >= 156) {
-            return 4;
-        }
-
-        return 1;
+        return $this->topsis->nilaiKapasitas($kapasitas);
     }
 }

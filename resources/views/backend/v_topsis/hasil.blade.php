@@ -511,6 +511,23 @@
 
     @else
 
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 no-print">
+            <div class="fw-bold" style="color:#111827;font-size:16px;">
+                Hasil Analisis SPK TOPSIS ({{ count($matriksKeputusan) }} Alternatif)
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ route('backend.topsis.kriteria') }}" class="btn btn-sm btn-light border fw-bold" style="border-radius:10px;">
+                    <i class="fas fa-sliders me-1"></i> Kriteria &amp; Bobot
+                </a>
+                <button type="button" onclick="window.print()" class="btn btn-sm btn-dark fw-bold" style="border-radius:10px;">
+                    <i class="fas fa-print me-1"></i> Cetak Hasil
+                </button>
+                <a href="{{ route('backend.topsis.downloadExcel') }}" class="btn btn-sm btn-danger fw-bold" style="border-radius:10px;">
+                    <i class="fas fa-file-excel me-1"></i> Export Excel
+                </a>
+            </div>
+        </div>
+
         {{-- TAB UTAMA --}}
         <ul class="nav nav-pills main-tabs" id="mainTopsisTab" role="tablist">
             <li class="nav-item">

@@ -357,6 +357,14 @@
                     <br>
                     Kondisi hanya boleh:
                     <strong>Perlu Perhatian, Cukup, Baik, Sangat Baik</strong>.
+                    <div class="mt-2 d-flex flex-wrap gap-2">
+                        <a href="{{ route('backend.topsis.templateExcel') }}" class="btn btn-sm btn-outline-dark fw-bold" style="border-radius:8px;">
+                            <i class="fas fa-download me-1"></i> Download Template Excel
+                        </a>
+                        <a href="{{ route('backend.topsis.kriteria') }}" class="btn btn-sm btn-outline-danger fw-bold" style="border-radius:8px;">
+                            <i class="fas fa-sliders me-1"></i> Atur Kriteria &amp; Bobot
+                        </a>
+                    </div>
                 </div>
             </div>
 

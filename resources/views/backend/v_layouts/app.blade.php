@@ -1298,6 +1298,24 @@
                 max-width: 100px;
             }
         }
+        @media print {
+            .mini-sidebar,
+            .topbar-clean,
+            .sidebar-backdrop,
+            .no-print {
+                display: none !important;
+            }
+            .main-area,
+            .app-wrapper.sidebar-expanded .main-area {
+                margin-left: 0 !important;
+                padding: 0 !important;
+            }
+            .content-panel {
+                margin-top: 0 !important;
+                box-shadow: none !important;
+                border: none !important;
+            }
+        }
     </style>
 </head>
 
@@ -1418,6 +1436,14 @@
                         class="{{ request()->routeIs('backend.laporan.penjualan') ? 'active' : '' }}">
                         <i class="fas fa-chart-pie"></i>
                         <span>Laporan Penjualan</span>
+                    </a>
+                </li>
+
+                <li>
+                    <a href="{{ route('backend.topsis.kriteria') }}"
+                        class="{{ request()->routeIs('backend.topsis.kriteria*') ? 'active' : '' }}">
+                        <i class="fas fa-sliders"></i>
+                        <span>Kriteria &amp; Bobot SPK</span>
                     </a>
                 </li>
 

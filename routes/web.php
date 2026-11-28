@@ -176,6 +176,9 @@ Route::middleware(['auth', 'role:admin,superadmin'])->group(function () {
 
     // Route untuk TOPSIS
     Route::get('backend/topsis', [TopsisController::class, 'index'])->name('backend.topsis.index');
+    Route::get('backend/topsis/kriteria', [TopsisController::class, 'kriteria'])->name('backend.topsis.kriteria');
+    Route::put('backend/topsis/kriteria', [TopsisController::class, 'updateKriteria'])->name('backend.topsis.kriteria.update');
+    Route::get('backend/topsis/template-excel', [TopsisController::class, 'downloadTemplate'])->name('backend.topsis.templateExcel');
     Route::get('backend/topsis/manual', [TopsisController::class, 'manual'])->name('backend.topsis.manual');
     Route::post('backend/topsis/manual', [TopsisController::class, 'prosesManual'])->name('backend.topsis.prosesManual');
     Route::post('backend/topsis/manual/reset', [TopsisController::class, 'resetManual'])->name('backend.topsis.resetManual');
