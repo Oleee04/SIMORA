@@ -3,6 +3,7 @@
 namespace App\Http\Controllers; 
 
 use Illuminate\Http\Request; 
+use App\Models\Laporan;
 use App\Models\Produk; 
 use App\Models\Ulasan;
 use Illuminate\Support\Facades\DB;
@@ -10,13 +11,16 @@ use Carbon\Carbon;
 
 class BerandaController extends Controller 
 { 
-    public function berandaBackend() 
+    public function berandaBackend(Request $request) 
     { 
         $bulanIni = Carbon::now()->month;
         $tahunIni = Carbon::now()->year;
+        $periode = $request->query('periode', '6m');
 
-        // Total motor yang masih tersedia
-        $totalMotorTersedia = Produk::where('status', 'Tersedia')->count();
+        // 4 Metrik Utama Dashboard (100% data asli)
+        $iklanMenungguReview = Produk::where('status_iklan', 'Menunggu Review')->count();
+        $laporanMasuk = Laporan::whereIn('status', ['baru', 'diproses'])->count();
+        $totalMotorTersedia = Produk::tayang()->count();
 
         // Jumlah motor terjual pada bulan ini berdasarkan status produk
         $motorTerjualBulanIni = Produk::where('status', 'Terjual')
@@ -36,6 +40,12 @@ class BerandaController extends Controller
             ->whereYear('created_at', $tahunIni)
             ->whereIn('status', ['paid', 'completed', 'settlement', 'selesai', 'Selesai'])
             ->sum('total');
+
+        // Antrean review iklan terbaru
+        $antreanReview = Produk::where('status_iklan', 'Menunggu Review')
+            ->orderBy('created_at', 'desc')
+            ->take(5)
+            ->get();
 
         // Mengambil transaksi terbaru
         $transaksiTerbaru = DB::table('order as o')
@@ -60,21 +70,28 @@ class BerandaController extends Controller
             ->take(5)
             ->get();
 
-        // Data grafik penjualan 6 bulan terakhir berdasarkan produk yang berubah menjadi Terjual
+        // Data grafik penjualan nyata sesuai filter periode (1m = 30 hari, 6m = 6 bulan, 1y = 12 bulan)
         $grafikLabels = [];
         $grafikPenjualan = [];
 
-        for ($i = 5; $i >= 0; $i--) {
-            $tanggal = Carbon::now()->subMonths($i);
-
-            $grafikLabels[] = $tanggal->translatedFormat('M Y');
-
-            $jumlahTerjual = Produk::where('status', 'Terjual')
-                ->whereMonth('updated_at', $tanggal->month)
-                ->whereYear('updated_at', $tanggal->year)
-                ->count();
-
-            $grafikPenjualan[] = (int) $jumlahTerjual;
+        if ($periode === '1m') {
+            for ($i = 29; $i >= 0; $i--) {
+                $tanggal = Carbon::now()->subDays($i);
+                $grafikLabels[] = $tanggal->translatedFormat('d M');
+                $grafikPenjualan[] = (int) Produk::where('status', 'Terjual')
+                    ->whereDate('updated_at', $tanggal->toDateString())
+                    ->count();
+            }
+        } else {
+            $bulanCount = $periode === '1y' ? 11 : 5;
+            for ($i = $bulanCount; $i >= 0; $i--) {
+                $tanggal = Carbon::now()->subMonths($i);
+                $grafikLabels[] = $tanggal->translatedFormat('M Y');
+                $grafikPenjualan[] = (int) Produk::where('status', 'Terjual')
+                    ->whereMonth('updated_at', $tanggal->month)
+                    ->whereYear('updated_at', $tanggal->year)
+                    ->count();
+            }
         }
 
         // Hasil analisis TOPSIS
@@ -83,6 +100,9 @@ class BerandaController extends Controller
         return view('backend.v_beranda.index', [ 
             'judul' => 'Beranda', 
             'sub' => 'Halaman Beranda',
+            'iklanMenungguReview' => $iklanMenungguReview,
+            'laporanMasuk' => $laporanMasuk,
+            'antreanReview' => $antreanReview,
             'totalMotorTersedia' => $totalMotorTersedia,
             'motorTerjualBulanIni' => $motorTerjualBulanIni,
             'totalTransaksiBulanIni' => $totalTransaksiBulanIni,

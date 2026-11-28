@@ -773,61 +773,57 @@
     }
 </style>
 
-<div class="page-title">Dashboard</div>
-<div class="page-subtitle">Welcome admin, pantau stok motor, transaksi, pendapatan, dan aktivitas terbaru showroom.</div>
+<div class="page-title">Dashboard SIMORA</div>
+<div class="page-subtitle">Pantau antrean review iklan, laporan pengguna, pesanan, unit tersedia, dan kinerja showroom secara langsung.</div>
 
 <div class="section-header">
-    <div class="section-title">Ringkasan Penjualan</div>
+    <div class="section-title">Ringkasan Operasional</div>
 </div>
 
 <div class="stats-row-top">
-    <div class="card-ui stat-card">
+    <a href="{{ route('backend.produk.index', ['status_iklan' => 'Menunggu Review']) }}" class="card-ui stat-card {{ ($iklanMenungguReview ?? 0) > 0 ? 'red-card' : '' }}" style="text-decoration:none;color:inherit;display:block;">
         <div class="stat-card-content">
-            <div class="stat-label">Total Motor Tersedia</div>
-            <div class="stat-value">{{ $totalMotorTersedia ?? 0 }}</div>
-            <div class="stat-desc">Unit aktif yang siap dipasarkan</div>
+            <div class="stat-label">Iklan Menunggu Review</div>
+            <div class="stat-value">{{ $iklanMenungguReview ?? 0 }} Unit</div>
+            <div class="stat-desc">Perlu persetujuan atau penolakan admin</div>
         </div>
-
         <div class="icon-wrap">
-            <i class="fas fa-motorcycle"></i>
+            <i class="fas fa-clipboard-check"></i>
         </div>
-    </div>
+    </a>
 
-    <div class="card-ui stat-card">
+    <a href="{{ route('backend.laporan_pengguna.index') }}" class="card-ui stat-card {{ ($laporanMasuk ?? 0) > 0 ? 'red-card' : '' }}" style="text-decoration:none;color:inherit;display:block;">
         <div class="stat-card-content">
-            <div class="stat-label">Motor Terjual Bulan Ini</div>
-            <div class="stat-value">{{ $motorTerjualBulanIni ?? 0 }} Unit</div>
-            <div class="stat-desc">Total unit terjual bulan ini</div>
+            <div class="stat-label">Laporan Pengguna Masuk</div>
+            <div class="stat-value">{{ $laporanMasuk ?? 0 }} Laporan</div>
+            <div class="stat-desc">Status baru &amp; sedang diproses</div>
         </div>
-
         <div class="icon-wrap">
-            <i class="fas fa-circle-check"></i>
+            <i class="fas fa-flag"></i>
         </div>
-    </div>
+    </a>
 
-    <div class="card-ui stat-card">
+    <a href="{{ route('backend.pesanan.index') }}" class="card-ui stat-card" style="text-decoration:none;color:inherit;display:block;">
         <div class="stat-card-content">
-            <div class="stat-label">Total Transaksi Bulan Ini</div>
+            <div class="stat-label">Pesanan Bulan Ini</div>
             <div class="stat-value">{{ $totalTransaksiBulanIni ?? 0 }}</div>
-            <div class="stat-desc">Data transaksi pada bulan berjalan</div>
+            <div class="stat-desc">Omzet: Rp {{ number_format($pendapatanBulanIni ?? 0, 0, ',', '.') }}</div>
         </div>
-
         <div class="icon-wrap">
             <i class="fas fa-receipt"></i>
         </div>
-    </div>
+    </a>
 
-    <div class="card-ui stat-card red-card revenue-card">
+    <a href="{{ route('backend.produk.index') }}" class="card-ui stat-card" style="text-decoration:none;color:inherit;display:block;">
         <div class="stat-card-content">
-            <div class="stat-label">Pendapatan Bulan Ini</div>
-            <div class="stat-value">Rp{{ number_format($pendapatanBulanIni ?? 0, 0, ',', '.') }}</div>
-            <div class="stat-desc">Total pemasukan dari transaksi berhasil</div>
+            <div class="stat-label">Unit Tersedia (Tayang)</div>
+            <div class="stat-value">{{ $totalMotorTersedia ?? 0 }} Unit</div>
+            <div class="stat-desc">Terjual bulan ini: {{ $motorTerjualBulanIni ?? 0 }} unit</div>
         </div>
-
         <div class="icon-wrap">
-            <i class="fas fa-money-bill-wave"></i>
+            <i class="fas fa-motorcycle"></i>
         </div>
-    </div>
+    </a>
 </div>
 
 <div class="section-header">

@@ -231,17 +231,108 @@
         }
 
         .icon-menu a {
-            width: 54px;
-            height: 54px;
-            border-radius: 18px;
+            width: 46px;
+            height: 44px;
+            border-radius: 14px;
             display: flex;
             align-items: center;
             justify-content: center;
-            color: #7f8aa3;
-            font-size: 18px;
-            transition: .24s ease;
+            color: #4b5563;
+            font-size: 16px;
+            transition: .2s ease;
             position: relative;
             margin: 0 auto;
+        }
+
+        .sidebar-badge {
+            margin-left: auto;
+            background: #dc2626;
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 999px;
+            line-height: 1.3;
+        }
+
+        .icon-menu a.active .sidebar-badge {
+            background: #ffffff;
+            color: #dc2626;
+        }
+
+        .app-wrapper:not(.sidebar-expanded) .sidebar-badge {
+            display: none;
+        }
+
+        .sidebar-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(17, 24, 39, 0.55);
+            z-index: 9998;
+            backdrop-filter: blur(2px);
+        }
+
+        .sidebar-backdrop.show {
+            display: block;
+        }
+
+        .notif-dropdown-wrap {
+            position: relative;
+        }
+
+        .notif-count-dot {
+            position: absolute;
+            top: -4px;
+            right: -4px;
+            min-width: 19px;
+            height: 19px;
+            padding: 0 5px;
+            border-radius: 999px;
+            background: #dc2626;
+            color: #ffffff;
+            font-size: 10.5px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid #ffffff;
+        }
+
+        .notif-dropdown-menu {
+            display: none;
+            position: absolute;
+            top: calc(100% + 10px);
+            right: 0;
+            width: 280px;
+            background: #ffffff;
+            border: 1px solid #e5e7eb;
+            border-radius: 16px;
+            box-shadow: 0 18px 40px rgba(17, 24, 39, 0.16);
+            padding: 12px;
+            z-index: 12000;
+        }
+
+        .notif-dropdown-wrap.open .notif-dropdown-menu {
+            display: block;
+        }
+
+        .notif-item-link {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 12px;
+            color: #111827;
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .notif-item-link:hover {
+            background: #f9fafb;
+            color: #dc2626;
         }
 
         .icon-menu a:hover {
@@ -1085,76 +1176,78 @@
                 display: none;
             }
 
-            .mini-sidebar {
-                position: fixed;
-                width: 100%;
-                height: 78px;
-                top: auto;
-                left: 0;
-                bottom: 0;
-                border-radius: 24px 24px 0 0;
-                flex-direction: row;
-                padding: 10px;
-                justify-content: center;
+            .mini-sidebar,
+            .app-wrapper.sidebar-expanded .mini-sidebar {
+                position: fixed !important;
+                top: 0 !important;
+                left: 0 !important;
+                bottom: 0 !important;
+                width: 268px !important;
+                height: 100vh !important;
+                border-radius: 0 22px 22px 0 !important;
+                flex-direction: column !important;
+                align-items: stretch !important;
+                padding: 18px 14px !important;
+                overflow-y: auto !important;
+                transform: translateX(-105%);
+                transition: transform 0.25s ease;
+                z-index: 9999 !important;
             }
 
-            .admin-brand-full,
-            .sidebar-divider,
-            .menu-section-title {
-                display: none !important;
+            .app-wrapper.mobile-drawer-open .mini-sidebar {
+                transform: translateX(0);
             }
 
-            .icon-menu {
-                display: flex;
-                justify-content: center;
-                gap: 4px;
-                overflow-x: auto;
-                scrollbar-width: none;
-                -ms-overflow-style: none;
+            .mini-sidebar .admin-brand-full {
+                display: flex !important;
             }
 
-            .icon-menu::-webkit-scrollbar {
-                display: none;
+            .mini-sidebar .menu-section-title {
+                display: block !important;
+                margin: 8px 0 6px;
+                padding: 0 14px;
             }
 
-            .icon-menu a {
-                width: 50px;
-                height: 50px;
+            .mini-sidebar .menu-section-title span {
+                font-size: 11px;
+                font-weight: 900;
+                letter-spacing: .08em;
+                color: #9ca3af;
+                text-transform: uppercase;
             }
 
-            .icon-menu a span {
-                display: none;
+            .mini-sidebar .icon-menu a {
+                width: 100% !important;
+                justify-content: flex-start !important;
+                padding: 0 14px !important;
+                gap: 12px !important;
             }
 
-            .icon-menu a.active::before {
-                display: none;
+            .mini-sidebar .icon-menu a span {
+                position: static !important;
+                opacity: 1 !important;
+                transform: none !important;
+                background: transparent !important;
+                color: inherit !important;
+                padding: 0 !important;
+                font-size: 13.5px !important;
+                font-weight: 700 !important;
+                display: inline !important;
+            }
+
+            .mini-sidebar .sidebar-badge {
+                display: inline-block !important;
             }
 
             .main-area,
             .app-wrapper.sidebar-expanded .main-area {
-                margin-left: 0;
-                padding: 18px;
-                padding-bottom: 100px;
+                margin-left: 0 !important;
+                padding: 14px !important;
+                padding-bottom: 32px !important;
             }
 
-            .app-wrapper.sidebar-expanded .mini-sidebar {
-                width: 100%;
-                height: 78px;
-                align-items: center;
-                padding: 10px;
-            }
-
-            .app-wrapper.sidebar-expanded .icon-menu a {
-                width: 50px;
-                justify-content: center;
-                padding: 0;
-            }
-
-            .app-wrapper.sidebar-expanded .icon-menu a span {
-                display: none;
-            }
-
-            .topbar-clean {
+            .topbar-clean,
+            .app-wrapper.sidebar-expanded .topbar-clean {
                 position: sticky !important;
                 top: 10px !important;
                 left: auto !important;
@@ -1162,40 +1255,32 @@
                 width: 100% !important;
                 height: auto !important;
                 min-height: auto !important;
-                align-items: flex-start !important;
-                flex-direction: column !important;
-                gap: 14px !important;
-                padding: 12px !important;
-                border-radius: 24px !important;
-                margin-bottom: 18px !important;
-            }
-
-            .app-wrapper.sidebar-expanded .topbar-clean {
-                left: auto !important;
+                flex-direction: row !important;
+                flex-wrap: wrap !important;
+                gap: 10px !important;
+                padding: 10px 12px !important;
+                border-radius: 18px !important;
+                margin-bottom: 16px !important;
             }
 
             .topbar-left {
-                width: 100%;
+                flex: 1;
+                min-width: 180px;
             }
 
             .sidebar-toggle-btn {
-                display: none !important;
+                display: inline-flex !important;
             }
 
             .topbar-search {
-                width: 100%;
+                flex: 1;
                 max-width: 100%;
-            }
-
-            .topbar-right {
-                width: 100%;
-                justify-content: space-between;
             }
 
             .content-panel {
                 margin-top: 0 !important;
-                padding: 18px;
-                border-radius: 26px;
+                padding: 16px;
+                border-radius: 20px;
             }
         }
 
@@ -1225,6 +1310,7 @@
         </div>
     </div>
 
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
     <div class="app-wrapper sidebar-expanded">
 
         <aside class="mini-sidebar">
@@ -1259,9 +1345,20 @@
 
                 <li>
                     <a href="{{ route('backend.produk.index') }}"
-                        class="{{ request()->routeIs('backend.produk.*') ? 'active' : '' }}">
+                        class="{{ request()->routeIs('backend.produk.*') && request('status_iklan') !== 'Menunggu Review' ? 'active' : '' }}">
                         <i class="fas fa-motorcycle"></i>
                         <span>Data Motor</span>
+                    </a>
+                </li>
+
+                <li>
+                    <a href="{{ route('backend.produk.index', ['status_iklan' => 'Menunggu Review']) }}"
+                        class="{{ request()->routeIs('backend.produk.index') && request('status_iklan') === 'Menunggu Review' ? 'active' : '' }}">
+                        <i class="fas fa-clipboard-check"></i>
+                        <span>Review Iklan</span>
+                        @if (($backendPendingReviewCount ?? 0) > 0)
+                            <b class="sidebar-badge">{{ $backendPendingReviewCount }}</b>
+                        @endif
                     </a>
                 </li>
 
@@ -1278,6 +1375,9 @@
                         class="{{ request()->routeIs('backend.laporan_pengguna.*') ? 'active' : '' }}">
                         <i class="fas fa-flag"></i>
                         <span>Laporan Pengguna</span>
+                        @if (($backendLaporanMasukCount ?? 0) > 0)
+                            <b class="sidebar-badge">{{ $backendLaporanMasukCount }}</b>
+                        @endif
                     </a>
                 </li>
 
@@ -1291,9 +1391,17 @@
 
                 <li>
                     <a href="{{ route('backend.pesanan.index') }}"
-                        class="{{ request()->routeIs('backend.pesanan.*') ? 'active' : '' }}">
+                        class="{{ request()->routeIs('backend.pesanan.*') || request()->routeIs('pesanan.*') ? 'active' : '' }}">
                         <i class="fas fa-cart-shopping"></i>
                         <span>Pesanan</span>
+                    </a>
+                </li>
+
+                <li>
+                    <a href="{{ route('kasir.index') }}"
+                        class="{{ request()->routeIs('kasir.*') ? 'active' : '' }}">
+                        <i class="fas fa-cash-register"></i>
+                        <span>Kasir Showroom</span>
                     </a>
                 </li>
             </ul>
@@ -1378,25 +1486,45 @@
             <header class="topbar-clean">
 
                 <div class="topbar-left">
-                    <button type="button" class="sidebar-toggle-btn" id="sidebarToggle" aria-label="Toggle Sidebar">
-                        <i class="fas fa-xmark"></i>
+                    <button type="button" class="sidebar-toggle-btn" id="sidebarToggle" aria-label="Buka atau tutup sidebar">
+                        <i class="fas fa-bars"></i>
                     </button>
 
-                    <div class="topbar-search">
+                    <form action="{{ route('backend.produk.index') }}" method="GET" class="topbar-search" style="margin:0;">
                         <i class="fas fa-magnifying-glass"></i>
                         <input
                             type="text"
+                            name="q"
+                            value="{{ request('q') }}"
                             class="topbar-search-input"
-                            placeholder="Cari motor, customer, transaksi..."
+                            placeholder="Cari nama motor, kode, merk..."
                             autocomplete="off"
                         >
-                    </div>
+                    </form>
                 </div>
 
                 <div class="topbar-right">
 
-                    <div class="notif-btn">
-                        <i class="fas fa-bell"></i>
+                    <div class="notif-dropdown-wrap" id="adminNotifWrap">
+                        <button type="button" class="notif-btn" id="adminNotifBtn" aria-label="Antrean moderasi" style="border:none;position:relative;">
+                            <i class="fas fa-bell"></i>
+                            @if (($backendTotalAlertCount ?? 0) > 0)
+                                <span class="notif-count-dot">{{ $backendTotalAlertCount }}</span>
+                            @endif
+                        </button>
+                        <div class="notif-dropdown-menu">
+                            <div style="font-size:12px;font-weight:800;color:#6b7280;padding:4px 8px 8px;border-bottom:1px solid #f3f4f6;margin-bottom:6px;">
+                                Antrean Perlu Tindak Lanjut
+                            </div>
+                            <a href="{{ route('backend.produk.index', ['status_iklan' => 'Menunggu Review']) }}" class="notif-item-link">
+                                <span><i class="fas fa-clipboard-check text-danger me-2"></i>Iklan Menunggu Review</span>
+                                <span class="badge bg-danger rounded-pill">{{ $backendPendingReviewCount ?? 0 }}</span>
+                            </a>
+                            <a href="{{ route('backend.laporan_pengguna.index') }}" class="notif-item-link">
+                                <span><i class="fas fa-flag text-dark me-2"></i>Laporan Pengguna Masuk</span>
+                                <span class="badge bg-dark rounded-pill">{{ $backendLaporanMasukCount ?? 0 }}</span>
+                            </a>
+                        </div>
                     </div>
 
                     <div class="profile-dropdown">
@@ -1566,28 +1694,68 @@
     </script>
 
     <script>
-        const sidebarToggle = document.getElementById('sidebarToggle');
-        const appWrapper = document.querySelector('.app-wrapper');
+        (function() {
+            const sidebarToggle = document.getElementById('sidebarToggle');
+            const appWrapper = document.querySelector('.app-wrapper');
+            const backdrop = document.getElementById('sidebarBackdrop');
 
-        if (sidebarToggle && appWrapper) {
-            const toggleIcon = sidebarToggle.querySelector('i');
+            if (sidebarToggle && appWrapper) {
+                const toggleIcon = sidebarToggle.querySelector('i');
+                const isMobile = () => window.innerWidth <= 900;
 
-            appWrapper.classList.add('sidebar-expanded');
-            toggleIcon.classList.remove('fa-bars');
-            toggleIcon.classList.add('fa-xmark');
-
-            sidebarToggle.addEventListener('click', function() {
-                appWrapper.classList.toggle('sidebar-expanded');
-
-                if (appWrapper.classList.contains('sidebar-expanded')) {
-                    toggleIcon.classList.remove('fa-bars');
-                    toggleIcon.classList.add('fa-xmark');
-                } else {
-                    toggleIcon.classList.remove('fa-xmark');
-                    toggleIcon.classList.add('fa-bars');
+                function syncToggleIcon() {
+                    if (!toggleIcon) return;
+                    const open = isMobile()
+                        ? appWrapper.classList.contains('mobile-drawer-open')
+                        : appWrapper.classList.contains('sidebar-expanded');
+                    toggleIcon.classList.toggle('fa-xmark', open);
+                    toggleIcon.classList.toggle('fa-bars', !open);
                 }
-            });
-        }
+
+                syncToggleIcon();
+
+                sidebarToggle.addEventListener('click', function() {
+                    if (isMobile()) {
+                        const next = !appWrapper.classList.contains('mobile-drawer-open');
+                        appWrapper.classList.toggle('mobile-drawer-open', next);
+                        if (backdrop) backdrop.classList.toggle('show', next);
+                    } else {
+                        appWrapper.classList.toggle('sidebar-expanded');
+                    }
+                    syncToggleIcon();
+                });
+
+                if (backdrop) {
+                    backdrop.addEventListener('click', function() {
+                        appWrapper.classList.remove('mobile-drawer-open');
+                        backdrop.classList.remove('show');
+                        syncToggleIcon();
+                    });
+                }
+
+                window.addEventListener('resize', function() {
+                    if (!isMobile()) {
+                        appWrapper.classList.remove('mobile-drawer-open');
+                        if (backdrop) backdrop.classList.remove('show');
+                    }
+                    syncToggleIcon();
+                });
+            }
+
+            const notifWrap = document.getElementById('adminNotifWrap');
+            const notifBtn = document.getElementById('adminNotifBtn');
+            if (notifWrap && notifBtn) {
+                notifBtn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    notifWrap.classList.toggle('open');
+                });
+                document.addEventListener('click', function(e) {
+                    if (!notifWrap.contains(e.target)) {
+                        notifWrap.classList.remove('open');
+                    }
+                });
+            }
+        })();
     </script>
 
     <script src="{{ asset('ckeditor/ckeditor.js') }}"></script>

@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Http\Controllers\DisplayModeController;
+use App\Models\Laporan;
 use App\Models\Notifikasi;
 use App\Models\Produk;
 use Illuminate\Support\Facades\Auth;
@@ -55,6 +56,18 @@ class AppServiceProvider extends ServiceProvider
                 'headerCartCount' => $cartProduk->count(),
                 'headerCartTotal' => (float) $cartProduk->sum('harga'),
                 'headerUnreadNotifCount' => $unreadNotif,
+            ]);
+        });
+
+        // Badge antrean nyata untuk sidebar & notifikasi topbar backend (hanya di layout backend)
+        View::composer('backend.v_layouts.app', function ($view) {
+            $pendingReview = Produk::where('status_iklan', 'Menunggu Review')->count();
+            $laporanMasuk = Laporan::whereIn('status', ['baru', 'diproses'])->count();
+
+            $view->with([
+                'backendPendingReviewCount' => $pendingReview,
+                'backendLaporanMasukCount' => $laporanMasuk,
+                'backendTotalAlertCount' => $pendingReview + $laporanMasuk,
             ]);
         });
     }
