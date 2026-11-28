@@ -910,10 +910,11 @@
                                             src="{{ asset('storage/img-produk/' . $row->foto) }}"
                                             class="produk-photo"
                                             alt="{{ $row->nama_motor }}"
+                                            onerror="this.onerror=null;this.src='{{ asset('image/no-image.png') }}';"
                                         >
                                     @else
                                         <img
-                                            src="{{ asset('storage/img-produk/img-default.jpg') }}"
+                                            src="{{ asset('image/no-image.png') }}"
                                             class="produk-photo"
                                             alt="Foto Default"
                                         >

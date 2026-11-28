@@ -297,7 +297,7 @@ class ProdukController extends Controller
         $produk = Produk::findOrFail($id);
         $dir = public_path('storage/img-produk/');
 
-        if ($produk->foto) {
+        if (!empty($produk->foto)) {
             $oldFiles = [
                 $produk->foto,
                 'thumb_lg_' . $produk->foto,
@@ -308,17 +308,19 @@ class ProdukController extends Controller
             foreach ($oldFiles as $file) {
                 $path = $dir . $file;
 
-                if (file_exists($path)) {
-                    unlink($path);
+                if (is_file($path)) {
+                    @unlink($path);
                 }
             }
         }
 
         FotoProduk::where('id_produk', $id)->each(function ($foto) use ($dir) {
-            $fotoPath = $dir . $foto->foto;
+            if (!empty($foto->foto)) {
+                $fotoPath = $dir . $foto->foto;
 
-            if (file_exists($fotoPath)) {
-                unlink($fotoPath);
+                if (is_file($fotoPath)) {
+                    @unlink($fotoPath);
+                }
             }
 
             $foto->delete();

@@ -1486,41 +1486,57 @@
 
     @if (session('success'))
         <script>
-            Swal.fire({
-                icon: 'success',
-                title: 'Berhasil!',
-                text: "{{ session('success') }}",
-                confirmButtonColor: '#dc2626'
-            });
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Berhasil!',
+                    text: "{{ session('success') }}",
+                    confirmButtonColor: '#dc2626'
+                });
+            }
+        </script>
+    @endif
+
+    @if (session('error'))
+        <script>
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Gagal!',
+                    text: "{{ session('error') }}",
+                    confirmButtonColor: '#dc2626'
+                });
+            }
         </script>
     @endif
 
     <script>
-        $('.show_confirm').click(function(event) {
-            var form = $(this).closest("form");
-            var konfdelete = $(this).data("konf-delete");
-
+        $(document).on('click', '.show_confirm', function(event) {
             event.preventDefault();
+            var form = $(this).closest('form');
+            if (!form.length) return;
+
+            var konfdelete = $(this).data('konf-delete') || 'data ini';
+
+            if (typeof Swal === 'undefined') {
+                if (window.confirm('Yakin ingin menghapus ' + konfdelete + '?')) {
+                    form[0].submit();
+                }
+                return;
+            }
 
             Swal.fire({
                 title: 'Konfirmasi Hapus Data?',
-                html: "Data yang dihapus <strong>" + konfdelete + "</strong> tidak dapat dikembalikan!",
+                html: 'Data yang dihapus <strong>' + $('<div>').text(konfdelete).html() + '</strong> tidak dapat dikembalikan!',
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonColor: '#dc2626',
                 cancelButtonColor: '#6b7280',
                 confirmButtonText: 'Ya, hapus',
                 cancelButtonText: 'Batal'
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    Swal.fire({
-                        title: 'Terhapus!',
-                        text: 'Data berhasil dihapus.',
-                        icon: 'success',
-                        confirmButtonColor: '#dc2626'
-                    }).then(() => {
-                        form.submit();
-                    });
+            }).then(function(result) {
+                if (result.isConfirmed || result.value) {
+                    form[0].submit();
                 }
             });
         });
