@@ -259,7 +259,7 @@
     {{-- Hero Marketplace --}}
     <div class="jual-hero">
         <div class="jual-hero-badge">
-            <i class="fa fa-handshake-o"></i> Marketplace & Titip Jual Otomotif
+            <i class="fa fa-handshake-o"></i> Marketplace Jual Motor SIMORA
         </div>
         <h1>Jual Motor Bekas Anda di <span>SIMORA</span></h1>
         <p>
@@ -349,11 +349,8 @@
                 <div class="form-group-item">
                     <label>Jenis Iklan <span style="color: #e50914;">*</span></label>
                     <select name="jenis_iklan" class="form-input-control" required>
-                        <option value="Jual Sendiri" {{ old('jenis_iklan', 'Jual Sendiri') == 'Jual Sendiri' ? 'selected' : '' }}>
+                        <option value="Jual Sendiri" selected>
                             Jual Sendiri (Pembeli transaksi langsung ke penjual, tanpa keranjang)
-                        </option>
-                        <option value="Titip Jual" {{ old('jenis_iklan') == 'Titip Jual' ? 'selected' : '' }}>
-                            Titip Jual Showroom (Memakai keranjang &amp; proses kasir SIMORA)
                         </option>
                     </select>
                 </div>

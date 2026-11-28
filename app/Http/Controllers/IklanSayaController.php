@@ -64,7 +64,7 @@ class IklanSayaController extends Controller
         }
 
         $validated = $request->validate([
-            'jenis_iklan' => 'required|in:Jual Sendiri,Titip Jual',
+            'jenis_iklan' => 'required|in:Jual Sendiri',
             'nama_motor' => 'required|string|max:100',
             'merk' => ['required', 'string', 'max:60', Rule::exists('merks', 'nama')],
             'tipe' => 'nullable|string|max:50',

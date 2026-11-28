@@ -538,7 +538,11 @@ class ProdukController extends Controller
             );
         }
 
-        return redirect()->back()
+        $redirectRoute = str_contains((string) url()->previous(), 'review-iklan')
+            ? 'backend.review.index'
+            : 'backend.produk.index';
+
+        return redirect()->route($redirectRoute)
             ->with('success', 'Iklan motor "' . $produk->nama_motor . '" berhasil disetujui dan sekarang tayang.');
     }
 
@@ -617,7 +621,11 @@ class ProdukController extends Controller
             );
         }
 
-        return redirect()->back()
+        $redirectRoute = str_contains((string) url()->previous(), 'review-iklan')
+            ? 'backend.review.index'
+            : 'backend.produk.index';
+
+        return redirect()->route($redirectRoute)
             ->with('success', 'Iklan motor "' . $produk->nama_motor . '" telah ditolak.');
     }
 
@@ -954,7 +962,7 @@ class ProdukController extends Controller
     public function prosesJualMotor(Request $request)
     {
         $request->validate([
-            'jenis_iklan'     => 'nullable|in:Jual Sendiri,Titip Jual',
+            'jenis_iklan'     => 'nullable|in:Jual Sendiri',
             'nama_penjual'    => 'required|string|max:100',
             'no_wa'           => 'required|string|max:20',
             'kota'            => 'required|string|max:50',

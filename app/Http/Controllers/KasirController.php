@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 class KasirController extends Controller
 {
     /**
-     * Pastikan pesanan hanya berisi unit Showroom atau Titip Jual (bukan Jual Sendiri).
+     * Pastikan pesanan hanya berisi unit Showroom (bukan Jual Sendiri).
      */
     private function ensureOrderEligibleForKasir(Order $order): void
     {
@@ -24,7 +24,7 @@ class KasirController extends Controller
 
     /**
      * Halaman Kasir (hanya Kasir, Admin, SuperAdmin — dibatasi middleware role di server).
-     * Hanya menampilkan transaksi unit Showroom dan Titip Jual.
+     * Hanya menampilkan transaksi unit Showroom.
      */
     public function index(Request $request)
     {

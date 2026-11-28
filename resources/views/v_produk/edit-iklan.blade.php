@@ -22,8 +22,7 @@
             <div class="cf-field">
                 <label>Jenis Iklan</label>
                 <select name="jenis_iklan" class="cf-input" required>
-                    <option value="Jual Sendiri" {{ old('jenis_iklan', $produk->jenis_iklan) == 'Jual Sendiri' ? 'selected' : '' }}>Jual Sendiri</option>
-                    <option value="Titip Jual" {{ old('jenis_iklan', $produk->jenis_iklan) == 'Titip Jual' ? 'selected' : '' }}>Titip Jual</option>
+                    <option value="Jual Sendiri" selected>Jual Sendiri</option>
                 </select>
             </div>
             <div class="cf-field">

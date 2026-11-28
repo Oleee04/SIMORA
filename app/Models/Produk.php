@@ -27,7 +27,6 @@ class Produk extends Model
 
     public const JENIS_IKLAN_LIST = [
         'Jual Sendiri',
-        'Titip Jual',
         'Showroom',
     ];
 
@@ -110,7 +109,7 @@ class Produk extends Model
     }
 
     /**
-     * Apakah unit ini memakai keranjang & kasir (Titip Jual / Showroom) atau langsung ke penjual (Jual Sendiri).
+     * Apakah unit ini memakai keranjang & kasir (Showroom) atau langsung ke penjual (Jual Sendiri).
      */
     public function usesCart(): bool
     {

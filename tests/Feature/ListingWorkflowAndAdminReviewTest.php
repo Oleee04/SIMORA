@@ -120,7 +120,7 @@ class ListingWorkflowAndAdminReviewTest extends TestCase
         $u1 = Produk::create([
             'id_produk' => 'M5' . rand(1000, 9999),
             'id_user' => $mitra->id_user,
-            'jenis_iklan' => 'Titip Jual',
+            'jenis_iklan' => 'Jual Sendiri',
             'nama_motor' => 'Yamaha NMAX Mitra 1',
             'merk' => 'Yamaha',
             'tipe' => 'Matic',
@@ -136,7 +136,7 @@ class ListingWorkflowAndAdminReviewTest extends TestCase
         $u2 = Produk::create([
             'id_produk' => 'M5' . rand(1000, 9999),
             'id_user' => $mitra->id_user,
-            'jenis_iklan' => 'Titip Jual',
+            'jenis_iklan' => 'Jual Sendiri',
             'nama_motor' => 'Yamaha NMAX Mitra 2',
             'merk' => 'Yamaha',
             'tipe' => 'Matic',
