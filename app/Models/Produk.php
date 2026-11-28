@@ -39,6 +39,7 @@ class Produk extends Model
 
     protected $fillable = [
         'id_produk',
+        'kode',
         'nama_motor',
         'merk',
         'merk_id',
