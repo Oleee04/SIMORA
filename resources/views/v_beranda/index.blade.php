@@ -1,73 +1,106 @@
 @extends('v_layouts.app')
 
 @section('content')
+@php
+    $spotlightSpk = $topSpk[0] ?? null;
+    $spotlightUnit = $spotlightSpk ? ($produkSpkMap[$spotlightSpk['id_produk']] ?? null) : null;
+@endphp
+
 <div class="mp-home">
 
-    {{-- HERO MARKETPLACE + PENCARIAN LANGSUNG --}}
+    {{-- HERO MARKETPLACE SPLIT — MAXIMALISM + NEUMORPHISM --}}
     <section class="mp-hero">
-        <span class="mp-hero-pill">
-            <i class="fa fa-shield"></i> Marketplace Motor Bekas Multi-Showroom &amp; Escrow Midtrans
-        </span>
-        <h1 class="mp-hero-title">
-            Temukan Motor Bekas <span>Terverifikasi</span> dari Banyak Showroom
-        </h1>
-        <p class="mp-hero-sub">
-            Bandingkan unit asli, cek rekomendasi SPK TOPSIS, jadwalkan Janji Cek langsung di showroom, dan bayar aman non-tunai lewat SIMORA (dana ditahan hingga unit diterima).
-        </p>
+        <div class="mp-hero-grid">
+            <div>
+                <span class="mp-hero-pill">
+                    <i class="fa fa-shield"></i> Marketplace Multi-Showroom &amp; Escrow Midtrans
+                </span>
+                <h1 class="mp-hero-title">
+                    Temukan Motor Bekas <span>Terverifikasi</span> dari Banyak Showroom
+                </h1>
+                <p class="mp-hero-sub">
+                    Bandingkan unit asli, cek rekomendasi SPK TOPSIS, jadwalkan Janji Cek langsung di showroom, dan bayar aman non-tunai lewat SIMORA (dana ditahan hingga unit diterima).
+                </p>
 
-        <form action="{{ route('produk.all') }}" method="GET" class="mp-search-bar">
-            <input type="text" name="q" class="mp-search-input" placeholder="Cari merk, model, atau warna (misal: NMAX, R15, Scoopy)...">
-            <select name="merk" class="mp-search-input">
-                <option value="">Semua Merk</option>
-                @foreach ($merks as $m)
-                    <option value="{{ $m->nama }}">{{ $m->nama }} ({{ $m->unit_tayang }})</option>
-                @endforeach
-            </select>
-            <select name="harga_max" class="mp-search-input">
-                <option value="">Semua Budget</option>
-                <option value="15000000">Maks Rp 15 Juta</option>
-                <option value="25000000">Maks Rp 25 Juta</option>
-                <option value="40000000">Maks Rp 40 Juta</option>
-                <option value="75000000">Maks Rp 75 Juta</option>
-            </select>
-            <button type="submit" class="mp-search-btn">
-                <i class="fa fa-search"></i> Cari Motor
-            </button>
-        </form>
+                <form action="{{ route('produk.all') }}" method="GET" class="mp-search-bar">
+                    <input type="text" name="q" class="mp-search-input" placeholder="Cari merk, model, atau warna (NMAX, R15, Scoopy)...">
+                    <select name="merk" class="mp-search-input">
+                        <option value="">Semua Merk</option>
+                        @foreach ($merks as $m)
+                            <option value="{{ $m->nama }}">{{ $m->nama }} ({{ $m->unit_tayang }})</option>
+                        @endforeach
+                    </select>
+                    <select name="harga_max" class="mp-search-input">
+                        <option value="">Semua Budget</option>
+                        <option value="15000000">Maks Rp 15 Juta</option>
+                        <option value="25000000">Maks Rp 25 Juta</option>
+                        <option value="40000000">Maks Rp 40 Juta</option>
+                        <option value="75000000">Maks Rp 75 Juta</option>
+                    </select>
+                    <button type="submit" class="mp-search-btn">
+                        <i class="fa fa-search"></i> Cari Motor
+                    </button>
+                </form>
 
-        <div class="mp-hero-stats">
-            <div class="mp-hero-stat">
-                <i class="fa fa-motorcycle" style="color:#ff2e38;font-size:20px;"></i>
-                <div>
-                    <strong>{{ number_format($motorTersedia, 0, ',', '.') }}</strong>
-                    <span>Unit Tayang Siap Cek</span>
+                <div class="mp-hero-stats">
+                    <div class="mp-hero-stat">
+                        <span class="mp-hero-stat-icon"><i class="fa fa-motorcycle"></i></span>
+                        <div>
+                            <strong>{{ number_format($motorTersedia, 0, ',', '.') }}</strong>
+                            <span>Unit Tayang</span>
+                        </div>
+                    </div>
+                    <div class="mp-hero-stat">
+                        <span class="mp-hero-stat-icon"><i class="fa fa-check-circle"></i></span>
+                        <div>
+                            <strong>{{ number_format($totalShowroom, 0, ',', '.') }}</strong>
+                            <span>Showroom Resmi</span>
+                        </div>
+                    </div>
+                    <div class="mp-hero-stat">
+                        <span class="mp-hero-stat-icon"><i class="fa fa-users"></i></span>
+                        <div>
+                            <strong>{{ number_format($pelangganTerdaftar, 0, ',', '.') }}</strong>
+                            <span>Pembeli</span>
+                        </div>
+                    </div>
+                    <div class="mp-hero-stat">
+                        <span class="mp-hero-stat-icon"><i class="fa fa-lock"></i></span>
+                        <div>
+                            <strong>{{ number_format($transaksiSelesai, 0, ',', '.') }}</strong>
+                            <span>Transaksi</span>
+                        </div>
+                    </div>
                 </div>
             </div>
-            <div class="mp-hero-stat">
-                <i class="fa fa-check-circle" style="color:#ff2e38;font-size:20px;"></i>
-                <div>
-                    <strong>{{ number_format($totalShowroom, 0, ',', '.') }}</strong>
-                    <span>Showroom Terverifikasi</span>
-                </div>
-            </div>
-            <div class="mp-hero-stat">
-                <i class="fa fa-users" style="color:#ff2e38;font-size:20px;"></i>
-                <div>
-                    <strong>{{ number_format($pelangganTerdaftar, 0, ',', '.') }}</strong>
-                    <span>Pembeli Terdaftar</span>
-                </div>
-            </div>
-            <div class="mp-hero-stat">
-                <i class="fa fa-lock" style="color:#ff2e38;font-size:20px;"></i>
-                <div>
-                    <strong>{{ number_format($transaksiSelesai, 0, ',', '.') }}</strong>
-                    <span>Transaksi Tercatat</span>
-                </div>
-            </div>
+
+            {{-- RIGHT SPOTLIGHT CARD: #1 REKOMENDASI SPK TOPSIS --}}
+            @if ($spotlightUnit)
+                <a href="{{ route('produk.detail', $spotlightUnit->id_produk) }}" class="mp-hero-spotlight">
+                    <div class="mp-spotlight-top">
+                        <span class="mp-badge mp-badge--red"><i class="fa fa-trophy"></i> #1 SPK TOPSIS</span>
+                        <span class="mp-badge mp-badge--black">Skor {{ number_format($spotlightSpk['nilai_preferensi'], 4) }}</span>
+                    </div>
+                    <div class="mp-spotlight-img">
+                        <img src="{{ $spotlightUnit->foto ? asset('storage/img-produk/' . $spotlightUnit->foto) : asset('image/no-image.png') }}"
+                             onerror="this.onerror=null;this.src='{{ asset('image/no-image.png') }}';"
+                             alt="{{ $spotlightUnit->nama_motor }}">
+                    </div>
+                    <div style="font-size:11.5px;font-weight:800;color:#dc2626;text-transform:uppercase;">
+                        {{ $spotlightUnit->merk }} • {{ $spotlightUnit->warna ?? 'Standar' }}
+                    </div>
+                    <h3 class="mp-spotlight-name">{{ $spotlightUnit->nama_motor }}</h3>
+                    <div class="mp-spotlight-price">Rp {{ number_format($spotlightUnit->harga, 0, ',', '.') }}</div>
+                    <div class="mp-spotlight-meta">
+                        <span>{{ $spotlightUnit->tahun }} • {{ $spotlightUnit->kapasitas_mesin }} CC • {{ number_format($spotlightUnit->km, 0, ',', '.') }} KM</span>
+                        <span style="color:#111;font-weight:900;">Detail &rarr;</span>
+                    </div>
+                </a>
+            @endif
         </div>
     </section>
 
-    {{-- JELAJAH MERK (DATA RIIL) --}}
+    {{-- JELAJAH MERK (NEUMORPHIC TILES — DATA RIIL) --}}
     <section class="mp-section">
         <div class="mp-section-head">
             <div>
@@ -81,9 +114,12 @@
 
         <div class="mp-brand-grid">
             @foreach ($merks as $m)
-                <a href="{{ route('produk.all', ['merk' => $m->nama]) }}" class="mp-brand-card">
-                    <strong>{{ $m->nama }}</strong>
-                    <span>{{ $m->unit_tayang }} unit tayang</span>
+                <a href="{{ route('produk.all', ['merk' => $m->nama]) }}" class="mp-brand-card {{ $m->unit_tayang === 0 ? 'mp-brand-card--empty' : '' }}">
+                    <span class="mp-brand-mono">{{ strtoupper(substr($m->nama, 0, 1)) }}</span>
+                    <div>
+                        <strong>{{ $m->nama }}</strong>
+                        <span>{{ $m->unit_tayang }} unit tayang</span>
+                    </div>
                 </a>
             @endforeach
         </div>
@@ -102,7 +138,7 @@
             </a>
         </div>
 
-        <div class="mp-product-grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr));">
+        <div class="mp-product-grid" style="grid-template-columns:repeat(auto-fit,minmax(290px,1fr));">
             @foreach ($topSpk as $spk)
                 @php $unit = $produkSpkMap[$spk['id_produk']] ?? null; @endphp
                 @if ($unit)
@@ -117,17 +153,20 @@
                                  alt="{{ $unit->nama_motor }}">
                         </div>
                         <div class="mp-card-body">
+                            <div style="font-size:11.5px;font-weight:800;color:#dc2626;margin-bottom:3px;text-transform:uppercase;">
+                                {{ $unit->merk }} • {{ $unit->warna ?? 'Standar' }}
+                            </div>
                             <h3 class="mp-card-title">{{ $unit->nama_motor }}</h3>
                             <div class="mp-card-price">Rp {{ number_format($unit->harga, 0, ',', '.') }}</div>
                             <div class="mp-card-specs">
                                 <span class="mp-spec-pill">{{ $unit->tahun }}</span>
                                 <span class="mp-spec-pill">{{ $unit->kapasitas_mesin }} CC</span>
                                 <span class="mp-spec-pill">{{ number_format($unit->km, 0, ',', '.') }} KM</span>
-                                <span class="mp-spec-pill">{{ $unit->warna ?? 'Standar' }}</span>
+                                <span class="mp-spec-pill">{{ $unit->transmisi ?? 'Otomatis' }}</span>
                             </div>
                             <div class="mp-card-seller">
                                 <span><i class="fa fa-check-circle" style="color:#16a34a;"></i> {{ $unit->nama_penjual ?: optional($unit->user)->nama }}</span>
-                                <span>{{ $unit->kota_penjual ?: 'Indonesia' }}</span>
+                                <span><i class="fa fa-map-marker" style="color:#dc2626;"></i> {{ $unit->kota_penjual ?: 'Indonesia' }}</span>
                             </div>
                         </div>
                     </a>
@@ -157,7 +196,9 @@
                             <div class="mp-card-badges">
                                 <span class="mp-badge mp-badge--black">{{ $row->merk ?? '-' }}</span>
                                 @if ($row->warna)
-                                    <span class="mp-badge mp-badge--white">{{ $row->warna }}</span>
+                                    <span class="mp-badge mp-badge--white">
+                                        <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:{{ $row->warna_hex ?? '#111' }};border:1px solid #111;margin-right:4px;"></span>{{ $row->warna }}
+                                    </span>
                                 @endif
                             </div>
                             <img src="{{ $row->foto ? asset('storage/img-produk/' . $row->foto) : asset('image/no-image.png') }}"
@@ -180,14 +221,14 @@
                                     @endif
                                     {{ $row->nama_penjual ?: optional($row->user)->nama }}
                                 </span>
-                                <span><i class="fa fa-map-marker"></i> {{ $row->kota_penjual ?: 'Indonesia' }}</span>
+                                <span><i class="fa fa-map-marker" style="color:#dc2626;"></i> {{ $row->kota_penjual ?: 'Indonesia' }}</span>
                             </div>
                         </div>
                     </a>
                 @endforeach
             </div>
 
-            <div style="margin-top:26px;display:flex;justify-content:center;">
+            <div style="margin-top:28px;display:flex;justify-content:center;">
                 {{ $produk->links() }}
             </div>
         @else
@@ -206,11 +247,16 @@
                 <h2 class="mp-section-title">Showroom <span>Terverifikasi</span></h2>
             </div>
         </div>
-        <div class="mp-brand-grid" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr));">
+        <div class="mp-brand-grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr));">
             @foreach ($showrooms as $sh)
                 <a href="{{ route('penjual.profil', $sh->id_user) }}" class="mp-brand-card">
-                    <strong><i class="fa fa-check-circle" style="color:#16a34a;"></i> {{ optional($sh->showroomProfile)->nama_showroom ?? $sh->nama }}</strong>
-                    <span style="color:#4b5563;">{{ optional($sh->showroomProfile)->kota ?? 'Indonesia' }}</span>
+                    <span class="mp-brand-mono" style="background:#dc2626;box-shadow:3px 3px 0 #111111;">
+                        <i class="fa fa-shield"></i>
+                    </span>
+                    <div>
+                        <strong><i class="fa fa-check-circle" style="color:#16a34a;"></i> {{ optional($sh->showroomProfile)->nama_showroom ?? $sh->nama }}</strong>
+                        <span style="color:#4b5563;">{{ optional($sh->showroomProfile)->kota ?? 'Indonesia' }} &rarr;</span>
+                    </div>
                 </a>
             @endforeach
         </div>
