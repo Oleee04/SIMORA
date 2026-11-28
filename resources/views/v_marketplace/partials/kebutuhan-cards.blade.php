@@ -4,11 +4,11 @@
 @endphp
 <section class="spk-dest-box" aria-label="Rekomendasi Motor Berdasarkan Kebutuhan">
     <div class="spk-dest-left">
-        <span class="spk-dest-eyebrow">SPK TOPSIS</span>
+        <span class="spk-dest-eyebrow">PILIHAN TERBAIK</span>
         <h2 class="spk-dest-heading">
             Rekomendasi <span>Kebutuhan</span>
         </h2>
-        <p class="spk-dest-sub">Pilih kebutuhan Anda, hitung otomatis dengan TOPSIS.</p>
+        <p class="spk-dest-sub">Pilih kebutuhan berkendara Anda.</p>
         <div class="spk-dest-arrows">
             <button type="button" class="spk-arrow-btn" aria-label="Geser kiri"
                 onclick="document.getElementById('{{ $trackId }}').scrollBy({left: -240, behavior: 'smooth'})">
@@ -31,7 +31,6 @@
                      alt="{{ $nc['label'] }}"
                      class="spk-dest-card-img">
                 <div class="spk-dest-card-overlay"></div>
-                <span class="spk-dest-card-score">V {{ $nc['skor'] }}</span>
                 <div class="spk-dest-card-foot">
                     <div>
                         <h3 class="spk-dest-card-title">{{ $nc['label'] }}</h3>

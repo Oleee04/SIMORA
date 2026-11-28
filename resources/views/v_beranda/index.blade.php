@@ -139,7 +139,7 @@
                 <h2 class="mp-section-title">Top 3 Rekomendasi <span>Terbaik Hari Ini</span></h2>
             </div>
             <a href="{{ route('spk.rekomendasi') }}" class="mp-btn-outline">
-                Lihat Perhitungan &amp; Ranking <i class="fa fa-arrow-right"></i>
+                Lihat Semua Rekomendasi <i class="fa fa-arrow-right"></i>
             </a>
         </div>
 
