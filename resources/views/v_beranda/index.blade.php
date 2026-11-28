@@ -16,7 +16,7 @@
                 <span>HARGA TERJANGKAU</span>
             </h1>
             <p class="auto-hero-sub">
-                {{ number_format($motorTersedia, 0, ',', '.') }} unit terverifikasi dari {{ number_format($totalShowroom, 0, ',', '.') }} showroom resmi. Cek fisik langsung &amp; bayar aman via Escrow Midtrans SIMORA.
+                {{ number_format($motorTersedia, 0, ',', '.') }} unit terverifikasi dari {{ number_format($totalShowroom, 0, ',', '.') }} showroom resmi. Cek fisik langsung &amp; bayar aman non-tunai lewat SIMORA.
             </p>
             <div class="auto-hero-actions">
                 <a href="{{ route('produk.all') }}" class="auto-btn-red">
@@ -88,7 +88,7 @@
                 <div class="auto-feature-left">
                     <span class="auto-feature-icon"><i class="fa fa-shield"></i></span>
                     <div>
-                        <h3>Pembayaran Escrow Midtrans</h3>
+                        <h3>Pembayaran Aman (Escrow)</h3>
                         <p>Dana ditahan aman oleh SIMORA hingga Anda memeriksa unit dan mengonfirmasi serah terima.</p>
                     </div>
                 </div>

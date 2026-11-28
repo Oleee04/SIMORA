@@ -737,7 +737,7 @@
                 <div class="checkout-card">
                     <div class="checkout-card-head">
                         <h3>Metode Pembayaran</h3>
-                        <p>Pembayaran non-tunai aman via Midtrans SIMORA (dana ditahan hingga Anda konfirmasi terima unit).</p>
+                        <p>Pembayaran non-tunai aman melalui SIMORA (dana ditahan hingga Anda konfirmasi terima unit).</p>
                     </div>
 
                     <div class="checkout-card-body">
@@ -837,7 +837,7 @@
                         <div class="payment-summary-badge">
                             <div>
                                 <span>Metode Pembayaran</span>
-                                <strong id="paymentSummaryText">Non Tunai via Midtrans</strong>
+                                <strong id="paymentSummaryText">Pembayaran Non-Tunai SIMORA</strong>
                             </div>
                             <i class="fa fa-credit-card" id="paymentSummaryIcon"></i>
                         </div>
@@ -851,11 +851,11 @@
 
                         <div class="summary-note" id="summaryNote">
                             <i class="fa fa-shield"></i>
-                            Setelah klik tombol bayar, popup pembayaran Midtrans akan muncul di halaman ini.
+                            Setelah klik tombol bayar, jendela pembayaran non-tunai akan muncul di halaman ini.
                         </div>
 
                         <button type="submit" class="btn-payment" id="paymentButton">
-                            Bayar via Midtrans <i class="fa fa-arrow-right"></i>
+                            Bayar Sekarang <i class="fa fa-arrow-right"></i>
                         </button>
 
                         <a href="{{ route('order.cart') }}" class="btn-back-cart">
@@ -1012,9 +1012,9 @@
                 summaryNote.innerHTML = '<i class="fa fa-shield"></i> Pesanan akan langsung tercatat lunas karena pembayaran dilakukan tunai di showroom.';
             } else {
                 paymentButton.innerHTML = 'Bayar Sekarang <i class="fa fa-arrow-right"></i>';
-                paymentSummaryText.textContent = 'Non Tunai via Midtrans';
+                paymentSummaryText.textContent = 'Pembayaran Non-Tunai SIMORA';
                 paymentSummaryIcon.className = 'fa fa-credit-card';
-                summaryNote.innerHTML = '<i class="fa fa-shield"></i> Setelah klik tombol bayar, popup pembayaran Midtrans akan muncul di halaman ini.';
+                summaryNote.innerHTML = '<i class="fa fa-shield"></i> Setelah klik tombol bayar, jendela pembayaran non-tunai akan muncul di halaman ini.';
             }
         }
 
@@ -1027,7 +1027,7 @@
             tunaiPayment.disabled = true;
             midtransPayment.checked = true;
             tunaiOptionLabel.classList.add('disabled');
-            paymentNote.innerHTML = '<i class="fa fa-shield"></i> Semua transaksi menggunakan pembayaran non-tunai Midtrans SIMORA dengan perlindungan dana escrow.';
+            paymentNote.innerHTML = '<i class="fa fa-shield"></i> Semua transaksi menggunakan pembayaran non-tunai resmi SIMORA dengan perlindungan dana escrow.';
             updatePaymentButton();
         }
 

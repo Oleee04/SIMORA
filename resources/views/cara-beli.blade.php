@@ -10,7 +10,7 @@
             Cara Beli di <span style="color:#e11d2e;font-weight:900;">SIMORA</span>
         </h1>
         <p style="margin:0 auto;max-width:620px;color:#9ca3af;font-size:14.5px;line-height:1.65;">
-            Setiap transaksi motor bekas di SIMORA dilindungi sistem pembayaran <strong>Escrow Midtrans</strong> — dana Anda ditahan aman hingga unit diterima dan dikonfirmasi.
+            Setiap transaksi motor bekas di SIMORA dilindungi sistem <strong>Rekening Bersama (Escrow)</strong> — dana Anda ditahan aman hingga unit diterima dan dikonfirmasi.
         </p>
     </div>
 
@@ -19,7 +19,7 @@
             ['01', 'fa-search', 'Cari Motor atau Gunakan Rekomendasi SPK', 'Jelajahi katalog berdasarkan merk, harga, tahun, dan lokasi, atau pilih kebutuhan Anda (Ojek Online, Harian, Lifestyle, Touring, Keluarga) di menu Rekomendasi SPK.'],
             ['02', 'fa-calendar-check-o', 'Chat & Jadwalkan Janji Cek (Disarankan)', 'Hubungi showroom lewat fitur Chat dan buat Janji Cek untuk melihat langsung kondisi fisik motor, nomor rangka/mesin, STNK, dan BPKB sebelum membayar.'],
             ['03', 'fa-shopping-cart', 'Tambah ke Keranjang & Checkout per Showroom', 'Masukkan unit ke keranjang dan lanjutkan checkout. Satu checkout berlaku untuk satu showroom, dan unit langsung dikunci untuk Anda selama 24 jam agar tidak dibeli orang lain.'],
-            ['04', 'fa-shield', 'Bayar Non-Tunai via Midtrans SIMORA', 'Lakukan pembayaran non-tunai (Virtual Account, QRIS, e-Wallet, Kartu) melalui satu akun resmi Midtrans SIMORA. Jangan transfer langsung ke rekening pribadi.'],
+            ['04', 'fa-shield', 'Bayar Non-Tunai di SIMORA', 'Lakukan pembayaran non-tunai (Virtual Account, QRIS, e-Wallet, Kartu) langsung melalui sistem pembayaran resmi SIMORA. Jangan transfer langsung ke rekening pribadi.'],
             ['05', 'fa-handshake-o', 'Serah Terima & Konfirmasi Selesai', 'Showroom mencatat serah terima beserta bukti. Setelah Anda memeriksa motor dan suratnya, klik Konfirmasi Terima Unit di Riwayat Transaksi — dana diteruskan ke showroom. Jika ada kendala, Anda dapat membuka Sengketa sebelum konfirmasi.'],
         ];
     @endphp

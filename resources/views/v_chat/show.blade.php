@@ -20,7 +20,7 @@
     {{-- Peringatan Penipuan Wajib di Halaman Chat --}}
     <div role="alert" style="background:#fef2f2;border:2px solid #dc2626;border-radius:12px;padding:12px 16px;color:#991b1b;font-size:13.5px;font-weight:700;margin-bottom:16px;">
         <i class="fa fa-shield"></i>
-        <strong>Waspada Penipuan:</strong> Selalu lakukan Janji Cek fisik motor, nomor rangka/mesin, STNK, dan BPKB secara langsung. <strong>Jangan pernah transfer uang atau DP langsung ke rekening pribadi!</strong> Semua pembayaran aman hanya melalui sistem checkout resmi Midtrans SIMORA (dana ditahan sampai Anda konfirmasi serah terima).
+        <strong>Waspada Penipuan:</strong> Selalu lakukan Janji Cek fisik motor, nomor rangka/mesin, STNK, dan BPKB secara langsung. <strong>Jangan pernah transfer uang atau DP langsung ke rekening pribadi!</strong> Semua pembayaran aman hanya melalui sistem checkout resmi SIMORA (dana ditahan sampai Anda konfirmasi serah terima).
     </div>
 
     @if (session('success'))

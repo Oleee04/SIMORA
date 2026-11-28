@@ -2,7 +2,7 @@
     <div class="container">
         <div class="topbar-wrap">
             <div class="topbar-left">
-                <span><i class="fa fa-shield" style="color:#dc2626;"></i> Pembayaran Escrow Aman Midtrans SIMORA</span>
+                <span><i class="fa fa-shield" style="color:#dc2626;"></i> Pembayaran Aman Non-Tunai SIMORA</span>
                 <span><i class="fa fa-check-circle" style="color:#dc2626;"></i> Multi-Showroom Motor Bekas Terverifikasi</span>
             </div>
             <div class="topbar-right">
