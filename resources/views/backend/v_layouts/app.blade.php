@@ -1316,6 +1316,64 @@
                 border: none !important;
             }
         }
+
+        /* =====================================================================
+           SIMORA ADMIN — DARK LUXURY AUTOMOTIVE THEME
+           ===================================================================== */
+        body, .app-wrapper, .main-panel, .content-area {
+            background: #0a0a0c !important;
+            color: #e5e7eb !important;
+        }
+        .mini-sidebar {
+            background: #0f0f13 !important;
+            border: 1px solid rgba(255, 255, 255, 0.08) !important;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55) !important;
+        }
+        .admin-brand-title { color: #ffffff !important; }
+        .admin-brand-subtitle { color: #9ca3af !important; }
+        .icon-menu a { color: #cbd5e1 !important; }
+        .icon-menu a:hover { background: rgba(255, 255, 255, 0.06) !important; color: #ffffff !important; }
+        .icon-menu a.active { background: #e11d2e !important; color: #ffffff !important; }
+        .topbar-clean, .admin-topbar {
+            background: #141418 !important;
+            border: 1px solid rgba(255, 255, 255, 0.08) !important;
+            color: #ffffff !important;
+        }
+        .topbar-search, .topbar-search input {
+            background: #101014 !important;
+            color: #ffffff !important;
+            border-color: rgba(255, 255, 255, 0.12) !important;
+        }
+        .card, .card-header, .card-body, .user-card, .user-form-panel, .user-form-card, .stat-card, .panel-box {
+            background: #141418 !important;
+            border-color: rgba(255, 255, 255, 0.09) !important;
+            color: #e5e7eb !important;
+        }
+        .card h1, .card h2, .card h3, .card h4, .card h5, .card strong,
+        .content-area h1, .content-area h2, .content-area h3, .content-area h4, .content-area h5,
+        .page-title h4, .user-card-title h5, .text-dark {
+            color: #ffffff !important;
+        }
+        .text-muted, .page-title p, .user-card-title p { color: #9ca3af !important; }
+        .table { color: #e5e7eb !important; border-color: rgba(255, 255, 255, 0.08) !important; }
+        .table thead th, .table th {
+            background: #101014 !important;
+            color: #9ca3af !important;
+            border-color: rgba(255, 255, 255, 0.08) !important;
+        }
+        .table td {
+            background: transparent !important;
+            color: #e5e7eb !important;
+            border-color: rgba(255, 255, 255, 0.08) !important;
+        }
+        .form-control, .form-select, .select-modern, input, select, textarea {
+            background-color: #101014 !important;
+            color: #ffffff !important;
+            border-color: rgba(255, 255, 255, 0.14) !important;
+        }
+        .bg-white { background-color: #141418 !important; color: #e5e7eb !important; }
+        .btn-light { background: rgba(255,255,255,0.08) !important; color: #ffffff !important; border-color: rgba(255,255,255,0.14) !important; }
+        .btn-danger { background: #e11d2e !important; border-color: #e11d2e !important; }
     </style>
 </head>
 

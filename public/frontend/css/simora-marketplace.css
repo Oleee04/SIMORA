@@ -998,6 +998,99 @@ body.simora-marketplace .container {
 .mp-brand-card strong { font-size: 14px; font-weight: 700; display: block; color: var(--simora-white); }
 .mp-brand-card span { font-size: 11.5px; color: var(--simora-muted); }
 
+/* =========================================================================
+   GLOBAL DARK LUXURY OVERRIDES FOR ALL CUSTOMER SECONDARY PAGES
+   (Cart, Checkout, History, Chat, Favorit, Bandingkan, Profil Showroom, Static)
+   ========================================================================= */
+.simora-marketplace h1,
+.simora-marketplace h2,
+.simora-marketplace h3,
+.simora-marketplace h4,
+.simora-marketplace h5,
+.simora-marketplace strong,
+.simora-marketplace label {
+    color: var(--simora-white);
+}
+
+.simora-marketplace p,
+.simora-marketplace li,
+.simora-marketplace td,
+.simora-marketplace th {
+    color: #d4d4d8;
+}
+
+.simora-marketplace .card,
+.simora-marketplace .panel,
+.simora-marketplace .well,
+.simora-marketplace .cart-card,
+.simora-marketplace .checkout-card,
+.simora-marketplace .summary-card,
+.simora-marketplace .history-card,
+.simora-marketplace .detail-card,
+.simora-marketplace .order-card,
+.simora-marketplace .tracking-card,
+.simora-marketplace .produk-card,
+.simora-marketplace .info-box,
+.simora-marketplace .box-card {
+    background: var(--simora-card) !important;
+    border: 1px solid var(--simora-border) !important;
+    color: var(--simora-text) !important;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35) !important;
+}
+
+.simora-marketplace .table,
+.simora-marketplace table {
+    background: transparent !important;
+    color: var(--simora-text) !important;
+    border-color: var(--simora-border) !important;
+}
+
+.simora-marketplace .table th,
+.simora-marketplace table th {
+    background: #101014 !important;
+    color: #9ca3af !important;
+    border-color: var(--simora-border) !important;
+}
+
+.simora-marketplace .table td,
+.simora-marketplace table td {
+    border-color: var(--simora-border) !important;
+}
+
+.simora-marketplace input[type="text"],
+.simora-marketplace input[type="email"],
+.simora-marketplace input[type="number"],
+.simora-marketplace input[type="password"],
+.simora-marketplace input[type="date"],
+.simora-marketplace input[type="time"],
+.simora-marketplace input[type="search"],
+.simora-marketplace select,
+.simora-marketplace textarea,
+.simora-marketplace .form-control {
+    background: var(--simora-input) !important;
+    color: var(--simora-white) !important;
+    border: 1px solid var(--simora-border-strong) !important;
+}
+
+.simora-marketplace input::placeholder,
+.simora-marketplace textarea::placeholder {
+    color: #6b7280 !important;
+}
+
+.simora-marketplace .pagination > li > a,
+.simora-marketplace .pagination > li > span {
+    background: var(--simora-card) !important;
+    border: 1px solid var(--simora-border) !important;
+    color: #e5e7eb !important;
+}
+
+.simora-marketplace .pagination > .active > a,
+.simora-marketplace .pagination > .active > span {
+    background: var(--simora-red) !important;
+    border-color: var(--simora-red) !important;
+    color: #ffffff !important;
+}
+
 /* Footer dark alignment */
 .simora-marketplace footer,
 .simora-marketplace .site-footer {

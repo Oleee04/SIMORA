@@ -15,24 +15,36 @@
         body {
             margin: 0;
             min-height: 100vh;
-            font-family: Arial, Helvetica, sans-serif;
-            background: #fff5f5;
+            font-family: 'Inter', Arial, Helvetica, sans-serif;
+            background:
+                radial-gradient(circle at 80% 20%, rgba(225, 29, 46, 0.18) 0%, transparent 45%),
+                #0a0a0c;
             display: flex;
             align-items: center;
             justify-content: center;
             padding: 24px;
-            color: #111;
+            color: #e5e7eb;
         }
 
         .register-card {
             width: 100%;
-            max-width: 410px;
-            background: #ffffff;
-            border: 1px solid #f4d7d9;
-            border-radius: 14px;
-            box-shadow: 0 10px 28px rgba(229, 9, 20, 0.08);
-            padding: 30px 28px 26px;
+            max-width: 430px;
+            background: #141418;
+            border: 1px solid rgba(255, 255, 255, 0.10);
+            border-radius: 18px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+            padding: 32px 28px 28px;
         }
+
+        .register-card input,
+        .register-card .form-control {
+            background: #101014 !important;
+            color: #ffffff !important;
+            border-color: rgba(255, 255, 255, 0.14) !important;
+        }
+
+        .register-card label, .register-card .form-label { color: #cbd5e1 !important; }
+        .register-card a { color: #ff4d5a !important; }
 
         .brand {
             text-align: center;
@@ -40,8 +52,8 @@
         }
 
         .brand-logo {
-            width: 74px;
-            height: 74px;
+            width: auto;
+            height: 46px;
             object-fit: contain;
             display: block;
             margin: 0 auto 12px;
@@ -51,12 +63,12 @@
             margin: 0;
             font-size: 24px;
             font-weight: 800;
-            color: #111;
+            color: #ffffff;
             letter-spacing: -.4px;
         }
 
         .brand h1 span {
-            color: #e50914;
+            color: #e11d2e;
         }
 
         .brand p {
@@ -240,7 +252,7 @@
     <div class="register-card">
 
         <div class="brand">
-            <img src="{{ asset('image/simora-logo-light.svg') }}" alt="SIMORA" class="brand-logo" style="width:auto;height:54px;">
+            <img src="{{ asset('image/simora-logo-dark.svg') }}" alt="SIMORA" class="brand-logo" style="width:auto;height:46px;">
             <h1>SIMO<span>RA</span></h1>
             <p>Daftar Akun Marketplace Motor Bekas</p>
         </div>
