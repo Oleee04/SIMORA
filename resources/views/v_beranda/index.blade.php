@@ -64,7 +64,12 @@
         </button>
     </form>
 
-    {{-- 3. FEATURED INVENTORY (4-KOLOM DARK SLEEK CARDS) --}}
+    {{-- 3. REKOMENDASI KEBUTUHAN (TEPAT DI BAWAH BANNER & FILTER) --}}
+    @if (!empty($needCards))
+        @include('v_marketplace.partials.kebutuhan-cards', ['needCards' => $needCards, 'kebutuhanAktif' => ''])
+    @endif
+
+    {{-- 4. FEATURED INVENTORY (4-KOLOM DARK SLEEK CARDS) --}}
     <section class="mp-section">
         <div class="mp-section-head">
             <h2 class="mp-section-title">Pilihan <span>Motor Bekas</span></h2>
@@ -109,11 +114,6 @@
             </div>
         @endif
     </section>
-
-    {{-- 4. REKOMENDASI KEBUTUHAN (5 KARTU POSTER HORIZONTAL TOPSIS) --}}
-    @if (!empty($needCards))
-        @include('v_marketplace.partials.kebutuhan-cards', ['needCards' => $needCards, 'kebutuhanAktif' => ''])
-    @endif
 
     {{-- 5. DUA KARTU LAYANAN UNGGULAN (GAYA REFERENSI) --}}
     <section class="mp-section">
