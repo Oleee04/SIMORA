@@ -54,26 +54,27 @@
     }
     .dp-stage {
         position: relative;
-        min-height: 420px;
-        background: radial-gradient(circle at 50% 55%, #24242c 0%, #0e0e12 100%);
+        aspect-ratio: 4 / 3;
+        width: 100%;
+        background: #1c1b21;
         border: 1px solid rgba(255, 255, 255, 0.08);
         border-radius: 14px;
         display: flex;
         align-items: center;
         justify-content: center;
         overflow: hidden;
-        padding: 18px;
+        padding: 0;
     }
-    .dp-stage img { max-width: 100%; max-height: 390px; object-fit: contain; }
+    .dp-stage img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .dp-thumbs { display: flex; gap: 8px; margin-top: 12px; overflow-x: auto; padding-bottom: 4px; }
     .dp-thumb {
-        width: 72px; height: 62px;
+        width: 78px; height: 60px;
         border: 1.5px solid rgba(255, 255, 255, 0.12);
-        border-radius: 10px; background: #101014; padding: 4px; cursor: pointer;
-        flex: 0 0 auto; display: flex; align-items: center; justify-content: center;
+        border-radius: 10px; background: #1c1b21; padding: 0; cursor: pointer;
+        flex: 0 0 auto; overflow: hidden; display: flex; align-items: center; justify-content: center;
     }
     .dp-thumb.active { border-color: #e11d2e; }
-    .dp-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .dp-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .dp-3d-wrap {
         display: none; position: relative; width: 100%; height: 420px;
         background: radial-gradient(circle at 50% 55%, #26262f 0%, #0e0e12 100%);
