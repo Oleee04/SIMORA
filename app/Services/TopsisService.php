@@ -359,9 +359,27 @@ class TopsisService
             }
 
             $topUnit = $top ? ($produkMap[$top['id_produk']] ?? null) : null;
-            $fotoUrl = ($visualUnit && $visualUnit->foto)
-                ? asset('storage/img-produk/' . $visualUnit->foto)
-                : asset('image/no-image.png');
+
+            $needPosterMap = [
+                'ojol' => ['ojek-online.jpg', 'scoopy-coklat.jpg'],
+                'harian' => ['harian.jpg', 'all-new-beat-biru-hitam.jpg'],
+                'lifestyle' => ['lifestyle.jpg', 'pcx-160-hitam.jpg'],
+                'touring' => ['touring.jpg', 'nmax-abs-abu-abu.jpg'],
+                'keluarga' => ['keluarga.jpg', 'pcx-160-hitam.jpg'],
+            ];
+
+            $fotoUrl = null;
+            foreach (($needPosterMap[$kode] ?? []) as $posterFile) {
+                if (file_exists(public_path('image/generated-motor/' . $posterFile))) {
+                    $fotoUrl = asset('image/generated-motor/' . $posterFile);
+                    break;
+                }
+            }
+            if (!$fotoUrl) {
+                $fotoUrl = ($visualUnit && $visualUnit->foto)
+                    ? asset('storage/img-produk/' . $visualUnit->foto)
+                    : asset('image/no-image.png');
+            }
 
             $cards[] = [
                 'kode' => $kode,
