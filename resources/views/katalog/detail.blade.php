@@ -135,6 +135,37 @@
         cursor: pointer; text-decoration: none !important; display: inline-flex; align-items: center; gap: 6px;
     }
     .dp-btn-outline:hover { border-color: #e11d2e; color: #ffffff !important; }
+    .dp-section-label { font-size: 12.5px; font-weight: 700; color: #ffffff; }
+    .dp-desc-box {
+        background: #101014; border: 1px solid rgba(255,255,255,0.09);
+        border-radius: 12px; padding: 12px 14px; margin-bottom: 14px;
+    }
+    .dp-desc-text { margin: 0; font-size: 13.5px; color: #cbd5e1; line-height: 1.6; }
+    .dp-showroom-box {
+        background: #111111; color: #ffffff; border: 1px solid rgba(255,255,255,0.12);
+        border-radius: 14px; padding: 14px 16px; margin-bottom: 14px;
+        display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .dp-showroom-name { color: #ffffff !important; text-decoration: underline; }
+    .dp-showroom-addr { font-size: 12px; color: #d4d4d8; margin-top: 3px; }
+    .dp-showroom-btn {
+        background: #ffffff; color: #111111 !important; padding: 6px 12px;
+        border-radius: 9px; font-size: 12px; font-weight: 800; text-decoration: none !important;
+        border: 1px solid rgba(15,23,42,0.12);
+    }
+    html[data-theme="light"] .dp-section-label { color: #0f172a !important; }
+    html[data-theme="light"] .dp-desc-box {
+        background: #f8fafc !important; border-color: #e2e8f0 !important;
+    }
+    html[data-theme="light"] .dp-desc-text { color: #334155 !important; }
+    html[data-theme="light"] .dp-showroom-box {
+        background: #f8fafc !important; color: #0f172a !important; border-color: #e2e8f0 !important;
+    }
+    html[data-theme="light"] .dp-showroom-name { color: #0f172a !important; }
+    html[data-theme="light"] .dp-showroom-addr { color: #475569 !important; }
+    html[data-theme="light"] .dp-showroom-btn {
+        background: #0f172a !important; color: #ffffff !important; border-color: #0f172a !important;
+    }
     @media (max-width: 960px) {
         .dp-grid { grid-template-columns: 1fr; }
         .dp-specs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -249,7 +280,7 @@
             </div>
 
             {{-- KELENGKAPAN SURAT (Publik hanya lihat status, bukan nomor rangka/file dokumen) --}}
-            <div style="font-size:12.5px;font-weight:700;color:#ffffff;">Kelengkapan Surat &amp; Pajak:</div>
+            <div class="dp-section-label">Kelengkapan Surat &amp; Pajak:</div>
             <div class="dp-surat-row">
                 <span class="dp-surat-pill {{ $activePayload['ada_stnk'] ? 'ok' : 'no' }}" id="dpStnk">STNK: {{ $activePayload['ada_stnk'] ? 'Ada' : 'Tidak' }}</span>
                 <span class="dp-surat-pill {{ $activePayload['ada_bpkb'] ? 'ok' : 'no' }}" id="dpBpkb">BPKB: {{ $activePayload['ada_bpkb'] ? 'Ada' : 'Tidak' }}</span>
@@ -257,16 +288,16 @@
                 <span class="dp-surat-pill {{ $activePayload['status_pajak'] === 'Hidup' ? 'ok' : 'no' }}" id="dpPajak">Pajak: {{ $activePayload['status_pajak'] }}</span>
             </div>
 
-            <div style="background:#101014;border:1px solid rgba(255,255,255,0.09);border-radius:12px;padding:12px 14px;margin-bottom:14px;">
-                <div style="font-size:12.5px;font-weight:700;color:#ffffff;margin-bottom:4px;">Deskripsi Kondisi</div>
-                <p id="dpDeskripsi" style="margin:0;font-size:13.5px;color:#cbd5e1;line-height:1.6;">{{ $activePayload['deskripsi'] }}</p>
+            <div class="dp-desc-box">
+                <div class="dp-section-label" style="margin-bottom:4px;">Deskripsi Kondisi</div>
+                <p id="dpDeskripsi" class="dp-desc-text">{{ $activePayload['deskripsi'] }}</p>
             </div>
 
             {{-- INFO SHOWROOM --}}
-            <div style="background:#111111;color:#ffffff;border-radius:14px;padding:14px 16px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+            <div class="dp-showroom-box">
                 <div>
                     <div style="font-size:14.5px;font-weight:900;">
-                        <a href="{{ route('penjual.profil', $row->id_user) }}" style="color:#ffffff;text-decoration:underline;">
+                        <a href="{{ route('penjual.profil', $row->id_user) }}" class="dp-showroom-name">
                             {{ $penjualNama }}
                         </a>
                         @if (optional($row->user)->is_verified)
@@ -275,11 +306,11 @@
                             </span>
                         @endif
                     </div>
-                    <div style="font-size:12px;color:#d4d4d8;margin-top:3px;">
+                    <div class="dp-showroom-addr">
                         <i class="fa fa-map-marker" style="color:#dc2626;"></i> {{ $penjualAlamat }}
                     </div>
                 </div>
-                <a href="{{ route('penjual.profil', $row->id_user) }}" style="background:#ffffff;color:#111111;padding:6px 12px;border-radius:9px;font-size:12px;font-weight:800;text-decoration:none;">
+                <a href="{{ route('penjual.profil', $row->id_user) }}" class="dp-showroom-btn">
                     Profil Showroom
                 </a>
             </div>
