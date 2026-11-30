@@ -361,6 +361,62 @@
         html[data-theme="light"] table.clean-table td {
             color: #334155;
         }
+        /* Pagination styling (Dark + Light) */
+        nav .pagination,
+        ul.pagination {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        ul.pagination .page-item .page-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 36px;
+            height: 36px;
+            padding: 0 12px;
+            border-radius: 9px;
+            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.04);
+            color: #e5e7eb;
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+            transition: .16s ease;
+        }
+        ul.pagination .page-item .page-link:hover {
+            border-color: var(--red);
+            color: #ffffff;
+            background: rgba(225, 29, 46, 0.16);
+        }
+        ul.pagination .page-item.active .page-link {
+            background: var(--red);
+            border-color: var(--red);
+            color: #ffffff;
+        }
+        ul.pagination .page-item.disabled .page-link {
+            opacity: 0.42;
+            pointer-events: none;
+        }
+        html[data-theme="light"] ul.pagination .page-item .page-link {
+            background: #ffffff;
+            border-color: rgba(15, 23, 42, 0.14);
+            color: #334155;
+        }
+        html[data-theme="light"] ul.pagination .page-item .page-link:hover {
+            border-color: #dc2626;
+            color: #dc2626;
+            background: #fef2f2;
+        }
+        html[data-theme="light"] ul.pagination .page-item.active .page-link {
+            background: #dc2626;
+            border-color: #dc2626;
+            color: #ffffff;
+        }
         @media (max-width: 960px) {
             .seller-sidebar {
                 position: fixed;

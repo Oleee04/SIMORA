@@ -6,6 +6,7 @@ use App\Http\Controllers\Marketplace\DisplayModeController;
 use App\Models\Laporan;
 use App\Models\Notifikasi;
 use App\Models\Produk;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -25,6 +26,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Paginator::useBootstrapFour();
+
         View::composer('*', function ($view) {
             $req = request();
             $storedMode = ($req->hasSession() ? $req->session()->get(DisplayModeController::COOKIE_NAME) : null)
