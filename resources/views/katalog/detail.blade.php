@@ -166,6 +166,165 @@
     html[data-theme="light"] .dp-showroom-btn {
         background: #0f172a !important; color: #ffffff !important; border-color: #0f172a !important;
     }
+
+    /* ============================================================
+       ANIMASI SHOWROOM DETAIL PRODUK
+       ============================================================ */
+    @keyframes dpCardEnter {
+        from { opacity: 0; transform: translateY(18px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes dpPhotoReveal {
+        from { opacity: 0; transform: scale(1.045); filter: brightness(0.92); }
+        to   { opacity: 1; transform: scale(1); filter: brightness(1); }
+    }
+    @keyframes dpSpecPop {
+        from { opacity: 0; transform: translateY(10px) scale(0.98); }
+        to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes dpSheenSweep {
+        0%   { transform: translateX(-140%) skewX(-22deg); opacity: 0; }
+        25%  { opacity: 0.45; }
+        100% { transform: translateX(220%) skewX(-22deg); opacity: 0; }
+    }
+
+    .dp-grid > .dp-card {
+        animation: dpCardEnter 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .dp-grid > .dp-card:nth-child(2) {
+        animation-delay: 0.1s;
+    }
+
+    .dp-stage {
+        transition: border-color 0.3s ease, box-shadow 0.35s ease;
+        cursor: zoom-in;
+    }
+    .dp-stage::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+            320px circle at var(--mx, 50%) var(--my, 50%),
+            rgba(255, 255, 255, 0.12),
+            transparent 65%
+        );
+        opacity: 0;
+        transition: opacity 0.3s ease;
+        pointer-events: none;
+        z-index: 2;
+    }
+    .dp-stage::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 42%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.14), transparent);
+        pointer-events: none;
+        z-index: 3;
+        animation: dpSheenSweep 1.15s cubic-bezier(0.22, 1, 0.36, 1) 0.25s 1 both;
+    }
+    .dp-stage:hover {
+        border-color: rgba(225, 29, 46, 0.55);
+        box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(225, 29, 46, 0.22);
+    }
+    .dp-stage:hover::before { opacity: 1; }
+    .dp-stage img {
+        transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease, filter 0.35s ease;
+        transform-origin: var(--mx, 50%) var(--my, 50%);
+        animation: dpPhotoReveal 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+        will-change: transform;
+    }
+    .dp-stage.is-hovering img {
+        transform: scale(1.07);
+    }
+    .dp-stage img.is-switching {
+        opacity: 0;
+        transform: scale(0.97);
+    }
+
+    .dp-thumb {
+        transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+    .dp-thumb:hover {
+        transform: translateY(-2px) scale(1.04);
+        border-color: rgba(225, 29, 46, 0.7);
+    }
+    .dp-thumb.active {
+        box-shadow: 0 0 0 2px rgba(225, 29, 46, 0.3);
+    }
+
+    .dp-spec-box {
+        animation: dpSpecPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+        transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+    .dp-spec-box:nth-child(1) { animation-delay: 0.10s; }
+    .dp-spec-box:nth-child(2) { animation-delay: 0.14s; }
+    .dp-spec-box:nth-child(3) { animation-delay: 0.18s; }
+    .dp-spec-box:nth-child(4) { animation-delay: 0.22s; }
+    .dp-spec-box:nth-child(5) { animation-delay: 0.26s; }
+    .dp-spec-box:nth-child(6) { animation-delay: 0.30s; }
+    .dp-spec-box:hover {
+        transform: translateY(-2px);
+        border-color: rgba(225, 29, 46, 0.45);
+    }
+
+    .dp-swatch,
+    .dp-tab-btn,
+    .dp-surat-pill,
+    .dp-showroom-box,
+    .dp-showroom-btn,
+    .dp-btn-red,
+    .dp-btn-black,
+    .dp-btn-outline {
+        transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.25s ease, color 0.2s ease;
+    }
+    .dp-swatch:hover,
+    .dp-showroom-btn:hover,
+    .dp-btn-black:hover,
+    .dp-btn-outline:hover {
+        transform: translateY(-2px);
+    }
+    .dp-btn-red {
+        position: relative;
+        overflow: hidden;
+    }
+    .dp-btn-red::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: -120%;
+        width: 55%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+        transform: skewX(-22deg);
+        transition: left 0.55s ease;
+        pointer-events: none;
+    }
+    .dp-btn-red:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 24px rgba(225, 29, 46, 0.38);
+    }
+    .dp-btn-red:hover::after {
+        left: 145%;
+    }
+    .dp-btn-red:active,
+    .dp-btn-black:active,
+    .dp-btn-outline:active {
+        transform: translateY(0) scale(0.985);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .dp-grid > .dp-card,
+        .dp-spec-box,
+        .dp-stage::after,
+        .dp-stage img {
+            animation: none !important;
+            transition: none !important;
+        }
+    }
+
     @media (max-width: 960px) {
         .dp-grid { grid-template-columns: 1fr; }
         .dp-specs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -217,7 +376,7 @@
                 <div class="dp-3d-loading" id="dp3dLoading">Memuat model 3D...</div>
                 <div class="dp-3d-controls">
                     <button type="button" class="dp-3d-ctrl-btn" id="btn3dZoomIn" title="Perbesar">+</button>
-                    <button type="button" class="dp-3d-ctrl-btn" id="btn3dZoomOut" title="Perkecil">âˆ’</button>
+                    <button type="button" class="dp-3d-ctrl-btn" id="btn3dZoomOut" title="Perkecil">−</button>
                     <button type="button" class="dp-3d-ctrl-btn" id="btn3dReset" title="Reset Sudut">Reset</button>
                 </div>
                 <canvas id="dp3dCanvas" class="dp-3d-canvas"></canvas>
@@ -607,12 +766,40 @@ document.addEventListener('DOMContentLoaded', function () {
         loadAndRender3d();
     });
 
+    // Animasi halus saat ganti foto utama + efek spotlight & zoom interaktif di stage foto
+    const dpStage = document.querySelector('.dp-stage');
+    if (dpStage) {
+        dpStage.addEventListener('pointermove', function (e) {
+            if (e.pointerType === 'touch') return;
+            const rect = dpStage.getBoundingClientRect();
+            const x = ((e.clientX - rect.left) / rect.width) * 100;
+            const y = ((e.clientY - rect.top) / rect.height) * 100;
+            dpStage.style.setProperty('--mx', x.toFixed(2) + '%');
+            dpStage.style.setProperty('--my', y.toFixed(2) + '%');
+            dpStage.classList.add('is-hovering');
+        });
+        dpStage.addEventListener('pointerleave', function () {
+            dpStage.classList.remove('is-hovering');
+            dpStage.style.setProperty('--mx', '50%');
+            dpStage.style.setProperty('--my', '50%');
+        });
+    }
+
+    function switchMainPhoto(nextSrc) {
+        const mainImg = document.getElementById('dpMainImg');
+        if (!mainImg || !nextSrc || mainImg.getAttribute('src') === nextSrc) return;
+        mainImg.classList.add('is-switching');
+        window.setTimeout(function () {
+            mainImg.src = nextSrc;
+            mainImg.classList.remove('is-switching');
+        }, 140);
+    }
+
     // Thumbnail click binding
     function bindThumbnails() {
-        const mainImg = document.getElementById('dpMainImg');
         document.querySelectorAll('#dpThumbs .dp-thumb').forEach((el) => {
             el.addEventListener('click', function () {
-                mainImg.src = this.getAttribute('data-img');
+                switchMainPhoto(this.getAttribute('data-img'));
                 document.querySelectorAll('#dpThumbs .dp-thumb').forEach(t => t.classList.remove('active'));
                 this.classList.add('active');
             });
@@ -660,8 +847,7 @@ document.addEventListener('DOMContentLoaded', function () {
             pajak.className = 'dp-surat-pill ' + (activeUnit.status_pajak === 'Hidup' ? 'ok' : 'no');
 
             // Update foto asli & galeri
-            const mainImg = document.getElementById('dpMainImg');
-            mainImg.src = activeUnit.photos[0];
+            switchMainPhoto(activeUnit.photos[0]);
             const thumbsWrap = document.getElementById('dpThumbs');
             thumbsWrap.innerHTML = activeUnit.photos.map((ph, i) =>
                 `<div class="dp-thumb ${i === 0 ? 'active' : ''}" data-img="${ph}"><img src="${ph}" alt="Foto ${i+1}"></div>`
