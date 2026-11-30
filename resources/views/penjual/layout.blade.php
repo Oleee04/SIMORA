@@ -417,21 +417,39 @@
             border-color: #dc2626;
             color: #ffffff;
         }
+        .seller-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.62);
+            z-index: 45;
+            backdrop-filter: blur(2px);
+        }
+        .seller-backdrop.show { display: block; }
         @media (max-width: 960px) {
             .seller-sidebar {
                 position: fixed;
                 left: -270px;
                 z-index: 50;
-                transition: left .2s ease;
+                transition: left .22s ease;
+                box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
             }
             .seller-sidebar.open { left: 0; }
             .mobile-menu-btn { display: inline-flex; }
             .form-grid { grid-template-columns: 1fr; }
-            .seller-content { padding: 16px; }
+            .seller-content { padding: 14px; }
+            .seller-topbar { padding: 10px 14px; gap: 8px; }
+            .seller-topbar strong { font-size: 14.5px !important; }
+        }
+        @media (max-width: 600px) {
+            .stats-grid { grid-template-columns: 1fr !important; }
+            .card-clean { padding: 14px; border-radius: 12px; }
+            .seller-topbar .badge-pill { font-size: 11px; padding: 4px 8px; }
         }
     </style>
 </head>
 <body>
+<div class="seller-backdrop" id="sellerBackdrop" onclick="toggleSellerSidebar(false)"></div>
 <div class="seller-shell">
     <aside class="seller-sidebar" id="sellerSidebar">
         <div class="seller-brand">
@@ -491,7 +509,7 @@
     <div class="seller-main">
         <header class="seller-topbar">
             <div style="display:flex;align-items:center;gap:12px;">
-                <button type="button" class="btn-outline mobile-menu-btn" onclick="document.getElementById('sellerSidebar').classList.toggle('open')">
+                <button type="button" class="btn-outline mobile-menu-btn" onclick="toggleSellerSidebar()" aria-label="Buka menu showroom">
                     <i class="fa-solid fa-bars"></i>
                 </button>
                 <strong style="font-size:17px;">@yield('page_title', 'Ringkasan Showroom')</strong>
@@ -538,6 +556,19 @@
         </main>
     </div>
 </div>
+<script>
+function toggleSellerSidebar(force) {
+    var sb = document.getElementById('sellerSidebar');
+    var bd = document.getElementById('sellerBackdrop');
+    if (!sb) return;
+    var next = typeof force === 'boolean' ? force : !sb.classList.contains('open');
+    sb.classList.toggle('open', next);
+    if (bd) bd.classList.toggle('show', next);
+}
+document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') toggleSellerSidebar(false);
+});
+</script>
 <script src="{{ asset('frontend/js/simora-theme.js') }}?v={{ file_exists(public_path('frontend/js/simora-theme.js')) ? filemtime(public_path('frontend/js/simora-theme.js')) : 1 }}"></script>
 </body>
 </html>

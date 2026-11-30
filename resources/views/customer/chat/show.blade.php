@@ -69,6 +69,26 @@
         background: #ffffff !important;
         border-color: #e2e8f0 !important;
     }
+    .chat-send-grid {
+        display: grid;
+        gap: 10px;
+        align-items: end;
+    }
+    .chat-send-grid--buyer { grid-template-columns: 2fr 1fr auto; }
+    .chat-send-grid--seller { grid-template-columns: 1fr auto; }
+    .chat-janji-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    @media (max-width: 768px) {
+        .chat-box-panel { padding: 12px; max-height: 360px; }
+        .chat-bubble { max-width: 90%; padding: 10px 12px; }
+        .chat-send-grid--buyer,
+        .chat-send-grid--seller,
+        .chat-janji-grid {
+            grid-template-columns: 1fr !important;
+        }
+        .chat-send-grid button { width: 100%; justify-content: center; }
+    }
 </style>
 <div class="produk-page" style="max-width: 960px; margin: 8px auto 36px;">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
@@ -135,7 +155,7 @@
     {{-- Form Kirim Pesan & Tawar Harga --}}
     <form action="{{ route('chat.send', $percakapan->id) }}" method="POST" style="background:#fff;border:1.5px solid #e5e7eb;border-radius:16px;padding:16px;margin-bottom:18px;">
         @csrf
-        <div style="display:grid;grid-template-columns:{{ $isPembeli ? '2fr 1fr auto' : '1fr auto' }};gap:10px;align-items:end;">
+        <div class="chat-send-grid {{ $isPembeli ? 'chat-send-grid--buyer' : 'chat-send-grid--seller' }}">
             <div class="cf-field">
                 <label for="chatIsi">Pesan</label>
                 <input id="chatIsi" type="text" name="isi" class="cf-input" placeholder="Tulis pesan untuk {{ optional($lawan)->nama }}...">
@@ -155,7 +175,7 @@
         <form action="{{ route('janji.store', $percakapan->produk->id_produk) }}" method="POST" style="background:#fff;border:1.5px solid #111;border-radius:16px;padding:18px;">
             @csrf
             <h4 style="margin:0 0 12px;font-weight:900;color:#111;"><i class="fa fa-calendar-check-o" style="color:#dc2626;"></i> Buat Janji Cek Motor</h4>
-            <div class="catalog-filter-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));">
+            <div class="catalog-filter-grid chat-janji-grid">
                 <div class="cf-field">
                     <label>Tanggal Cek</label>
                     <input type="date" name="tanggal_cek" class="cf-input" min="{{ date('Y-m-d') }}" required>

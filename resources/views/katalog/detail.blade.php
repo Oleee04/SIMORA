@@ -326,9 +326,18 @@
     }
 
     @media (max-width: 960px) {
-        .dp-grid { grid-template-columns: 1fr; }
+        .dp-grid { grid-template-columns: 1fr; gap: 16px; }
         .dp-specs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .dp-actions-primary { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+        .dp-card { padding: 14px; border-radius: 14px; }
+        .dp-title { font-size: 21px; }
+        .dp-price { font-size: 22px; }
+        .dp-thumb { width: 64px; height: 50px; }
+        .dp-showroom-box { flex-direction: column; align-items: flex-start; }
+        .dp-showroom-btn { width: 100%; text-align: center; }
+        #dpJanjiForm { grid-template-columns: 1fr !important; }
     }
 </style>
 
