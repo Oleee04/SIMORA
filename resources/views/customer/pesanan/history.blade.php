@@ -747,7 +747,7 @@
                                 <strong>{{ $order->id_order }}</strong>
                                 <span>
                                     {{ $order->created_at->format('d M Y') }}
-                                    â€¢
+                                    •
                                     {{ $order->created_at->format('H:i') }} WIB
                                 </span>
                             </div>
@@ -784,13 +784,13 @@
                                 <h4>{{ $produk->nama_motor ?? 'Motor tidak ditemukan' }}</h4>
                                 <p>
                                     {{ $produk->merk ?? '-' }}
-                                    â€¢
+                                    •
                                     {{ $produk->tahun ?? '-' }}
-                                    â€¢
+                                    •
                                     {{ $produk->tipe ?? '-' }}
 
                                     @if($produk && $produk->kapasitas_mesin)
-                                        â€¢ {{ $produk->kapasitas_mesin }} CC
+                                        • {{ $produk->kapasitas_mesin }} CC
                                     @endif
 
                                     @if($order->orderItems->count() > 1)
@@ -832,9 +832,9 @@
                             <strong>{{ $paymentMethodText }}</strong>
 
                             @if($isPickup)
-                                <span style="color:#999;"> â€¢ Ambil di Showroom</span>
+                                <span style="color:#999;"> • Ambil di Showroom</span>
                             @else
-                                <span style="color:#999;"> â€¢ Dikirim ke Alamat</span>
+                                <span style="color:#999;"> • Dikirim ke Alamat</span>
                             @endif
                         </div>
 

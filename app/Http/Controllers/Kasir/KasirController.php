@@ -25,7 +25,7 @@ class KasirController extends Controller
     }
 
     /**
-     * Halaman Kasir (hanya Kasir, Admin, SuperAdmin â€” dibatasi middleware role di server).
+     * Halaman Kasir (hanya Kasir, Admin, SuperAdmin — dibatasi middleware role di server).
      * Hanya menampilkan transaksi unit Showroom.
      */
     public function index(Request $request)

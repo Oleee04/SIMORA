@@ -135,7 +135,7 @@
     <div>
         <h3 class="adm-title">Profil Administrator</h3>
         <p class="adm-subtitle">
-            Peran Anda: <strong>{{ $user->roleLabel() }}</strong> â€” kelola informasi akun, foto profil, dan kata sandi secara berkala.
+            Peran Anda: <strong>{{ $user->roleLabel() }}</strong> — kelola informasi akun, foto profil, dan kata sandi secara berkala.
         </p>
     </div>
 </div>

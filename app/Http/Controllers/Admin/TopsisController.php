@@ -668,7 +668,7 @@ class TopsisController extends Controller
         $merks = \App\Models\Merk::aktif()->get();
 
         return view('katalog.rekomendasi-spk', [
-            'judul' => 'Rekomendasi â€” ' . $presetAktif['label'],
+            'judul' => 'Rekomendasi — ' . $presetAktif['label'],
             'hasil' => $hasil,
             'produkMap' => $produkMap,
             'merks' => $merks,

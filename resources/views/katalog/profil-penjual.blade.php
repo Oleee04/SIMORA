@@ -20,11 +20,11 @@
                 @endif
             </div>
             <div style="margin-top:6px;color:#475569;font-size:14px;">
-                {{ $penjual->roleLabel() }} â€¢ {{ $iklanAktif->count() }} Iklan Aktif
+                {{ $penjual->roleLabel() }} • {{ $iklanAktif->count() }} Iklan Aktif
                 @if ($rataRating !== null)
-                    â€¢ Rating: <strong>{{ $rataRating }}/5</strong> ({{ $ulasan->count() }} ulasan)
+                    • Rating: <strong>{{ $rataRating }}/5</strong> ({{ $ulasan->count() }} ulasan)
                 @else
-                    â€¢ Belum ada ulasan
+                    • Belum ada ulasan
                 @endif
             </div>
         </div>

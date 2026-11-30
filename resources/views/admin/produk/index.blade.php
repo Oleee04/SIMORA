@@ -836,7 +836,7 @@
             <div class="produk-panel-header">
                 <div class="panel-title-wrap">
                     <h5>Daftar Produk</h5>
-                    <p>Menampilkan {{ $index->firstItem() ?? 0 }}â€“{{ $index->lastItem() ?? 0 }} dari {{ $index->total() }} motor.</p>
+                    <p>Menampilkan {{ $index->firstItem() ?? 0 }}–{{ $index->lastItem() ?? 0 }} dari {{ $index->total() }} motor.</p>
                 </div>
 
                 <form method="GET" action="{{ route('backend.produk.index') }}" class="panel-actions" style="margin:0;">

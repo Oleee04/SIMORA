@@ -321,7 +321,7 @@
             </h3>
 
             <p class="product-meta">
-                {{ $produk->tipe ?? '-' }} â€¢ {{ $produk->tahun ?? '-' }}<br>
+                {{ $produk->tipe ?? '-' }} • {{ $produk->tahun ?? '-' }}<br>
                 Rp {{ number_format($orderItem->harga, 0, ',', '.') }}
             </p>
         </div>

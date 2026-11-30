@@ -910,10 +910,10 @@
                                             ?? 'Nama motor tidak tersedia';
 
                                         $detailUnit = trim(
-                                            (optional($produk)->merk ?? '') . ' â€¢ ' .
-                                            (optional($produk)->tipe ?? '') . ' â€¢ ' .
+                                            (optional($produk)->merk ?? '') . ' • ' .
+                                            (optional($produk)->tipe ?? '') . ' • ' .
                                             (optional($produk)->tahun ?? ''),
-                                            ' â€¢'
+                                            ' •'
                                         );
                                     @endphp
 

@@ -11,7 +11,7 @@
         <div>
             <h2 style="margin:0;font-size:24px;font-weight:900;color:#111;">Chat dengan {{ optional($lawan)->nama ?? 'Pengguna' }}</h2>
             <div style="font-size:14px;color:#dc2626;font-weight:800;">
-                {{ optional($percakapan->produk)->nama_motor }} â€” Rp {{ number_format((float) optional($percakapan->produk)->harga, 0, ',', '.') }}
+                {{ optional($percakapan->produk)->nama_motor }} — Rp {{ number_format((float) optional($percakapan->produk)->harga, 0, ',', '.') }}
             </div>
         </div>
         <a href="{{ route('chat.index') }}" class="btn-reset-katalog">Kembali ke Daftar Chat</a>
@@ -19,8 +19,8 @@
 
     {{-- Peringatan Penipuan Wajib di Halaman Chat --}}
     <div role="alert" style="background:#fef2f2;border:2px solid #dc2626;border-radius:12px;padding:12px 16px;color:#991b1b;font-size:13.5px;font-weight:700;margin-bottom:16px;">
-        <i class="fa fa-shield"></i>
-        <strong>Waspada Penipuan:</strong> Selalu lakukan Janji Cek fisik motor, nomor rangka/mesin, STNK, dan BPKB secara langsung. <strong>Jangan pernah transfer uang atau DP langsung ke rekening pribadi!</strong> Semua pembayaran aman hanya melalui sistem checkout resmi SIMORA (dana ditahan sampai Anda konfirmasi serah terima).
+        <i class="fa fa-shield" style="color:#dc2626;"></i>
+        <strong style="color:#7f1d1d !important;">Waspada Penipuan:</strong> Selalu lakukan Janji Cek fisik motor, nomor rangka/mesin, STNK, dan BPKB secara langsung. <strong style="color:#7f1d1d !important;">Jangan pernah transfer uang atau DP langsung ke rekening pribadi!</strong> Semua pembayaran aman hanya melalui sistem checkout resmi SIMORA (dana ditahan sampai Anda konfirmasi serah terima).
     </div>
 
     @if (session('success'))
@@ -36,7 +36,7 @@
             <div style="display:flex;justify-content:{{ $mine ? 'flex-end' : 'flex-start' }};margin-bottom:12px;">
                 <div style="max-width:78%;padding:12px 14px;border-radius:14px;background:{{ $mine ? '#111827' : '#f3f4f6' }};color:{{ $mine ? '#ffffff' : '#111827' }};">
                     <div style="font-size:11.5px;opacity:.75;margin-bottom:4px;font-weight:700;">
-                        {{ optional($msg->pengirim)->nama ?? 'Pengguna' }} â€¢ {{ optional($msg->created_at)->format('d/m H:i') }}
+                        {{ optional($msg->pengirim)->nama ?? 'Pengguna' }} • {{ optional($msg->created_at)->format('d/m H:i') }}
                     </div>
                     <div style="font-size:14.5px;line-height:1.5;">{{ $msg->isi }}</div>
 

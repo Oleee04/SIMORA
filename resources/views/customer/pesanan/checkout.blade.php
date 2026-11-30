@@ -806,9 +806,9 @@
                                     <div class="summary-product-info">
                                         <h4>{{ $produk->nama_motor }}</h4>
                                         <p>
-                                            {{ $produk->merk ?? '-' }} â€¢
-                                            {{ $produk->tahun ?? '-' }} â€¢
-                                            {{ $produk->tipe ?? '-' }} â€¢
+                                            {{ $produk->merk ?? '-' }} •
+                                            {{ $produk->tahun ?? '-' }} •
+                                            {{ $produk->tipe ?? '-' }} •
                                             {{ $produk->kapasitas_mesin ?? '-' }} CC
                                         </p>
                                         <strong>Rp {{ number_format($produk->harga, 0, ',', '.') }}</strong>

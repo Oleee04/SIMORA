@@ -207,7 +207,7 @@
                     <span class="notif-badge">{{ str_replace('_', ' ', $n->tipe) }}</span>
                     <small class="notif-time">{{ optional($n->created_at)->format('d/m/Y H:i') }}</small>
                     @if ($isUnread)
-                        <span class="notif-new-tag">â€¢ Baru</span>
+                        <span class="notif-new-tag">• Baru</span>
                     @endif
                 </div>
                 <strong class="notif-judul">{{ $n->judul }}</strong>

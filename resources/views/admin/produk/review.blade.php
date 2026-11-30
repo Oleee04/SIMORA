@@ -157,7 +157,7 @@
 
     @if ($items->hasPages())
         <div class="adm-card-head" style="border-top:1px solid rgba(255,255,255,0.08);border-bottom:none;">
-            <small class="text-muted">Menampilkan {{ $items->firstItem() }}â€“{{ $items->lastItem() }} dari {{ $items->total() }} iklan</small>
+            <small class="text-muted">Menampilkan {{ $items->firstItem() }}–{{ $items->lastItem() }} dari {{ $items->total() }} iklan</small>
             <div>{{ $items->links('pagination::bootstrap-4') }}</div>
         </div>
     @endif

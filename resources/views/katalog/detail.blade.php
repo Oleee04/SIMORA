@@ -318,7 +318,7 @@
                     </div>
                     <div style="grid-column:1/-1;">
                         <label style="font-size:12px;font-weight:800;">Lokasi Cek</label>
-                        <input type="text" name="lokasi_cek" value="{{ $penjualNama }} â€” {{ $penjualAlamat }}" required style="width:100%;padding:8px;border:1.5px solid #d4d4d8;border-radius:8px;">
+                        <input type="text" name="lokasi_cek" value="{{ $penjualNama }} — {{ $penjualAlamat }}" required style="width:100%;padding:8px;border:1.5px solid #d4d4d8;border-radius:8px;">
                     </div>
                     <div style="grid-column:1/-1;">
                         <input type="text" name="catatan" placeholder="Catatan tambahan (opsional)" style="width:100%;padding:8px;border:1.5px solid #d4d4d8;border-radius:8px;">

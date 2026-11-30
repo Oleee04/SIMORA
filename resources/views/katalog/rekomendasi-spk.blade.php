@@ -31,7 +31,7 @@
     {{-- HASIL REKOMENDASI MOTOR TERBAIK --}}
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px;">
         <h2 class="mp-section-title" style="font-size:22px;">
-            Rekomendasi Motor â€” <span>{{ $presetAktif['label'] }}</span>
+            Rekomendasi Motor — <span>{{ $presetAktif['label'] }}</span>
         </h2>
         <span style="font-size:13px;font-weight:800;color:#4b5563;">{{ count($hasil['ranking']) }} motor tersedia</span>
     </div>

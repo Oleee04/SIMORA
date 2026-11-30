@@ -482,12 +482,12 @@
 
             <div class="form-grid-2">
                 <div class="form-group-item">
-                    <label>Nomor Rangka <small style="color:#dc2626;">(Rahasia â€” hanya dilihat Admin)</small></label>
+                    <label>Nomor Rangka <small style="color:#dc2626;">(Rahasia — hanya dilihat Admin)</small></label>
                     <input type="text" name="nomor_rangka" class="form-input-control" placeholder="Contoh: MH1JM8110NK123456" value="{{ old('nomor_rangka') }}" maxlength="60">
                 </div>
 
                 <div class="form-group-item">
-                    <label>Upload Foto/PDF STNK/BPKB <small style="color:#dc2626;">(Privat â€” hanya dilihat Admin)</small></label>
+                    <label>Upload Foto/PDF STNK/BPKB <small style="color:#dc2626;">(Privat — hanya dilihat Admin)</small></label>
                     <input type="file" name="dokumen_surat" class="form-input-control" accept=".jpg,.jpeg,.png,.pdf">
                 </div>
             </div>

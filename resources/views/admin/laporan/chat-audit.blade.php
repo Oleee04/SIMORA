@@ -3,7 +3,7 @@
 @section('content')
 <div class="adm-header">
     <div>
-        <h3 class="adm-title">Audit Percakapan â€” Laporan #{{ $laporan->id }}</h3>
+        <h3 class="adm-title">Audit Percakapan — Laporan #{{ $laporan->id }}</h3>
         <p class="adm-subtitle">
             Motor: <strong>{{ optional($percakapan->produk)->nama_motor ?? '-' }}</strong> Â·
             Pembeli: <strong>{{ optional($percakapan->pembeli)->nama ?? '-' }}</strong> Â·

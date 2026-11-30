@@ -43,7 +43,7 @@
                         </td>
                         <td class="fw-semibold text-white">{{ optional($wd->penjual)->nama ?? $wd->id_user }}</td>
                         <td style="font-size:13px;">
-                            <strong class="text-white">{{ $wd->nama_bank }}</strong> â€” {{ $wd->nomor_rekening }}<br>
+                            <strong class="text-white">{{ $wd->nama_bank }}</strong> — {{ $wd->nomor_rekening }}<br>
                             <span class="text-muted">a.n. {{ $wd->atas_nama_rekening }}</span>
                         </td>
                         <td class="text-end fw-bold text-white" style="white-space:nowrap;">Rp {{ number_format((float) $wd->nominal, 0, ',', '.') }}</td>
