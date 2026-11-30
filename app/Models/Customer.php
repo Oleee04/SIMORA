@@ -35,19 +35,22 @@ class Customer extends Authenticatable
 
     public static function generateCustomerId(string $name)
     {
-        $prefix = strtoupper(substr($name, 0, 2));
+        $lettersOnly = preg_replace('/[^A-Za-z]/', '', $name);
+        $prefix = strtoupper(substr(str_pad($lettersOnly ?: 'CS', 2, 'X'), 0, 2));
 
-        // Panggil query dari model Customer
-        $lastCustomer = Customer::orderBy('id_customer', 'desc')->first();
+        // Ambil angka terbesar dari 3 digit terakhir di seluruh baris (tidak bergantung urutan alfabet prefix)
+        $maxNumber = (int) (self::selectRaw('MAX(CAST(SUBSTRING(id_customer, 3) AS UNSIGNED)) AS max_number')
+            ->value('max_number') ?? 0);
 
-        if (!$lastCustomer) {
-            $number = 1;
-        } else {
-            $lastNumber = (int) substr($lastCustomer->id_customer, -3);
-            $number = $lastNumber + 1;
+        $number = $maxNumber + 1;
+        $candidate = $prefix . str_pad((string) $number, 3, '0', STR_PAD_LEFT);
+
+        while (self::where('id_customer', $candidate)->exists()) {
+            $number++;
+            $candidate = $prefix . str_pad((string) $number, 3, '0', STR_PAD_LEFT);
         }
 
-        return $prefix . str_pad($number, 3, '0', STR_PAD_LEFT);
+        return $candidate;
     }
 
     public function index()

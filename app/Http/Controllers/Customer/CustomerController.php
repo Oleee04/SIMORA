@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Laravel\Socialite\Facades\Socialite;
 use Illuminate\Support\Facades\Hash;
 use App\Helpers\ImageHelper;
@@ -45,7 +46,8 @@ class CustomerController extends Controller
                     'email' => $socialUser->email,
                     'role' => '2',
                     'status' => 1,
-                    'password' => Hash::make('default_password'),
+                    'is_verified' => true,
+                    'password' => Hash::make(\Illuminate\Support\Str::random(24)),
                 ]);
             }
 
@@ -54,7 +56,7 @@ class CustomerController extends Controller
 
             // Jika belum punya customer, buat customer baru
             if (!$customer) {
-                $firstName = explode(' ', $socialUser->name)[0];
+                $firstName = explode(' ', trim((string) $socialUser->name))[0] ?: 'Customer';
                 $id_customer = Customer::generateCustomerId($firstName);
 
                 Customer::create([
@@ -80,6 +82,9 @@ class CustomerController extends Controller
             return redirect()->intended(route('beranda'));
 
         } catch (\Exception $e) {
+            Log::error('Google OAuth callback error: ' . $e->getMessage(), [
+                'exception' => get_class($e),
+            ]);
             return redirect()->route('login')->with('error', 'Terjadi kesalahan saat login dengan Google.');
         }
     }
