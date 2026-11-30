@@ -255,6 +255,7 @@ Route::middleware(['auth', 'role:penjual'])->prefix('penjual')->name('penjual.')
         Route::get('/produk/{id}/edit', [PenjualController::class, 'produkEdit'])->name('produk.edit');
         Route::put('/produk/{id}', [PenjualController::class, 'produkUpdate'])->name('produk.update');
         Route::delete('/produk/foto/{fotoId}', [PenjualController::class, 'produkDestroyFoto'])->name('produk.foto.destroy');
+        Route::delete('/produk/{id}', [PenjualController::class, 'produkDestroy'])->name('produk.destroy');
         Route::post('/produk/{id}/submit-review', [PenjualController::class, 'produkSubmitReview'])->name('produk.submit_review');
     });
 
