@@ -44,11 +44,23 @@
     <div class="catalog-filter">
         <form action="{{ route('produk.all') }}" method="GET" id="catalogFilterForm">
             <div class="catalog-filter-grid">
-                <div class="cf-field" style="grid-column: span 2;">
+                <div class="cf-field">
                     <label for="filterQ">Cari Motor</label>
                     <input type="text" id="filterQ" name="q" class="cf-input"
-                        placeholder="Ketik merk, model, atau warna (misal: NMAX, R15, Scoopy)..."
+                        placeholder="Merk, model, warna (misal: NMAX, R15)..."
                         value="{{ request('q') }}">
+                </div>
+
+                <div class="cf-field">
+                    <label for="filterShowroom">Showroom</label>
+                    <select id="filterShowroom" name="showroom" class="cf-input">
+                        <option value="">Semua Showroom</option>
+                        @foreach (($showroomList ?? collect()) as $sr)
+                            <option value="{{ $sr['id_user'] }}" {{ request('showroom') == $sr['id_user'] ? 'selected' : '' }}>
+                                {{ $sr['nama'] }} ({{ $sr['total'] }})
+                            </option>
+                        @endforeach
+                    </select>
                 </div>
 
                 <div class="cf-field">
@@ -151,7 +163,7 @@
         @auth
             <form action="{{ route('pencarian.simpan.store') }}" method="POST" style="margin-top:14px;padding-top:14px;border-top:1.5px solid #f1f5f9;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
                 @csrf
-                @foreach (['q','merk','harga_min','harga_max','tahun_min','km_max','cc_min','kota','status_pajak','sort'] as $paramKey)
+                @foreach (['q','showroom','merk','harga_min','harga_max','tahun_min','km_max','cc_min','kota','status_pajak','sort'] as $paramKey)
                     @if (request()->filled($paramKey))
                         <input type="hidden" name="{{ $paramKey }}" value="{{ request($paramKey) }}">
                     @endif

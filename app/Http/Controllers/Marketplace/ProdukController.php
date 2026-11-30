@@ -10,6 +10,7 @@ use Illuminate\Validation\Rule;
 use App\Models\Merk;
 use App\Models\Notifikasi;
 use App\Models\Produk;
+use App\Models\User;
 use App\Helpers\ImageHelper;
 use App\Models\FotoProduk;
 use App\Exports\ProdukExport;
@@ -746,6 +747,7 @@ class ProdukController extends Controller
         $validated = $request->validate([
             'q' => 'nullable|string|max:100',
             'merk' => 'nullable|string|max:60',
+            'showroom' => 'nullable|string|max:50',
             'tahun' => 'nullable|integer|min:1980|max:' . (date('Y') + 1),
             'tahun_min' => 'nullable|integer|min:1980|max:' . (date('Y') + 1),
             'tahun_max' => 'nullable|integer|min:1980|max:' . (date('Y') + 1),
@@ -795,6 +797,11 @@ class ProdukController extends Controller
             } else {
                 $query->where('merk', $validated['merk']);
             }
+        }
+
+        // Filter showroom (berdasarkan id_user penjual)
+        if (!empty($validated['showroom'])) {
+            $query->where('id_user', $validated['showroom']);
         }
 
         // Filter tahun
@@ -895,11 +902,35 @@ class ProdukController extends Controller
             ->orderBy('kota_penjual')
             ->pluck('kota_penjual');
 
+        $unitCountsBySeller = Produk::tayang()
+            ->selectRaw('id_user, COUNT(*) as total')
+            ->groupBy('id_user')
+            ->pluck('total', 'id_user');
+
+        $showroomList = User::with('showroomProfile')
+            ->where('role', '4')
+            ->where('status', 1)
+            ->where(function ($sub) use ($unitCountsBySeller) {
+                $sub->where('is_verified', true)
+                    ->orWhereIn('id_user', $unitCountsBySeller->keys()->all());
+            })
+            ->get()
+            ->map(function ($u) use ($unitCountsBySeller) {
+                return [
+                    'id_user' => $u->id_user,
+                    'nama' => optional($u->showroomProfile)->nama_showroom ?: $u->nama,
+                    'total' => (int) ($unitCountsBySeller[$u->id_user] ?? 0),
+                ];
+            })
+            ->sortBy('nama', SORT_NATURAL | SORT_FLAG_CASE)
+            ->values();
+
         return view('katalog.index', [
             'judul' => 'Daftar Motor Bekas',
             'produk' => $produk,
             'merks' => $merks,
             'kotaList' => $kotaList,
+            'showroomList' => $showroomList,
             'sortAktif' => $sort,
         ]);
     }
