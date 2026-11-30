@@ -1124,7 +1124,7 @@
                                     <h4 class="motor-title">{{ $namaUnit }}</h4>
                                     <p class="motor-desc">
                                         {{ $detailUnit ?: 'Detail unit belum tersedia' }} <br>
-                                        Rp {{ number_format($harga, 0, ',', '.') }} Ã— {{ $qty }} unit
+                                        Rp {{ number_format($harga, 0, ',', '.') }} × {{ $qty }} unit
                                     </p>
                                 </div>
 

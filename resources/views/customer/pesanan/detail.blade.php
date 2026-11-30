@@ -937,7 +937,7 @@
                                             <h6 class="product-name">{{ $namaUnit }}</h6>
                                             <p class="product-meta">
                                                 {{ $detailUnit ?: 'Detail unit belum tersedia' }}<br>
-                                                Rp {{ number_format($harga, 0, ',', '.') }} Ã— {{ $qty }} unit
+                                                Rp {{ number_format($harga, 0, ',', '.') }} × {{ $qty }} unit
                                             </p>
                                         </div>
 

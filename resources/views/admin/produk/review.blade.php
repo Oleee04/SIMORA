@@ -76,9 +76,9 @@
                                 <div>
                                     <div class="fw-bold text-white">{{ $row->nama_motor }}</div>
                                     <div class="text-muted" style="font-size:12px;">
-                                        {{ $row->merk }} Â· {{ $row->model_motor ?? '-' }} Â· {{ $row->tahun }} Â· {{ $row->kapasitas_mesin }} cc Â· Warna: <strong>{{ $row->warna ?? 'Standar' }}</strong> Â· {{ ucfirst($row->kondisi) }}
+                                        {{ $row->merk }} · {{ $row->model_motor ?? '-' }} · {{ $row->tahun }} · {{ $row->kapasitas_mesin }} cc · Warna: <strong>{{ $row->warna ?? 'Standar' }}</strong> · {{ ucfirst($row->kondisi) }}
                                         @if ($row->model_3d)
-                                            Â· <span class="adm-pill info" style="padding:2px 7px;font-size:10.5px;">3D</span>
+                                            · <span class="adm-pill info" style="padding:2px 7px;font-size:10.5px;">3D</span>
                                         @endif
                                     </div>
                                     @if ($row->alasan_tolak)

@@ -5,8 +5,8 @@
     <div>
         <h3 class="adm-title">Audit Percakapan — Laporan #{{ $laporan->id }}</h3>
         <p class="adm-subtitle">
-            Motor: <strong>{{ optional($percakapan->produk)->nama_motor ?? '-' }}</strong> Â·
-            Pembeli: <strong>{{ optional($percakapan->pembeli)->nama ?? '-' }}</strong> Â·
+            Motor: <strong>{{ optional($percakapan->produk)->nama_motor ?? '-' }}</strong> ·
+            Pembeli: <strong>{{ optional($percakapan->pembeli)->nama ?? '-' }}</strong> ·
             Showroom: <strong>{{ optional($percakapan->penjual)->nama ?? '-' }}</strong>
         </p>
     </div>
@@ -32,7 +32,7 @@
                 <div style="max-width:75%;padding:13px 16px;border-radius:14px;background:{{ $isPembeli ? '#1a1a22' : 'rgba(225,29,46,0.16)' }};color:#f4f4f5;border:1px solid {{ $isPembeli ? 'rgba(255,255,255,0.09)' : 'rgba(225,29,46,0.34)' }};">
                     <div style="font-size:11px;color:#9ca3af;margin-bottom:5px;font-weight:700;">
                         {{ optional($msg->pengirim)->nama ?? $msg->pengirim_id }}
-                        ({{ $isPembeli ? 'Pembeli' : 'Showroom' }}) Â·
+                        ({{ $isPembeli ? 'Pembeli' : 'Showroom' }}) ·
                         {{ optional($msg->created_at)->format('d M Y H:i') }}
                     </div>
                     <div style="font-size:14px;line-height:1.55;">{{ $msg->isi }}</div>

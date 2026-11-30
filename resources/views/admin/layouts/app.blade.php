@@ -1606,7 +1606,7 @@
                 Swal.fire({
                     icon: 'success',
                     title: 'Berhasil!',
-                    text: "{{ session('success') }}",
+                    text: @json(session('success')),
                     confirmButtonColor: '#dc2626'
                 });
             }
@@ -1619,7 +1619,7 @@
                 Swal.fire({
                     icon: 'error',
                     title: 'Gagal!',
-                    text: "{{ session('error') }}",
+                    text: @json(session('error')),
                     confirmButtonColor: '#dc2626'
                 });
             }

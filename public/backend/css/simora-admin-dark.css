@@ -410,6 +410,63 @@ body,
     color: var(--adm-text) !important;
 }
 
+/* Order detail & update cards in Dark Mode */
+html:not([data-theme="light"]) .content-panel .section-card,
+html:not([data-theme="light"]) .content-panel .section-card-body,
+html:not([data-theme="light"]) .content-panel .update-panel,
+html:not([data-theme="light"]) .content-panel .update-body {
+    background: var(--adm-card) !important;
+    border-color: var(--adm-border) !important;
+    color: var(--adm-text) !important;
+}
+
+html:not([data-theme="light"]) .content-panel .info-line,
+html:not([data-theme="light"]) .content-panel .summary-item,
+html:not([data-theme="light"]) .content-panel .total-row.grand {
+    border-color: var(--adm-border) !important;
+}
+
+html:not([data-theme="light"]) .content-panel .summary-name,
+html:not([data-theme="light"]) .content-panel .summary-price,
+html:not([data-theme="light"]) .content-panel .total-row strong,
+html:not([data-theme="light"]) .content-panel .total-row.grand,
+html:not([data-theme="light"]) .content-panel .total-row.grand span {
+    color: #ffffff !important;
+}
+
+html:not([data-theme="light"]) .content-panel .total-row.grand strong {
+    color: #ff4d5a !important;
+}
+
+html:not([data-theme="light"]) .content-panel .summary-meta,
+html:not([data-theme="light"]) .content-panel .total-row {
+    color: var(--adm-muted) !important;
+}
+
+html:not([data-theme="light"]) .content-panel .payment-method {
+    background: rgba(255, 255, 255, 0.08) !important;
+    border-color: var(--adm-border) !important;
+    color: #ffffff !important;
+}
+
+html:not([data-theme="light"]) .content-panel .btn-back {
+    background: rgba(255, 255, 255, 0.06) !important;
+    border-color: var(--adm-border) !important;
+    color: #e4e4e7 !important;
+}
+
+html:not([data-theme="light"]) .content-panel .btn-back:hover {
+    background: rgba(255, 255, 255, 0.12) !important;
+    color: #ffffff !important;
+}
+
+/* Fix SweetAlert2 success icon white mask artifacts in Dark Mode */
+html:not([data-theme="light"]) .swal2-success-circular-line-left,
+html:not([data-theme="light"]) .swal2-success-circular-line-right,
+html:not([data-theme="light"]) .swal2-success-fix {
+    background-color: transparent !important;
+}
+
 /* Inline light-style overrides inside content-panel */
 .content-panel [style*="background:#fff"],
 .content-panel [style*="background: #fff"],

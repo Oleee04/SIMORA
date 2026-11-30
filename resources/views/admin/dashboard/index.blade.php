@@ -859,7 +859,7 @@
                     </div>
 
                     <div class="sales-chart-date">
-                        {{ \Carbon\Carbon::now()->translatedFormat('d M Y') }} Â· Klik atau arahkan kursor ke bar untuk menyorot aliran
+                        {{ \Carbon\Carbon::now()->translatedFormat('d M Y') }} · Klik atau arahkan kursor ke bar untuk menyorot aliran
                     </div>
                 </div>
 
@@ -1241,7 +1241,7 @@
                                 </div>
 
                                 <div class="topsis-desc">
-                                    {{ data_get($item, 'merk', '-') }} Â· {{ data_get($item, 'tahun', '-') }}
+                                    {{ data_get($item, 'merk', '-') }} · {{ data_get($item, 'tahun', '-') }}
                                 </div>
                             </div>
                         </div>

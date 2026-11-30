@@ -599,7 +599,7 @@
                                             </div>
 
                                             <div class="summary-meta">
-                                                Rp {{ number_format($item->harga, 0, ',', '.') }} Ã— {{ $item->quantity }} unit
+                                                Rp {{ number_format($item->harga, 0, ',', '.') }} × {{ $item->quantity }} unit
                                             </div>
                                         </div>
 
