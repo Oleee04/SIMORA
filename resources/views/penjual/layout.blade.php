@@ -3,6 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="{{ asset('image/simora-icon.svg') }}?v={{ file_exists(public_path('image/simora-icon.svg')) ? filemtime(public_path('image/simora-icon.svg')) : 1 }}">
+    <!-- Anti-FOUC Theme Pre-loader -->
+    <script>
+        (function() {
+            try {
+                var savedTheme = localStorage.getItem('simora_theme');
+                var systemPrefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+                var theme = savedTheme ? savedTheme : (systemPrefersLight ? 'light' : 'dark');
+                document.documentElement.setAttribute('data-theme', theme);
+            } catch (e) {}
+        })();
+    </script>
     <title>@yield('title', 'Panel Showroom') — SIMORA</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <style>
@@ -234,6 +246,121 @@
             color: #e5e7eb;
         }
         .mobile-menu-btn { display: none; }
+
+        /* Theme Toggle Button */
+        .seller-theme-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.06);
+            color: #f59e0b;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 15px;
+            transition: background .18s ease, border-color .18s ease;
+        }
+        .seller-theme-btn:hover {
+            border-color: var(--red);
+            background: rgba(225, 29, 46, 0.14);
+        }
+
+        /* LIGHT MODE — Panel Showroom */
+        html[data-theme="light"] {
+            --red: #dc2626;
+            --red-dark: #b91c1c;
+            --black: #0f172a;
+            --white: #0f172a;
+            --bg: #f4f6f9;
+            --card: #ffffff;
+            --input: #f8fafc;
+            --border: rgba(15, 23, 42, 0.09);
+            --muted: #64748b;
+        }
+        html[data-theme="light"] body {
+            background: #f4f6f9;
+            color: #334155;
+        }
+        html[data-theme="light"] .seller-sidebar {
+            background: #ffffff;
+            color: #0f172a;
+            border-right: 1px solid rgba(15, 23, 42, 0.09);
+            box-shadow: 4px 0 24px rgba(15, 23, 42, 0.04);
+        }
+        html[data-theme="light"] .seller-nav a {
+            color: #475569;
+        }
+        html[data-theme="light"] .seller-nav a:hover {
+            background: #f1f5f9;
+            color: #0f172a;
+        }
+        html[data-theme="light"] .seller-nav a.active {
+            background: rgba(220, 38, 38, 0.09);
+            color: #dc2626;
+            border-color: rgba(220, 38, 38, 0.25);
+        }
+        html[data-theme="light"] .seller-topbar {
+            background: rgba(255, 255, 255, 0.94);
+            border-bottom: 1px solid rgba(15, 23, 42, 0.09);
+            color: #0f172a;
+        }
+        html[data-theme="light"] .card-clean {
+            background: #ffffff;
+            border: 1px solid rgba(15, 23, 42, 0.09);
+            box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+            color: #334155;
+        }
+        html[data-theme="light"] .btn-red,
+        html[data-theme="light"] .btn-red:hover {
+            color: #ffffff;
+        }
+        html[data-theme="light"] .btn-dark {
+            background: #0f172a;
+            color: #ffffff;
+            border-color: #0f172a;
+        }
+        html[data-theme="light"] .btn-dark:hover {
+            background: #1e293b;
+            color: #ffffff;
+        }
+        html[data-theme="light"] .btn-outline {
+            color: #334155;
+            border-color: rgba(15, 23, 42, 0.18);
+            background: #ffffff;
+        }
+        html[data-theme="light"] .btn-outline:hover {
+            color: #dc2626;
+            border-color: #dc2626;
+        }
+        html[data-theme="light"] .seller-theme-btn {
+            background: #f8fafc;
+            border-color: rgba(15, 23, 42, 0.14);
+            color: #d97706;
+        }
+        html[data-theme="light"] .badge-green { background: #dcfce7; color: #166534; border-color: #86efac; }
+        html[data-theme="light"] .badge-yellow { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+        html[data-theme="light"] .badge-red { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+        html[data-theme="light"] .badge-gray { background: #f1f5f9; color: #475569; }
+        html[data-theme="light"] .badge-blue { background: #dbeafe; color: #1d4ed8; }
+        html[data-theme="light"] .alert-success { background: #dcfce7; color: #166534; border-color: #86efac; }
+        html[data-theme="light"] .alert-error { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+        html[data-theme="light"] .alert-warn { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+        html[data-theme="light"] .form-group label { color: #334155; }
+        html[data-theme="light"] .form-control {
+            background: #f8fafc;
+            color: #0f172a;
+            border-color: rgba(15, 23, 42, 0.18);
+        }
+        html[data-theme="light"] .form-control option { background: #ffffff; color: #0f172a; }
+        html[data-theme="light"] table.clean-table th {
+            background: #f8fafc;
+            color: #475569;
+        }
+        html[data-theme="light"] table.clean-table td {
+            color: #334155;
+        }
         @media (max-width: 960px) {
             .seller-sidebar {
                 position: fixed;
@@ -314,6 +441,11 @@
                 <strong style="font-size:17px;">@yield('page_title', 'Ringkasan Showroom')</strong>
             </div>
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <button type="button" class="seller-theme-btn theme-toggle-btn" id="themeToggleBtn"
+                    aria-label="Beralih mode tema" aria-live="polite" title="Ganti mode tema">
+                    <i class="fa-solid fa-moon theme-icon-moon" aria-hidden="true"></i>
+                    <i class="fa-solid fa-sun theme-icon-sun" aria-hidden="true" style="display:none;"></i>
+                </button>
                 @if (auth()->user()->is_verified)
                     <span class="badge-pill badge-green"><i class="fa-solid fa-circle-check"></i> Showroom Terverifikasi</span>
                 @else
@@ -350,5 +482,6 @@
         </main>
     </div>
 </div>
+<script src="{{ asset('frontend/js/simora-theme.js') }}?v={{ file_exists(public_path('frontend/js/simora-theme.js')) ? filemtime(public_path('frontend/js/simora-theme.js')) : 1 }}"></script>
 </body>
 </html>

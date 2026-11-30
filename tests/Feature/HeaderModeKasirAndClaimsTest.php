@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Http\Controllers\DisplayModeController;
+use App\Http\Controllers\Marketplace\DisplayModeController;
 use App\Models\Produk;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
@@ -121,7 +121,7 @@ class HeaderModeKasirAndClaimsTest extends TestCase
             $detail = $this->get(route('produk.detail', $produk->id_produk));
             $detail->assertStatus(200);
             $detail->assertDontSee('Inspeksi 50 Titik Lolos');
-            $detail->assertDontSee('Respon Tim ±15 Menit');
+            $detail->assertDontSee('Respon Tim Â±15 Menit');
             $detail->assertDontSee('Mitra Showroom SIMORA Verified');
         }
     }

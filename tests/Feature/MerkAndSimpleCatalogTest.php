@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Http\Controllers\DisplayModeController;
+use App\Http\Controllers\Marketplace\DisplayModeController;
 use App\Models\Merk;
 use App\Models\Produk;
 use App\Models\User;

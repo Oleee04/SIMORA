@@ -1,15 +1,28 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="SIMORA Icon">
-  <rect width="128" height="128" rx="26" fill="#111827"/>
-  <!-- Top swoosh -->
-  <path d="M24 30 C48 20, 66 18, 86 14 C76 22, 62 28, 44 33 Z" fill="#ef4444"/>
-  <!-- Magnifying glass ring + handle -->
-  <circle cx="60" cy="66" r="34" fill="none" stroke="#dc2626" stroke-width="9"/>
-  <path d="M84 90 L106 112" stroke="#dc2626" stroke-width="11" stroke-linecap="round"/>
-  <!-- Motorcycle icon inside -->
-  <g transform="translate(36, 51) scale(0.72)">
-    <circle cx="14" cy="36" r="10.5" fill="none" stroke="#ffffff" stroke-width="5.5"/>
-    <circle cx="52" cy="36" r="10.5" fill="none" stroke="#ffffff" stroke-width="5.5"/>
-    <path d="M12 24 L25 24 L34 15 L47 16 L54 24 L44 26 L38 35 L25 35 L20 27 Z" fill="#ffffff"/>
-    <path d="M9 18 C20 14, 28 19, 36 11 C42 6, 49 7, 55 15 C47 11, 41 12, 36 17 C28 24, 18 22, 9 18 Z" fill="#ef4444"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="SIMORA">
+  <defs>
+    <linearGradient id="redGradIcon" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff2e43"/>
+      <stop offset="100%" stop-color="#dc2626"/>
+    </linearGradient>
+    <linearGradient id="darkBadge" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1c1c24"/>
+      <stop offset="100%" stop-color="#0b0b0f"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Dark rounded squircle badge so emblem pops on both light and dark browser tabs -->
+  <rect x="2" y="2" width="124" height="124" rx="28" fill="url(#darkBadge)"/>
+  <rect x="3.5" y="3.5" width="121" height="121" rx="26.5" fill="none" stroke="url(#redGradIcon)" stroke-opacity="0.45" stroke-width="3"/>
+
+  <!-- O Magnifying glass with motorcycle inside (exact emblem from SIMORA web logo) -->
+  <g transform="translate(57, 56) scale(0.86)">
+    <circle cx="0" cy="0" r="46" fill="none" stroke="url(#redGradIcon)" stroke-width="11"/>
+    <path d="M32 34 L54 58" stroke="url(#redGradIcon)" stroke-width="14" stroke-linecap="round"/>
+    <g transform="translate(-31, -20) scale(0.95)">
+      <circle cx="14" cy="36" r="10.5" fill="none" stroke="#ffffff" stroke-width="5.5"/>
+      <circle cx="52" cy="36" r="10.5" fill="none" stroke="#ffffff" stroke-width="5.5"/>
+      <path d="M12 24 L25 24 L34 15 L47 16 L54 24 L44 26 L38 35 L25 35 L20 27 Z" fill="#ffffff"/>
+      <path d="M9 18 C20 14, 28 19, 36 11 C42 6, 49 7, 55 15 C47 11, 41 12, 36 17 C28 24, 18 22, 9 18 Z" fill="url(#redGradIcon)"/>
+    </g>
   </g>
 </svg>

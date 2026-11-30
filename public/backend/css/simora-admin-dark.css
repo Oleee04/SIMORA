@@ -850,6 +850,160 @@ body,
 .swal2-title { color: #ffffff !important; }
 .swal2-html-container { color: #cbd5e1 !important; }
 
+/* ============================================================================
+   SPK TOPSIS (Hitung Manual, Kriteria, Hasil, Tentang) — Dark Mode Harmony
+   ============================================================================ */
+.content-panel .topsis-manual-page,
+.content-panel .topsis-page,
+.content-panel .topsis-about-page {
+    background: transparent !important;
+    color: var(--adm-text) !important;
+}
+
+.content-panel .topsis-manual-page .page-icon {
+    background: rgba(225, 29, 46, 0.16) !important;
+    border: 1px solid rgba(225, 29, 46, 0.34) !important;
+    color: #ff5b69 !important;
+}
+
+.content-panel .topsis-manual-page .btn-action-secondary,
+.content-panel .btn-action-secondary {
+    background: #1a1a22 !important;
+    color: #f4f4f5 !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+}
+
+.content-panel .topsis-manual-page .btn-action-secondary:hover,
+.content-panel .btn-action-secondary:hover {
+    background: #242430 !important;
+    border-color: rgba(225, 29, 46, 0.55) !important;
+    color: #ffffff !important;
+}
+
+.content-panel .topsis-manual-page .btn-action-primary,
+.content-panel .btn-action-primary {
+    background: linear-gradient(135deg, #ff2436 0%, #dc2626 100%) !important;
+    color: #ffffff !important;
+    border: none !important;
+}
+
+.content-panel .criteria-pill {
+    background: #15151b !important;
+    border: 1px solid rgba(255, 255, 255, 0.10) !important;
+}
+
+.content-panel .criteria-pill-code {
+    background: rgba(225, 29, 46, 0.16) !important;
+    border: 1px solid rgba(225, 29, 46, 0.34) !important;
+    color: #ff5b69 !important;
+}
+
+.content-panel .criteria-pill-name {
+    color: #ffffff !important;
+}
+
+.content-panel .criteria-pill-type {
+    color: #9ca3af !important;
+}
+
+.content-panel .criteria-pill-weight {
+    background: #0d0d12 !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    color: #ffffff !important;
+}
+
+.content-panel .main-form-card,
+.content-panel .ranking-card {
+    background: #15151b !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.36) !important;
+    color: #e5e7eb !important;
+}
+
+.content-panel .ranking-card-head {
+    background: #101015 !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+.content-panel .ranking-card-head h4,
+.content-panel .card-header-flex h3,
+.content-panel .result-head h2,
+.content-panel .pref-value {
+    color: #ffffff !important;
+}
+
+.content-panel .card-header-flex p,
+.content-panel .result-head p {
+    color: #9ca3af !important;
+}
+
+.content-panel .table-input-wrap {
+    border: 1px solid rgba(255, 255, 255, 0.10) !important;
+    background: #101015 !important;
+}
+
+.content-panel .table-input thead th,
+.content-panel .rank-table thead th {
+    background: #0e0e13 !important;
+    color: #9ca3af !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+.content-panel .table-input tbody td,
+.content-panel .rank-table tbody td {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07) !important;
+    color: #e5e7eb !important;
+}
+
+.content-panel .table-input tbody tr:hover,
+.content-panel .rank-table tbody tr:hover {
+    background: rgba(255, 255, 255, 0.03) !important;
+}
+
+.content-panel .rank-table tbody tr.rank-1 {
+    background: rgba(234, 179, 8, 0.10) !important;
+}
+
+.content-panel .alt-badge,
+.content-panel .rank-badge-n {
+    background: #1e1e28 !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    color: #ffffff !important;
+}
+
+.content-panel .btn-row-del {
+    background: rgba(225, 29, 46, 0.14) !important;
+    border: 1px solid rgba(225, 29, 46, 0.35) !important;
+    color: #ff5b69 !important;
+}
+
+.content-panel .btn-row-del:hover {
+    background: #e11d2e !important;
+    border-color: #e11d2e !important;
+    color: #ffffff !important;
+}
+
+.content-panel .result-section {
+    border-top-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+.content-panel .matrix-tab-btn {
+    background: #15151b !important;
+    border: 1px solid rgba(255, 255, 255, 0.10) !important;
+    color: #cbd5e1 !important;
+}
+
+.content-panel .matrix-tab-btn:hover {
+    border-color: rgba(255, 255, 255, 0.24) !important;
+    color: #ffffff !important;
+}
+
+.content-panel .matrix-tab-btn.active {
+    background: #e11d2e !important;
+    border-color: #e11d2e !important;
+    color: #ffffff !important;
+}
+
 /* Print Mode: keep printed reports/invoices crisp black on white */
 @media print {
     html, body, .app-wrapper, .content-panel, .content-panel .card, .content-panel .receipt-card {

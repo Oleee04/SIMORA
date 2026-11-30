@@ -863,7 +863,7 @@ body.simora-marketplace .container {
     z-index: 2;
     padding: 14px;
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     justify-content: space-between;
     gap: 8px;
 }

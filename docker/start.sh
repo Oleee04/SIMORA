@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -e
+
+PORT="${PORT:-8080}"
+
+# Configure Apache to listen on Railway's assigned PORT
+sed -ri "s/Listen 80/Listen ${PORT}/g" /etc/apache2/ports.conf
+sed -ri "s/<VirtualHost \*:80>/<VirtualHost *:${PORT}>/g" /etc/apache2/sites-available/000-default.conf
+
+# Ensure required storage directories exist
+mkdir -p /var/www/html/storage/app/public/img-produk \
+         /var/www/html/storage/app/public/img-user \
+         /var/www/html/storage/app/public/img-customer \
+         /var/www/html/storage/framework/sessions \
+         /var/www/html/storage/framework/views \
+         /var/www/html/storage/framework/cache \
+         /var/www/html/storage/logs
+
+# If a fresh Railway Volume is mounted on storage/app/public, seed initial product images
+if [ -d /var/www/html/storage_seed ] && [ -z "$(ls -A /var/www/html/storage/app/public/img-produk 2>/dev/null)" ]; then
+    cp -rn /var/www/html/storage_seed/. /var/www/html/storage/app/public/ || true
+fi
+
+# Fix permissions
+chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache
+chmod -R 775 /var/www/html/storage /var/www/html/bootstrap/cache
+
+# Recreate public/storage symlink cleanly for Linux container
+rm -rf /var/www/html/public/storage
+php artisan storage:link || true
+
+# Clear stale caches so Railway environment variables take effect immediately
+php artisan config:clear || true
+php artisan route:clear || true
+php artisan view:clear || true
+
+exec apache2-foreground

@@ -2,7 +2,7 @@
 
 namespace App\Providers;
 
-use App\Http\Controllers\DisplayModeController;
+use App\Http\Controllers\Marketplace\DisplayModeController;
 use App\Models\Laporan;
 use App\Models\Notifikasi;
 use App\Models\Produk;
@@ -42,7 +42,7 @@ class AppServiceProvider extends ServiceProvider
 
         // Ringkasan keranjang (jumlah & total) untuk satu tombol keranjang di header.
         // Hanya dihitung untuk partial header agar tidak menambah query di setiap view.
-        View::composer('v_layouts.partials.header', function ($view) {
+        View::composer('layouts.partials.header', function ($view) {
             $cartIds = array_keys(session('cart', []));
             $cartProduk = empty($cartIds)
                 ? collect()
@@ -60,7 +60,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // Badge antrean nyata untuk sidebar & notifikasi topbar backend (hanya di layout backend)
-        View::composer('backend.v_layouts.app', function ($view) {
+        View::composer('admin.layouts.app', function ($view) {
             $pendingReview = Produk::where('status_iklan', 'Menunggu Review')->count();
             $laporanMasuk = Laporan::whereIn('status', ['baru', 'diproses'])->count();
 

@@ -31,7 +31,7 @@
 
         <div class="form-group">
             <label>Nama Pemilik Rekening (Sesuai Buku Tabungan) *</label>
-            <input type="text" name="atas_nama_rekening" class="form-control" value="{{ old('atas_nama_rekening', $profile->atas_nama_rekening) }}" placeholder="Contoh: PT MENTENG MOTOR" required>
+            <input type="text" name="atas_nama_rekening" class="form-control" value="{{ old('atas_nama_rekening', $profile->atas_nama_rekening) }}" placeholder="Contoh: PT BISMILLAH S.KOM" required>
         </div>
 
         <button type="submit" class="btn-red">

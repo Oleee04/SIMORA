@@ -52,7 +52,7 @@ class Customer extends Authenticatable
 
     public function index()
     {
-        return view('backend.customer.index'); // Pastikan ini bukan dashboard
+        return view('admin.customer.index'); // Pastikan ini bukan dashboard
     }
 
     // Relasi ke User, sesuaikan 'id_user' kalau primary key user beda

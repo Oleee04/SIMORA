@@ -1,0 +1,988 @@
+/* ==========================================================================
+   SIMORA — DUAL THEME SYSTEM (Dark + Light)
+   Loaded LAST after simora-marketplace.css
+   Dark Mode = default | Light Mode = html[data-theme="light"]
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   ADAPTIVE LOGO (Instant swap via CSS — Zero FOUC)
+   -------------------------------------------------------------------------- */
+.simora-logo-dark {
+    display: block !important;
+}
+.simora-logo-light {
+    display: none !important;
+}
+
+html[data-theme="light"] .simora-logo-dark {
+    display: none !important;
+}
+html[data-theme="light"] .simora-logo-light {
+    display: block !important;
+}
+
+/* --------------------------------------------------------------------------
+   SMOOTH THEME TRANSITIONS
+   -------------------------------------------------------------------------- */
+body,
+.topbar,
+.site-header,
+.nav-menu a,
+.header-cart,
+.circle-btn,
+.auto-hero,
+.auto-filter-bar,
+.mp-card,
+.auto-feature-card,
+.spk-dest-box,
+.catalog-filter,
+.catalog-filter-v2,
+.mp-brand-card,
+.custom-menu,
+.card,
+.panel,
+input,
+select,
+textarea {
+    transition:
+        background-color 0.22s ease,
+        border-color 0.22s ease,
+        color 0.18s ease,
+        box-shadow 0.22s ease;
+}
+
+/* --------------------------------------------------------------------------
+   DARK MODE BASE — TOPBAR & THEME TOGGLE BUTTON
+   -------------------------------------------------------------------------- */
+.simora-topbar {
+    background: #0b0b0e !important;
+    color: #cbd5e1 !important;
+    font-size: 12.5px !important;
+    border-bottom: 1.5px solid rgba(225, 29, 46, 0.75) !important;
+}
+
+.simora-topbar a {
+    color: #ffffff !important;
+}
+
+.circle-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.07);
+    color: #ffffff;
+    cursor: pointer;
+    font-size: 15px;
+}
+
+.theme-toggle-btn {
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+}
+
+.theme-toggle-btn:hover .theme-toggle-circle {
+    border-color: #e11d2e !important;
+    background: rgba(225, 29, 46, 0.16) !important;
+}
+
+.theme-toggle-btn:focus-visible {
+    outline: 2px solid #dc2626;
+    outline-offset: 3px;
+    border-radius: 50%;
+}
+
+/* Show/hide moon & sun icons */
+html[data-theme="dark"] .theme-icon-sun,
+html:not([data-theme="light"]) .theme-icon-sun {
+    display: none !important;
+}
+html[data-theme="dark"] .theme-icon-moon,
+html:not([data-theme="light"]) .theme-icon-moon {
+    display: inline !important;
+}
+html[data-theme="light"] .theme-icon-moon {
+    display: none !important;
+}
+html[data-theme="light"] .theme-icon-sun {
+    display: inline !important;
+}
+
+/* ==========================================================================
+   LIGHT MODE — DESIGN TOKENS
+   ========================================================================== */
+html[data-theme="light"] {
+    --simora-bg:            #f4f6f9;
+    --simora-card:          #ffffff;
+    --simora-card-hover:    #ffffff;
+    --simora-input:         #f8fafc;
+    --simora-border:        rgba(15, 23, 42, 0.09);
+    --simora-border-strong: rgba(15, 23, 42, 0.18);
+    --simora-white:         #0f172a;
+    --simora-text:          #334155;
+    --simora-muted:         #64748b;
+    --simora-red:           #dc2626;
+    --simora-red-dark:      #b91c1c;
+}
+
+/* ==========================================================================
+   LIGHT MODE — BODY & PAGE CANVAS
+   ========================================================================== */
+html[data-theme="light"] body.simora-marketplace {
+    background: #f4f6f9 !important;
+    color: #334155 !important;
+}
+
+/* ==========================================================================
+   LIGHT MODE — TOPBAR
+   ========================================================================== */
+html[data-theme="light"] .simora-marketplace .topbar,
+html[data-theme="light"] .simora-topbar {
+    background: #ffffff !important;
+    color: #475569 !important;
+    border-bottom: 1.5px solid #dc2626 !important;
+}
+
+html[data-theme="light"] .simora-marketplace .topbar span,
+html[data-theme="light"] .simora-topbar span {
+    color: #475569 !important;
+}
+
+html[data-theme="light"] .simora-marketplace .topbar a,
+html[data-theme="light"] .simora-topbar a {
+    color: #0f172a !important;
+}
+
+html[data-theme="light"] .simora-marketplace .topbar a:hover,
+html[data-theme="light"] .simora-topbar a:hover {
+    color: #dc2626 !important;
+}
+
+html[data-theme="light"] .simora-marketplace .topbar i,
+html[data-theme="light"] .simora-topbar i {
+    color: #dc2626 !important;
+}
+
+/* ==========================================================================
+   LIGHT MODE — SITE HEADER & NAVIGATION
+   ========================================================================== */
+html[data-theme="light"] .simora-marketplace .site-header {
+    background: rgba(255, 255, 255, 0.96) !important;
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid rgba(15, 23, 42, 0.08) !important;
+    box-shadow: 0 4px 24px rgba(15, 23, 42, 0.06) !important;
+}
+
+html[data-theme="light"] .simora-marketplace .nav-menu > li > a {
+    color: #475569 !important;
+    font-weight: 600 !important;
+}
+
+html[data-theme="light"] .simora-marketplace .nav-menu > li > a:hover {
+    color: #0f172a !important;
+}
+
+html[data-theme="light"] .simora-marketplace .nav-menu > li.active > a {
+    color: #0f172a !important;
+    font-weight: 700 !important;
+    border-bottom: 2px solid #dc2626 !important;
+}
+
+/* Red CTA button in navbar (+ Buka Showroom / Panel Showroom) — MUST stay crisp white text */
+html[data-theme="light"] .simora-marketplace .nav-menu > li.nav-cta > a {
+    background: linear-gradient(135deg, #ef233c 0%, #dc2626 100%) !important;
+    color: #ffffff !important;
+    border: none !important;
+    box-shadow: 0 6px 16px rgba(220, 38, 38, 0.28) !important;
+}
+
+html[data-theme="light"] .simora-marketplace .nav-menu > li.nav-cta > a i {
+    color: #ffffff !important;
+}
+
+html[data-theme="light"] .simora-marketplace .nav-menu > li.nav-cta > a:hover {
+    background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%) !important;
+    color: #ffffff !important;
+    box-shadow: 0 8px 20px rgba(220, 38, 38, 0.36) !important;
+}
+
+html[data-theme="light"] .simora-marketplace .mobile-toggle {
+    color: #0f172a !important;
+    border-color: rgba(15, 23, 42, 0.18) !important;
+    background: #f8fafc !important;
+}
+
+/* Header Action Links (non-CTA) */
+html[data-theme="light"] .simora-marketplace .header-actions a,
+html[data-theme="light"] .simora-marketplace .header-actions .dropdown-toggle,
+html[data-theme="light"] .simora-marketplace .header-action-link,
+html[data-theme="light"] .simora-marketplace .header-actions a strong,
+html[data-theme="light"] .simora-marketplace .header-user-name,
+html[data-theme="light"] .simora-marketplace .header-cart-total {
+    color: #0f172a !important;
+}
+
+/* Theme Toggle Button in Light Mode */
+html[data-theme="light"] .simora-marketplace .theme-toggle-circle {
+    background: #f8fafc !important;
+    border: 1px solid rgba(15, 23, 42, 0.14) !important;
+    color: #d97706 !important;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05) !important;
+}
+
+html[data-theme="light"] .simora-marketplace .theme-toggle-circle i {
+    color: #d97706 !important;
+}
+
+html[data-theme="light"] .simora-marketplace .theme-toggle-btn:hover .theme-toggle-circle {
+    background: #fef3c7 !important;
+    border-color: #f59e0b !important;
+}
+
+/* Cart Pill */
+html[data-theme="light"] .simora-marketplace .header-cart {
+    background: #f8fafc !important;
+    border: 1px solid rgba(15, 23, 42, 0.12) !important;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04) !important;
+}
+
+html[data-theme="light"] .simora-marketplace .header-cart:hover {
+    border-color: #dc2626 !important;
+    background: #fff5f5 !important;
+}
+
+html[data-theme="light"] .simora-marketplace .header-cart .circle-btn {
+    background: #e2e8f0 !important;
+    color: #0f172a !important;
+}
+
+html[data-theme="light"] .simora-marketplace .header-cart .circle-btn i {
+    color: #0f172a !important;
+}
+
+html[data-theme="light"] .simora-marketplace .header-cart-label {
+    color: #64748b !important;
+}
+
+html[data-theme="light"] .simora-marketplace .header-cart-badge {
+    background: #dc2626 !important;
+    color: #ffffff !important;
+    border-color: #ffffff !important;
+}
+
+/* Red Login Button ("Masuk") — MUST stay crisp white text & icon */
+html[data-theme="light"] .simora-marketplace .header-login {
+    background: linear-gradient(135deg, #ef233c 0%, #dc2626 100%) !important;
+    color: #ffffff !important;
+    box-shadow: 0 6px 16px rgba(220, 38, 38, 0.26) !important;
+}
+
+html[data-theme="light"] .simora-marketplace .header-login:hover {
+    background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%) !important;
+}
+
+html[data-theme="light"] .simora-marketplace .header-login .header-login-text,
+html[data-theme="light"] .simora-marketplace .header-login .circle-btn,
+html[data-theme="light"] .simora-marketplace .header-login .circle-btn i {
+    color: #ffffff !important;
+}
+
+html[data-theme="light"] .simora-marketplace .header-login .circle-btn {
+    background: rgba(255, 255, 255, 0.20) !important;
+    border: none !important;
+}
+
+html[data-theme="light"] .simora-marketplace .header-profile-initial {
+    background: #dc2626 !important;
+    color: #ffffff !important;
+}
+
+/* Dropdown Menu */
+html[data-theme="light"] .simora-marketplace .custom-menu {
+    background: #ffffff !important;
+    border: 1px solid rgba(15, 23, 42, 0.10) !important;
+    box-shadow: 0 16px 36px rgba(15, 23, 42, 0.14) !important;
+}
+
+html[data-theme="light"] .simora-marketplace .custom-menu li a {
+    color: #334155 !important;
+}
+
+html[data-theme="light"] .simora-marketplace .custom-menu li a:hover {
+    background: rgba(220, 38, 38, 0.07) !important;
+    color: #dc2626 !important;
+}
+
+/* ==========================================================================
+   LIGHT MODE — GLOBAL HEADINGS & TEXT (Scoped carefully so dark/red surfaces win)
+   ========================================================================== */
+html[data-theme="light"] .simora-marketplace h1,
+html[data-theme="light"] .simora-marketplace h2,
+html[data-theme="light"] .simora-marketplace h3,
+html[data-theme="light"] .simora-marketplace h4,
+html[data-theme="light"] .simora-marketplace h5,
+html[data-theme="light"] .simora-marketplace strong,
+html[data-theme="light"] .simora-marketplace label {
+    color: #0f172a !important;
+}
+
+html[data-theme="light"] .simora-marketplace p,
+html[data-theme="light"] .simora-marketplace li,
+html[data-theme="light"] .simora-marketplace td,
+html[data-theme="light"] .simora-marketplace th {
+    color: #475569 !important;
+}
+
+/* ==========================================================================
+   LIGHT MODE — CINEMATIC HERO (Rich Dark Showcase Card floating on light canvas)
+   Higher specificity than global h1/p rules so hero text stays crisp white!
+   ========================================================================== */
+html[data-theme="light"] .simora-marketplace .auto-hero {
+    background: #0d0e12 !important;
+    border: 1px solid rgba(15, 23, 42, 0.14) !important;
+    box-shadow: 0 24px 54px -12px rgba(15, 23, 42, 0.24), 0 8px 20px -6px rgba(15, 23, 42, 0.12) !important;
+}
+
+html[data-theme="light"] .simora-marketplace .auto-hero .auto-hero-eyebrow {
+    color: #cbd5e1 !important;
+}
+
+html[data-theme="light"] .simora-marketplace .auto-hero h1.auto-hero-title,
+html[data-theme="light"] .simora-marketplace .auto-hero .auto-hero-title {
+    color: #ffffff !important;
+}
+
+html[data-theme="light"] .simora-marketplace .auto-hero .auto-hero-title span {
+    color: #ef233c !important;
+}
+
+html[data-theme="light"] .simora-marketplace .auto-hero p.auto-hero-sub,
+html[data-theme="light"] .simora-marketplace .auto-hero .auto-hero-sub {
+    color: #e2e8f0 !important;
+}
+
+html[data-theme="light"] .simora-marketplace .auto-hero .auto-btn-red,
+html[data-theme="light"] .simora-marketplace .auto-btn-red {
+    background: linear-gradient(135deg, #ef233c 0%, #dc2626 100%) !important;
+    color: #ffffff !important;
+    box-shadow: 0 8px 24px rgba(225, 29, 46, 0.42) !important;
+}
+
+html[data-theme="light"] .simora-marketplace .auto-btn-red i {
+    color: #ffffff !important;
+}
+
+html[data-theme="light"] .simora-marketplace .auto-btn-red:hover {
+    background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%) !important;
+    color: #ffffff !important;
+}
+
+html[data-theme="light"] .simora-marketplace .auto-hero .auto-btn-ghost {
+    background: rgba(255, 255, 255, 0.08) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 255, 255, 0.28) !important;
+    backdrop-filter: blur(8px);
+}
+
+html[data-theme="light"] .simora-marketplace .auto-hero .auto-btn-ghost:hover {
+    background: rgba(255, 255, 255, 0.16) !important;
+    border-color: rgba(255, 255, 255, 0.55) !important;
+    color: #ffffff !important;
+}
+
+html[data-theme="light"] .simora-marketplace .auto-hero-bike {
+    filter: drop-shadow(0 28px 34px rgba(15, 23, 42, 0.55)) contrast(1.05);
+}
+
+/* ==========================================================================
+   LIGHT MODE — REKOMENDASI KEBUTUHAN (SPK CAROUSEL BOX)
+   ========================================================================== */
+html[data-theme="light"] .simora-marketplace .spk-dest-box {
+    background: #ffffff !important;
+    border: 1px solid rgba(15, 23, 42, 0.08) !important;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06) !important;
+}
+
+html[data-theme="light"] .simora-marketplace .spk-dest-eyebrow {
+    color: #dc2626 !important;
+}
+
+html[data-theme="light"] .simora-marketplace .spk-dest-heading {
+    color: #0f172a !important;
+}
+
+html[data-theme="light"] .simora-marketplace .spk-dest-heading span {
+    color: #dc2626 !important;
+}
+
+html[data-theme="light"] .simora-marketplace .spk-dest-sub {
+    color: #64748b !important;
+}
+
+html[data-theme="light"] .simora-marketplace .spk-arrow-btn {
+    border: 1px solid rgba(15, 23, 42, 0.16) !important;
+    background: #f8fafc !important;
+    color: #334155 !important;
+}
+
+html[data-theme="light"] .simora-marketplace .spk-arrow-btn--dark {
+    background: #dc2626 !important;
+    border-color: #dc2626 !important;
+    color: #ffffff !important;
+}
+
+html[data-theme="light"] .simora-marketplace .spk-arrow-btn:hover {
+    background: #dc2626 !important;
+    border-color: #dc2626 !important;
+    color: #ffffff !important;
+}
+
+/* Poster cards have dark gradient overlay — text MUST stay white */
+html[data-theme="light"] .simora-marketplace .spk-dest-card {
+    border: 1.5px solid rgba(15, 23, 42, 0.10) !important;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.10) !important;
+    color: #ffffff !important;
+}
+
+html[data-theme="light"] .simora-marketplace .spk-dest-card:hover,
+html[data-theme="light"] .simora-marketplace .spk-dest-card.active {
+    border-color: #dc2626 !important;
+    box-shadow: 0 14px 28px rgba(220, 38, 38, 0.18) !important;
+}
+
+html[data-theme="light"] .simora-marketplace .spk-dest-card .spk-dest-card-title {
+    color: #ffffff !important;
+}
+
+html[data-theme="light"] .simora-marketplace .spk-dest-card .spk-dest-card-sub {
+    color: #cbd5e1 !important;
+}
+
+html[data-theme="light"] .simora-marketplace .spk-dest-card .spk-dest-card-go,
+html[data-theme="light"] .simora-marketplace .spk-dest-card .spk-dest-card-go i {
+    color: #ffffff !important;
+}
+
+/* ==========================================================================
+   LIGHT MODE — SECTION HEADERS
+   ========================================================================== */
+html[data-theme="light"] .simora-marketplace .mp-section-title {
+    color: #0f172a !important;
+}
+
+html[data-theme="light"] .simora-marketplace .mp-section-title span {
+    color: #64748b !important;
+}
+
+html[data-theme="light"] .simora-marketplace .mp-section-tag {
+    color: #dc2626 !important;
+}
+
+html[data-theme="light"] .simora-marketplace .auto-view-all {
+    color: #475569 !important;
+}
+
+html[data-theme="light"] .simora-marketplace .auto-view-all:hover {
+    color: #dc2626 !important;
+}
+
+/* ==========================================================================
+   LIGHT MODE — INVENTORY CARDS (4-Column Sleek White Cards)
+   ========================================================================== */
+html[data-theme="light"] .simora-marketplace .mp-card {
+    background: #ffffff !important;
+    border: 1px solid rgba(15, 23, 42, 0.08) !important;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05) !important;
+    color: #0f172a !important;
+}
+
+html[data-theme="light"] .simora-marketplace .mp-card:hover {
+    border-color: rgba(220, 38, 38, 0.45) !important;
+    background: #ffffff !important;
+    box-shadow: 0 16px 36px rgba(15, 23, 42, 0.11) !important;
+}
+
+html[data-theme="light"] .simora-marketplace .mp-card-media {
+    background: #f1f5f9 !important;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.06) !important;
+}
+
+html[data-theme="light"] .simora-marketplace .mp-card .mp-card-title {
+    color: #0f172a !important;
+}
+
+html[data-theme="light"] .simora-marketplace .mp-card .mp-card-price {
+    color: #dc2626 !important;
+}
+
+html[data-theme="light"] .simora-marketplace .mp-card-arrow {
+    border: 1px solid rgba(15, 23, 42, 0.16) !important;
+    color: #334155 !important;
+    background: #f8fafc !important;
+}
+
+html[data-theme="light"] .simora-marketplace .mp-card:hover .mp-card-arrow {
+    background: #dc2626 !important;
+    border-color: #dc2626 !important;
+    color: #ffffff !important;
+}
+
+html[data-theme="light"] .simora-marketplace .mp-card-specs-line {
+    color: #64748b !important;
+    border-top-color: rgba(15, 23, 42, 0.07) !important;
+}
+
+html[data-theme="light"] .simora-marketplace .mp-card-specs-line span.sep {
+    color: rgba(15, 23, 42, 0.22) !important;
+}
+
+html[data-theme="light"] .simora-marketplace .mp-spec-pill {
+    background: #f1f5f9 !important;
+    color: #475569 !important;
+}
+
+html[data-theme="light"] .simora-marketplace .mp-card-seller {
+    color: #64748b !important;
+    border-top-color: rgba(15, 23, 42, 0.07) !important;
+}
+
+/* Badges on card images */
+html[data-theme="light"] .simora-marketplace .mp-badge--black {
+    background: rgba(15, 23, 42, 0.82) !important;
+    color: #ffffff !important;
+    border: none !important;
+}
+
+html[data-theme="light"] .simora-marketplace .mp-badge--red {
+    background: #dc2626 !important;
+    color: #ffffff !important;
+}
+
+html[data-theme="light"] .simora-marketplace .mp-badge--white {
+    background: rgba(255, 255, 255, 0.90) !important;
+    color: #0f172a !important;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+}
+
+/* ==========================================================================
+   LIGHT MODE — 2-COLUMN FEATURE CARDS
+   ========================================================================== */
+html[data-theme="light"] .simora-marketplace .auto-feature-card {
+    background:
+        radial-gradient(circle at 0% 50%, rgba(220, 38, 38, 0.07) 0%, transparent 55%),
+        #ffffff !important;
+    border: 1px solid rgba(15, 23, 42, 0.08) !important;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05) !important;
+    color: #0f172a !important;
+}
+
+html[data-theme="light"] .simora-marketplace .auto-feature-card:hover {
+    border-color: rgba(220, 38, 38, 0.40) !important;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.10) !important;
+}
+
+html[data-theme="light"] .simora-marketplace .auto-feature-card h3 {
+    color: #0f172a !important;
+}
+
+html[data-theme="light"] .simora-marketplace .auto-feature-card p {
+    color: #64748b !important;
+}
+
+html[data-theme="light"] .simora-marketplace .auto-feature-icon {
+    background: rgba(220, 38, 38, 0.09) !important;
+    border: 1px solid rgba(220, 38, 38, 0.22) !important;
+    color: #dc2626 !important;
+}
+
+/* ==========================================================================
+   LIGHT MODE — FILTER BAR, CATALOG CONTROLS & BUTTONS
+   ========================================================================== */
+html[data-theme="light"] .simora-marketplace .auto-filter-bar,
+html[data-theme="light"] .simora-marketplace .catalog-filter,
+html[data-theme="light"] .simora-marketplace .catalog-filter-v2 {
+    background: #ffffff !important;
+    border: 1px solid rgba(15, 23, 42, 0.09) !important;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05) !important;
+    color: #334155 !important;
+}
+
+html[data-theme="light"] .simora-marketplace .auto-filter-field label,
+html[data-theme="light"] .simora-marketplace .cf-field label {
+    color: #475569 !important;
+}
+
+html[data-theme="light"] .simora-marketplace .auto-select,
+html[data-theme="light"] .simora-marketplace .cf-input {
+    background: #f8fafc !important;
+    color: #0f172a !important;
+    border: 1px solid rgba(15, 23, 42, 0.16) !important;
+}
+
+html[data-theme="light"] .simora-marketplace .auto-select option,
+html[data-theme="light"] .simora-marketplace .cf-input option {
+    background: #ffffff !important;
+    color: #0f172a !important;
+}
+
+html[data-theme="light"] .simora-marketplace .cf-loc-btn {
+    background: #f8fafc !important;
+    color: #0f172a !important;
+    border: 1px solid rgba(15, 23, 42, 0.16) !important;
+}
+
+html[data-theme="light"] .simora-marketplace .btn-cari-katalog {
+    background: #dc2626 !important;
+    color: #ffffff !important;
+}
+
+html[data-theme="light"] .simora-marketplace .btn-cari-katalog i {
+    color: #ffffff !important;
+}
+
+html[data-theme="light"] .simora-marketplace .btn-reset-katalog,
+html[data-theme="light"] .simora-marketplace .mp-btn-outline {
+    background: #f8fafc !important;
+    border: 1px solid rgba(15, 23, 42, 0.16) !important;
+    color: #334155 !important;
+}
+
+html[data-theme="light"] .simora-marketplace .btn-reset-katalog:hover,
+html[data-theme="light"] .simora-marketplace .mp-btn-outline:hover {
+    border-color: #dc2626 !important;
+    color: #dc2626 !important;
+}
+
+/* Brand Cards */
+html[data-theme="light"] .simora-marketplace .mp-brand-card {
+    background: #ffffff !important;
+    border: 1px solid rgba(15, 23, 42, 0.09) !important;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04) !important;
+    color: #0f172a !important;
+}
+
+html[data-theme="light"] .simora-marketplace .mp-brand-card:hover {
+    border-color: #dc2626 !important;
+}
+
+html[data-theme="light"] .simora-marketplace .mp-brand-mono {
+    background: #f1f5f9 !important;
+    color: #0f172a !important;
+}
+
+html[data-theme="light"] .simora-marketplace .mp-brand-card strong {
+    color: #0f172a !important;
+}
+
+html[data-theme="light"] .simora-marketplace .mp-brand-card span {
+    color: #64748b !important;
+}
+
+/* ==========================================================================
+   LIGHT MODE — SECONDARY PAGES (Cards, Forms, Tables, Pagination)
+   ========================================================================== */
+html[data-theme="light"] .simora-marketplace .card,
+html[data-theme="light"] .simora-marketplace .panel,
+html[data-theme="light"] .simora-marketplace .well,
+html[data-theme="light"] .simora-marketplace .empty-produk,
+html[data-theme="light"] .simora-marketplace .about-page,
+html[data-theme="light"] .simora-marketplace .lokasi-page,
+html[data-theme="light"] .simora-marketplace .cart-card,
+html[data-theme="light"] .simora-marketplace .checkout-card,
+html[data-theme="light"] .simora-marketplace .summary-card,
+html[data-theme="light"] .simora-marketplace .history-card,
+html[data-theme="light"] .simora-marketplace .detail-card,
+html[data-theme="light"] .simora-marketplace .order-card,
+html[data-theme="light"] .simora-marketplace .tracking-card,
+html[data-theme="light"] .simora-marketplace .produk-card,
+html[data-theme="light"] .simora-marketplace .info-box,
+html[data-theme="light"] .simora-marketplace .box-card {
+    background: #ffffff !important;
+    border: 1px solid rgba(15, 23, 42, 0.09) !important;
+    color: #334155 !important;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06) !important;
+}
+
+html[data-theme="light"] .simora-marketplace main [style*="background:#0a0a0c"],
+html[data-theme="light"] .simora-marketplace main [style*="background: #0a0a0c"],
+html[data-theme="light"] .simora-marketplace main [style*="background:#141418"],
+html[data-theme="light"] .simora-marketplace main [style*="background: #141418"],
+html[data-theme="light"] .simora-marketplace main [style*="background:#101014"],
+html[data-theme="light"] .simora-marketplace main [style*="background: #101014"],
+html[data-theme="light"] .simora-marketplace main [style*="background:#111111"],
+html[data-theme="light"] .simora-marketplace main [style*="background: #111111"],
+html[data-theme="light"] .simora-marketplace main [style*="background:#111"],
+html[data-theme="light"] .simora-marketplace main [style*="background:#050507"] {
+    background: #ffffff !important;
+    border-color: rgba(15, 23, 42, 0.10) !important;
+    color: #334155 !important;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05) !important;
+}
+
+/* Ghost button outside Hero (e.g. Cara Beli, Katalog, etc.) */
+html[data-theme="light"] .simora-marketplace .auto-btn-ghost {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border: 1px solid rgba(15, 23, 42, 0.22) !important;
+}
+
+html[data-theme="light"] .simora-marketplace .auto-btn-ghost:hover {
+    background: #f8fafc !important;
+    border-color: #dc2626 !important;
+    color: #dc2626 !important;
+}
+
+/* ==========================================================================
+   LIGHT MODE — DETAIL PRODUK (v_produk/detail.blade.php)
+   ========================================================================== */
+html[data-theme="light"] .simora-marketplace .dp-wrap {
+    color: #334155 !important;
+}
+
+html[data-theme="light"] .simora-marketplace .dp-card {
+    background: #ffffff !important;
+    border: 1px solid rgba(15, 23, 42, 0.09) !important;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06) !important;
+}
+
+html[data-theme="light"] .simora-marketplace .dp-media-tabs {
+    background: #f1f5f9 !important;
+    border-color: rgba(15, 23, 42, 0.10) !important;
+}
+
+html[data-theme="light"] .simora-marketplace .dp-tab-btn {
+    color: #475569 !important;
+}
+
+html[data-theme="light"] .simora-marketplace .dp-tab-btn.active {
+    background: #dc2626 !important;
+    color: #ffffff !important;
+}
+
+html[data-theme="light"] .simora-marketplace .dp-stage,
+html[data-theme="light"] .simora-marketplace .dp-thumb {
+    background: #f1f5f9 !important;
+    border-color: rgba(15, 23, 42, 0.10) !important;
+}
+
+html[data-theme="light"] .simora-marketplace .dp-thumb.active {
+    border-color: #dc2626 !important;
+}
+
+html[data-theme="light"] .simora-marketplace .dp-title {
+    color: #0f172a !important;
+}
+
+html[data-theme="light"] .simora-marketplace .dp-price {
+    color: #dc2626 !important;
+}
+
+html[data-theme="light"] .simora-marketplace .dp-swatch {
+    background: #f8fafc !important;
+    border-color: rgba(15, 23, 42, 0.16) !important;
+    color: #334155 !important;
+}
+
+html[data-theme="light"] .simora-marketplace .dp-swatch.active {
+    border-color: #dc2626 !important;
+    background: rgba(220, 38, 38, 0.08) !important;
+    color: #dc2626 !important;
+}
+
+html[data-theme="light"] .simora-marketplace .dp-spec-box {
+    background: #f8fafc !important;
+    border-color: rgba(15, 23, 42, 0.09) !important;
+}
+
+html[data-theme="light"] .simora-marketplace .dp-spec-box small {
+    color: #64748b !important;
+}
+
+html[data-theme="light"] .simora-marketplace .dp-spec-box strong {
+    color: #0f172a !important;
+}
+
+html[data-theme="light"] .simora-marketplace .dp-surat-pill.ok {
+    background: #dcfce7 !important;
+    color: #166534 !important;
+    border-color: #86efac !important;
+}
+
+html[data-theme="light"] .simora-marketplace .dp-surat-pill.no {
+    background: #f1f5f9 !important;
+    color: #64748b !important;
+    border-color: rgba(15, 23, 42, 0.12) !important;
+}
+
+html[data-theme="light"] .simora-marketplace .dp-btn-red,
+html[data-theme="light"] .simora-marketplace .dp-btn-red i {
+    background: #dc2626 !important;
+    color: #ffffff !important;
+}
+
+html[data-theme="light"] .simora-marketplace .dp-btn-black {
+    background: #0f172a !important;
+    border-color: #0f172a !important;
+    color: #ffffff !important;
+}
+
+html[data-theme="light"] .simora-marketplace .dp-btn-black i {
+    color: #ffffff !important;
+}
+
+html[data-theme="light"] .simora-marketplace .dp-btn-black:hover {
+    background: #1e293b !important;
+}
+
+html[data-theme="light"] .simora-marketplace .dp-btn-outline {
+    background: #ffffff !important;
+    border-color: rgba(15, 23, 42, 0.18) !important;
+    color: #334155 !important;
+}
+
+html[data-theme="light"] .simora-marketplace .dp-btn-outline:hover {
+    border-color: #dc2626 !important;
+    color: #dc2626 !important;
+}
+
+/* ==========================================================================
+   LIGHT MODE — KASIR & CART BUTTONS/BADGES
+   ========================================================================== */
+html[data-theme="light"] .simora-marketplace .kasir-table-wrap {
+    background: #ffffff !important;
+    border-color: rgba(15, 23, 42, 0.10) !important;
+}
+
+html[data-theme="light"] .simora-marketplace .kasir-table th {
+    background: #f1f5f9 !important;
+    color: #0f172a !important;
+}
+
+html[data-theme="light"] .simora-marketplace .kasir-filter a {
+    background: #ffffff !important;
+    border-color: rgba(15, 23, 42, 0.16) !important;
+    color: #334155 !important;
+}
+
+html[data-theme="light"] .simora-marketplace .kasir-filter a.active {
+    background: #0f172a !important;
+    border-color: #0f172a !important;
+    color: #ffffff !important;
+}
+
+html[data-theme="light"] .simora-marketplace input[type="text"],
+html[data-theme="light"] .simora-marketplace input[type="email"],
+html[data-theme="light"] .simora-marketplace input[type="number"],
+html[data-theme="light"] .simora-marketplace input[type="password"],
+html[data-theme="light"] .simora-marketplace input[type="date"],
+html[data-theme="light"] .simora-marketplace input[type="time"],
+html[data-theme="light"] .simora-marketplace input[type="search"],
+html[data-theme="light"] .simora-marketplace select,
+html[data-theme="light"] .simora-marketplace textarea,
+html[data-theme="light"] .simora-marketplace .form-control {
+    background: #f8fafc !important;
+    color: #0f172a !important;
+    border: 1px solid rgba(15, 23, 42, 0.16) !important;
+}
+
+html[data-theme="light"] .simora-marketplace input::placeholder,
+html[data-theme="light"] .simora-marketplace textarea::placeholder {
+    color: #94a3b8 !important;
+}
+
+html[data-theme="light"] .simora-marketplace .table,
+html[data-theme="light"] .simora-marketplace table {
+    background: transparent !important;
+    color: #334155 !important;
+    border-color: rgba(15, 23, 42, 0.10) !important;
+}
+
+html[data-theme="light"] .simora-marketplace .table th,
+html[data-theme="light"] .simora-marketplace table th {
+    background: #f1f5f9 !important;
+    color: #475569 !important;
+    border-color: rgba(15, 23, 42, 0.10) !important;
+}
+
+html[data-theme="light"] .simora-marketplace .table td,
+html[data-theme="light"] .simora-marketplace table td {
+    border-color: rgba(15, 23, 42, 0.07) !important;
+}
+
+html[data-theme="light"] .simora-marketplace .pagination > li > a,
+html[data-theme="light"] .simora-marketplace .pagination > li > span {
+    background: #ffffff !important;
+    border-color: rgba(15, 23, 42, 0.14) !important;
+    color: #334155 !important;
+}
+
+html[data-theme="light"] .simora-marketplace .pagination > .active > a,
+html[data-theme="light"] .simora-marketplace .pagination > .active > span {
+    background: #dc2626 !important;
+    border-color: #dc2626 !important;
+    color: #ffffff !important;
+}
+
+html[data-theme="light"] .simora-marketplace .unit-spec-chip,
+html[data-theme="light"] .simora-marketplace .spec-chip,
+html[data-theme="light"] .simora-marketplace .badge-chip {
+    background: #f1f5f9 !important;
+    color: #475569 !important;
+    border-color: rgba(15, 23, 42, 0.12) !important;
+}
+
+html[data-theme="light"] .simora-marketplace .breadcrumb,
+html[data-theme="light"] .simora-marketplace .breadcrumbs {
+    background: transparent !important;
+    color: #64748b !important;
+}
+
+html[data-theme="light"] .simora-marketplace .breadcrumb li a,
+html[data-theme="light"] .simora-marketplace .breadcrumbs a {
+    color: #64748b !important;
+}
+
+html[data-theme="light"] .simora-marketplace .breadcrumb li.active,
+html[data-theme="light"] .simora-marketplace .breadcrumbs .active {
+    color: #0f172a !important;
+}
+
+/* ==========================================================================
+   LIGHT MODE — FOOTER (Keep sleek dark footer with crisp white/light text)
+   ========================================================================== */
+html[data-theme="light"] .simora-marketplace footer,
+html[data-theme="light"] .simora-marketplace .site-footer {
+    background: #0f172a !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+    color: #cbd5e1 !important;
+}
+
+html[data-theme="light"] .simora-marketplace footer h4,
+html[data-theme="light"] .simora-marketplace footer .footer-title {
+    color: #ffffff !important;
+}
+
+html[data-theme="light"] .simora-marketplace footer p,
+html[data-theme="light"] .simora-marketplace footer li,
+html[data-theme="light"] .simora-marketplace footer span,
+html[data-theme="light"] .simora-marketplace footer a {
+    color: #cbd5e1 !important;
+}
+
+html[data-theme="light"] .simora-marketplace footer a:hover {
+    color: #ffffff !important;
+}
+
+html[data-theme="light"] .simora-marketplace footer .maps-btn {
+    color: #ffffff !important;
+}

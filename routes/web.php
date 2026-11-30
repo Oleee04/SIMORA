@@ -2,25 +2,23 @@
  
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Http; 
-use App\Http\Controllers\BerandaController; 
-use App\Http\Controllers\LoginController; 
-use App\Http\Controllers\UserController;
-use App\Http\Controllers\KategoriController;
-use App\Http\Controllers\ProdukController;
-use App\Http\Controllers\CustomerController;
-use App\Http\Controllers\OrderController;
-use App\Http\Controllers\TopsisController;
-use App\Http\Controllers\ElectreController;
-use App\Http\Controllers\UlasanController;
-use App\Http\Controllers\ChatController;
-use App\Http\Controllers\DisplayModeController;
-use App\Http\Controllers\IklanSayaController;
-use App\Http\Controllers\KasirController;
-use App\Http\Controllers\MarketplaceInteraksiController;
-use App\Http\Controllers\MerkController;
-use App\Http\Controllers\EscrowController;
-use App\Http\Controllers\NotifikasiPencarianController;
-use App\Http\Controllers\PenjualController;
+use App\Http\Controllers\Marketplace\BerandaController; 
+use App\Http\Controllers\Auth\LoginController; 
+use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Marketplace\ProdukController;
+use App\Http\Controllers\Customer\CustomerController;
+use App\Http\Controllers\Customer\OrderController;
+use App\Http\Controllers\Admin\TopsisController;
+use App\Http\Controllers\Customer\UlasanController;
+use App\Http\Controllers\Customer\ChatController;
+use App\Http\Controllers\Marketplace\DisplayModeController;
+use App\Http\Controllers\Customer\IklanSayaController;
+use App\Http\Controllers\Kasir\KasirController;
+use App\Http\Controllers\Customer\MarketplaceInteraksiController;
+use App\Http\Controllers\Admin\MerkController;
+use App\Http\Controllers\Admin\EscrowController;
+use App\Http\Controllers\Customer\NotifikasiPencarianController;
+use App\Http\Controllers\Penjual\PenjualController;
 use App\Models\Order;
 
 Route::get('/', function () { 
@@ -28,15 +26,15 @@ Route::get('/', function () {
 });
 
 Route::get('/lokasi', function () {
-    return view('lokasi');
+    return view('pages.lokasi');
 })->name('lokasi');
 
 Route::get('/tentang-kami', function () {
-    return view('about');
+    return view('pages.about');
 })->name('about');
 
 Route::get('/cara-beli', function () {
-    return view('cara-beli');
+    return view('pages.cara-beli');
 })->name('cara-beli');
 
 
@@ -335,7 +333,7 @@ Route::get('/auth/google/callback', [CustomerController::class, 'callback'])
 
 // Halaman register customer
 Route::get('/register', function () {
-    return view('v_login.register');
+    return view('auth.register');
 })->name('customer.register.form');
 
 Route::post('/register', [CustomerController::class, 'register'])

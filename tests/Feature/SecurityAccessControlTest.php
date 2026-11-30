@@ -71,7 +71,7 @@ class SecurityAccessControlTest extends TestCase
         $this->get(route('backend.beranda'))->assertRedirect(route('login'));
         $this->get(route('backend.produk.index'))->assertRedirect(route('login'));
         $this->get(route('backend.user.index'))->assertRedirect(route('login'));
-        $this->get(route('backend.customer.index'))->assertRedirect(route('login'));
+        $this->get(route('admin.customer.index'))->assertRedirect(route('login'));
         $this->get(route('backend.produk.export.excel'))->assertRedirect(route('login'));
         $this->get(route('backend.pesanan.index'))->assertRedirect(route('login'));
         $this->get(route('jual.motor'))->assertRedirect(route('login'));
@@ -85,7 +85,7 @@ class SecurityAccessControlTest extends TestCase
         $this->actingAs($customer)->get(route('backend.beranda'))->assertStatus(403);
         $this->actingAs($customer)->get(route('backend.produk.index'))->assertStatus(403);
         $this->actingAs($customer)->get(route('backend.user.index'))->assertStatus(403);
-        $this->actingAs($customer)->get(route('backend.customer.index'))->assertStatus(403);
+        $this->actingAs($customer)->get(route('admin.customer.index'))->assertStatus(403);
         $this->actingAs($customer)->get(route('backend.produk.export.excel'))->assertStatus(403);
         $this->actingAs($customer)->get(route('backend.pesanan.index'))->assertStatus(403);
         $this->actingAs($customer)->put(route('backend.user.update', $otherUser->id_user), [
@@ -198,7 +198,7 @@ class SecurityAccessControlTest extends TestCase
 
         $this->actingAs($admin)->get(route('backend.beranda'))->assertStatus(200);
         $this->actingAs($admin)->get(route('backend.produk.index'))->assertStatus(200);
-        $this->actingAs($admin)->get(route('backend.customer.index'))->assertStatus(200);
+        $this->actingAs($admin)->get(route('admin.customer.index'))->assertStatus(200);
 
         // Buat 2 iklan berstatus Menunggu Review
         $produkToApprove = $this->createTestProduk($customer->id_user, 'Menunggu Review');

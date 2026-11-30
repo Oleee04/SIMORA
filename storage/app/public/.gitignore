@@ -1,2 +1,7 @@
 *
 !.gitignore
+!no-image.png
+!img-produk/
+!img-produk/**
+!img-user/
+!img-user/img-default.jpg

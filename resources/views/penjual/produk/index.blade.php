@@ -4,6 +4,39 @@
 @section('page_title', 'Produk Saya (Unit Motor Showroom)')
 
 @section('content')
+<style>
+    .aksi-wrap {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+    }
+    .btn-hapus {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 6px 10px;
+        font-size: 12px;
+        font-weight: 700;
+        border-radius: 9px;
+        border: 1px solid rgba(225, 29, 46, .45);
+        background: rgba(225, 29, 46, .12);
+        color: #ff5b69;
+        cursor: pointer;
+        transition: .18s ease;
+    }
+    html[data-theme="light"] .btn-hapus {
+        color: #dc2626;
+        background: #fef2f2;
+        border-color: #fca5a5;
+    }
+    .btn-hapus:hover {
+        background: #dc2626;
+        border-color: #dc2626;
+        color: #fff;
+    }
+</style>
+
 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
     <div style="display:flex;gap:6px;flex-wrap:wrap;">
         <a href="{{ route('penjual.produk.index') }}" class="{{ $statusFilter === '' ? 'btn-dark' : 'btn-outline' }}" style="padding:7px 12px;font-size:12.5px;">
@@ -92,13 +125,27 @@
                         </td>
                         <td style="white-space:nowrap;">
                             @if (auth()->user()->is_verified && !in_array($p->status_iklan, ['Dipesan', 'Terjual'], true))
-                                <a href="{{ route('penjual.produk.edit', $p->id_produk) }}" class="btn-outline" style="padding:6px 10px;font-size:12px;">Edit</a>
-                                @if (in_array($p->status_iklan, ['Draft', 'Ditolak', 'Kedaluwarsa'], true))
-                                    <form action="{{ route('penjual.produk.submit_review', $p->id_produk) }}" method="POST" style="display:inline;">
+                                <div class="aksi-wrap">
+                                    <a href="{{ route('penjual.produk.edit', $p->id_produk) }}" class="btn-outline" style="padding:6px 10px;font-size:12px;">
+                                        <i class="fa-solid fa-pen"></i> Edit
+                                    </a>
+
+                                    @if (in_array($p->status_iklan, ['Draft', 'Ditolak', 'Kedaluwarsa'], true))
+                                        <form action="{{ route('penjual.produk.submit_review', $p->id_produk) }}" method="POST" style="display:inline;margin:0;">
+                                            @csrf
+                                            <button type="submit" class="btn-red" style="padding:6px 10px;font-size:12px;">Ajukan Review</button>
+                                        </form>
+                                    @endif
+
+                                    <form action="{{ route('penjual.produk.destroy', $p->id_produk) }}" method="POST" style="display:inline;margin:0;"
+                                          onsubmit="return confirm('Yakin ingin menghapus unit motor {{ addslashes($p->nama_motor) }}? Data dan foto akan dihapus permanen.');">
                                         @csrf
-                                        <button type="submit" class="btn-red" style="padding:6px 10px;font-size:12px;">Ajukan Review</button>
+                                        @method('DELETE')
+                                        <button type="submit" class="btn-hapus" title="Hapus Unit Motor">
+                                            <i class="fa-solid fa-trash"></i> Hapus
+                                        </button>
                                     </form>
-                                @endif
+                                </div>
                             @else
                                 <span style="font-size:12px;color:var(--muted);">Terkunci</span>
                             @endif

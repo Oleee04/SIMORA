@@ -166,6 +166,11 @@ class Produk extends Model
 
     public function gambar()
     {
-        return $this->hasMany(FotoProduk::class, 'id_produk'); 
+        return $this->hasMany(FotoProduk::class, 'id_produk', 'id_produk'); 
+    }
+
+    public function fotoProduk()
+    {
+        return $this->hasMany(FotoProduk::class, 'id_produk', 'id_produk');
     }
 }
