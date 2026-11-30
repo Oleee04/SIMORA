@@ -6,6 +6,70 @@
     $isPembeli = $uid === $percakapan->pembeli_id;
     $lawan = $isPembeli ? $percakapan->penjual : $percakapan->pembeli;
 @endphp
+<style>
+    .chat-box-panel {
+        background: #141418;
+        border: 1.5px solid rgba(255, 255, 255, 0.1);
+        border-radius: 16px;
+        padding: 18px;
+        margin-bottom: 16px;
+        max-height: 420px;
+        overflow-y: auto;
+    }
+    .chat-bubble {
+        max-width: 78%;
+        padding: 12px 15px;
+        border-radius: 14px;
+    }
+    .chat-bubble--mine {
+        background: #e11d2e !important;
+        color: #ffffff !important;
+    }
+    .chat-bubble--mine * {
+        color: #ffffff !important;
+    }
+    .chat-bubble--other {
+        background: #23232c !important;
+        color: #f3f4f6 !important;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .chat-bubble--other * {
+        color: #f3f4f6 !important;
+    }
+    .chat-bubble-meta {
+        font-size: 11.5px;
+        opacity: 0.8;
+        margin-bottom: 4px;
+        font-weight: 700;
+    }
+    .chat-offer-card {
+        margin-top: 8px;
+        padding: 8px 10px;
+        border-radius: 10px;
+        background: rgba(0, 0, 0, 0.22) !important;
+        border: 1px solid rgba(255, 255, 255, 0.2) !important;
+    }
+    html[data-theme="light"] .chat-box-panel {
+        background: #ffffff !important;
+        border-color: #e5e7eb !important;
+    }
+    html[data-theme="light"] .chat-bubble--mine {
+        background: #111827 !important;
+        color: #ffffff !important;
+    }
+    html[data-theme="light"] .chat-bubble--other {
+        background: #f1f5f9 !important;
+        color: #0f172a !important;
+        border-color: #e2e8f0 !important;
+    }
+    html[data-theme="light"] .chat-bubble--other * {
+        color: #0f172a !important;
+    }
+    html[data-theme="light"] .chat-bubble--other .chat-offer-card {
+        background: #ffffff !important;
+        border-color: #e2e8f0 !important;
+    }
+</style>
 <div class="produk-page" style="max-width: 960px; margin: 8px auto 36px;">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
         <div>
@@ -30,18 +94,18 @@
         <div class="alert alert-danger" style="border-radius:12px;">{{ session('error') }}</div>
     @endif
 
-    <div style="background:#fff;border:1.5px solid #e5e7eb;border-radius:16px;padding:18px;margin-bottom:16px;max-height:420px;overflow-y:auto;">
+    <div class="chat-box-panel">
         @forelse ($percakapan->pesans as $msg)
             @php $mine = $msg->pengirim_id === $uid; @endphp
             <div style="display:flex;justify-content:{{ $mine ? 'flex-end' : 'flex-start' }};margin-bottom:12px;">
-                <div style="max-width:78%;padding:12px 14px;border-radius:14px;background:{{ $mine ? '#111827' : '#f3f4f6' }};color:{{ $mine ? '#ffffff' : '#111827' }};">
-                    <div style="font-size:11.5px;opacity:.75;margin-bottom:4px;font-weight:700;">
+                <div class="chat-bubble {{ $mine ? 'chat-bubble--mine' : 'chat-bubble--other' }}">
+                    <div class="chat-bubble-meta">
                         {{ optional($msg->pengirim)->nama ?? 'Pengguna' }} • {{ optional($msg->created_at)->format('d/m H:i') }}
                     </div>
                     <div style="font-size:14.5px;line-height:1.5;">{{ $msg->isi }}</div>
 
                     @if ($msg->harga_tawaran)
-                        <div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:{{ $mine ? 'rgba(255,255,255,0.12)' : '#ffffff' }};border:1px solid {{ $mine ? 'rgba(255,255,255,0.2)' : '#e5e7eb' }};">
+                        <div class="chat-offer-card">
                             <div style="font-size:12px;font-weight:800;">Tawaran Harga: Rp {{ number_format($msg->harga_tawaran, 0, ',', '.') }}</div>
                             <div style="font-size:12px;margin-top:2px;">Status: <strong>{{ ucfirst($msg->status_tawaran ?? 'menunggu') }}</strong></div>
 
@@ -50,12 +114,12 @@
                                     <form action="{{ route('chat.offer.respond', $msg->id) }}" method="POST" style="margin:0;">
                                         @csrf
                                         <input type="hidden" name="keputusan" value="diterima">
-                                        <button type="submit" style="padding:5px 12px;border:none;border-radius:8px;background:#16a34a;color:#fff;font-size:12px;font-weight:800;cursor:pointer;">Terima Tawaran</button>
+                                        <button type="submit" style="padding:5px 12px;border:none;border-radius:8px;background:#16a34a;color:#fff !important;font-size:12px;font-weight:800;cursor:pointer;">Terima Tawaran</button>
                                     </form>
                                     <form action="{{ route('chat.offer.respond', $msg->id) }}" method="POST" style="margin:0;">
                                         @csrf
                                         <input type="hidden" name="keputusan" value="ditolak">
-                                        <button type="submit" style="padding:5px 12px;border:none;border-radius:8px;background:#dc2626;color:#fff;font-size:12px;font-weight:800;cursor:pointer;">Tolak</button>
+                                        <button type="submit" style="padding:5px 12px;border:none;border-radius:8px;background:#dc2626;color:#fff !important;font-size:12px;font-weight:800;cursor:pointer;">Tolak</button>
                                     </form>
                                 </div>
                             @endif
@@ -64,7 +128,7 @@
                 </div>
             </div>
         @empty
-            <p style="text-align:center;color:#64748b;margin:20px 0;">Mulai percakapan dengan mengirim pesan atau tawaran harga di bawah ini.</p>
+            <p style="text-align:center;color:#94a3b8;margin:20px 0;">Mulai percakapan dengan mengirim pesan atau tawaran harga di bawah ini.</p>
         @endforelse
     </div>
 
