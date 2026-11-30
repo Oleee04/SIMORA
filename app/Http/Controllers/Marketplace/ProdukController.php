@@ -629,18 +629,41 @@ class ProdukController extends Controller
             ->with('success', 'Iklan motor "' . $produk->nama_motor . '" telah ditolak.');
     }
 
-    private function resolveModel3dUrl(?string $model3d): ?string
+    private function resolveModel3dUrl(?string $model3d, ?Produk $unit = null): ?string
     {
         $val = trim((string) $model3d);
-        if ($val === '' || strtolower($val) === 'none') {
+        if (strtolower($val) === 'none') {
             return null;
         }
-        if (is_file(public_path('models/' . $val))) {
-            return asset('models/' . $val);
+        if ($val !== '') {
+            $trimmed = ltrim($val, '/');
+            if (is_file(public_path($trimmed))) {
+                return asset($trimmed);
+            }
+            if (is_file(public_path('models/' . $trimmed))) {
+                return asset('models/' . $trimmed);
+            }
+            if (is_file(public_path('frontend/models/' . $trimmed))) {
+                return asset('frontend/models/' . $trimmed);
+            }
         }
-        if (is_file(public_path('frontend/models/' . $val))) {
-            return asset('frontend/models/' . $val);
+
+        // Fallback otomatis ke model 3D bawaan sesuai tipe/nama motor agar semua unit bisa diputar 360°
+        if ($unit) {
+            $haystack = strtolower(trim(($unit->tipe ?? '') . ' ' . ($unit->nama_motor ?? '') . ' ' . ($unit->model_motor ?? '')));
+            if (preg_match('/sport|naked|trail|cbr|r15|r25|ninja|gsx|vixion|klx|crf|mt-?15|mt-?25|cb150|satria|sonic|w175|xsr|verza|byson|ducati|zx/', $haystack)) {
+                $fallback = 'frontend/models/sport.glb';
+            } elseif (preg_match('/bebek|cub|supra|revo|vega|jupiter|mx\s?king|smash|shogun|blade|karisma|astrea/', $haystack)) {
+                $fallback = 'frontend/models/bebek.glb';
+            } else {
+                $fallback = 'frontend/models/matic.glb';
+            }
+
+            if (is_file(public_path($fallback))) {
+                return asset($fallback);
+            }
         }
+
         return null;
     }
 
@@ -687,7 +710,7 @@ class ProdukController extends Controller
             'kota_penjual' => $unit->kota_penjual ?: (optional(optional($unit->user)->showroomProfile)->kota ?: 'Indonesia'),
             'deskripsi' => $unit->deskripsi_publik ? strip_tags($unit->deskripsi_publik) : 'Motor siap pakai. Silakan lakukan Janji Cek langsung di showroom sebelum checkout.',
             'photos' => $photos,
-            'model_3d_url' => $this->resolveModel3dUrl($unit->model_3d),
+            'model_3d_url' => $this->resolveModel3dUrl($unit->model_3d, $unit),
             'detail_url' => route('produk.detail', $unit->id_produk),
             'cart_url' => route('order.addToCart', $unit->id_produk),
             'chat_url' => route('chat.start', $unit->id_produk),

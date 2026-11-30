@@ -350,7 +350,7 @@
                     </button>
                     <button type="button" class="dp-tab-btn" id="tab3dBtn" role="tab" aria-selected="false"
                         style="{{ $activePayload['model_3d_url'] ? '' : 'display:none;' }}">
-                        <i class="fa fa-cube"></i> 3D
+                        <i class="fa fa-cube"></i> 3D Putar 360°
                     </button>
                 </div>
                 <span class="mp-badge mp-badge--black" id="dpMerkBadge">{{ $activePayload['merk'] }}</span>
@@ -375,13 +375,14 @@
             <div class="dp-3d-wrap" id="panel3d">
                 <div class="dp-3d-loading" id="dp3dLoading">Memuat model 3D...</div>
                 <div class="dp-3d-controls">
+                    <button type="button" class="dp-3d-ctrl-btn" id="btn3dAutoRotate" title="Putar / Jeda 360°">Jeda Putar</button>
                     <button type="button" class="dp-3d-ctrl-btn" id="btn3dZoomIn" title="Perbesar">+</button>
                     <button type="button" class="dp-3d-ctrl-btn" id="btn3dZoomOut" title="Perkecil">−</button>
                     <button type="button" class="dp-3d-ctrl-btn" id="btn3dReset" title="Reset Sudut">Reset</button>
                 </div>
                 <canvas id="dp3dCanvas" class="dp-3d-canvas"></canvas>
                 <div class="dp-3d-disclaimer">
-                    <i class="fa fa-info-circle"></i> 3D hanya ilustrasi, kondisi asli lihat foto
+                    <i class="fa fa-arrows"></i> Geser untuk putar 360° • Scroll untuk zoom (3D ilustrasi, kondisi asli lihat foto)
                 </div>
             </div>
         </div>
@@ -651,10 +652,21 @@ document.addEventListener('DOMContentLoaded', function () {
 
         controls = new THREE.OrbitControls(camera, renderer.domElement);
         controls.enableDamping = true;
+        controls.dampingFactor = 0.07;
         controls.enablePan = false;
+        controls.autoRotate = true;
+        controls.autoRotateSpeed = 1.8;
         controls.minDistance = 1.2;
         controls.maxDistance = 6.5;
         controls.target.set(0, 0.55, 0);
+
+        const btnAutoRotate = document.getElementById('btn3dAutoRotate');
+        if (btnAutoRotate) {
+            btnAutoRotate.addEventListener('click', () => {
+                controls.autoRotate = !controls.autoRotate;
+                btnAutoRotate.textContent = controls.autoRotate ? 'Jeda Putar' : 'Putar 360°';
+            });
+        }
 
         document.getElementById('btn3dZoomIn').addEventListener('click', () => {
             camera.position.multiplyScalar(0.85);
