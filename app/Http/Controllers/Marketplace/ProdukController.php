@@ -631,60 +631,6 @@ class ProdukController extends Controller
 
     private function resolveModel3dUrl(?string $model3d, ?Produk $unit = null): ?string
     {
-        $val = trim((string) $model3d);
-        if (strtolower($val) === 'none') {
-            return null;
-        }
-        if ($val !== '') {
-            $trimmed = ltrim($val, '/');
-            if (is_file(public_path($trimmed))) {
-                return asset($trimmed);
-            }
-            if (is_file(public_path('models/' . $trimmed))) {
-                return asset('models/' . $trimmed);
-            }
-            if (is_file(public_path('frontend/models/' . $trimmed))) {
-                return asset('frontend/models/' . $trimmed);
-            }
-        }
-
-        // Fallback otomatis ke model 3D bawaan sesuai model/tipe motor agar semua unit bisa diputar 360°
-        if ($unit) {
-            $haystack = strtolower(trim(($unit->nama_motor ?? '') . ' ' . ($unit->model_motor ?? '') . ' ' . ($unit->tipe ?? '')));
-
-            $specificMap = [
-                '/\br15\b|\br25\b|\br1m\b|\br6\b/'         => 'frontend/models/r15.glb',
-                '/\bcbr\b|\bcb150r\b/'                     => 'frontend/models/cbr.glb',
-                '/\bnmax\b|\baerox\b|\blexi\b|\bxmax\b/'   => 'frontend/models/nmax.glb',
-                '/\bpcx\b|\badv\b/'                        => 'frontend/models/pcx.glb',
-                '/\bscoopy\b|\bvespa\b|\bfazzio\b|\bfilano\b|\bstylo\b|\bgenio\b/' => 'frontend/models/scoopy.glb',
-                '/\bvario\b|\bclick\b/'                    => 'frontend/models/vario.glb',
-                '/\bbeat\b|\bmio\b|\bgear\b|\bfreego\b/'   => 'frontend/models/beat.glb',
-            ];
-
-            $fallback = null;
-            foreach ($specificMap as $pattern => $path) {
-                if (preg_match($pattern, $haystack) && is_file(public_path($path))) {
-                    $fallback = $path;
-                    break;
-                }
-            }
-
-            if ($fallback === null) {
-                if (preg_match('/sport|naked|trail|ninja|gsx|vixion|klx|crf|mt-?15|mt-?25|satria|sonic|w175|xsr|verza|byson|ducati|zx/', $haystack)) {
-                    $fallback = 'frontend/models/sport.glb';
-                } elseif (preg_match('/bebek|cub|supra|revo|vega|jupiter|mx\s?king|smash|shogun|blade|karisma|astrea/', $haystack)) {
-                    $fallback = 'frontend/models/bebek.glb';
-                } else {
-                    $fallback = 'frontend/models/matic.glb';
-                }
-            }
-
-            if (is_file(public_path($fallback))) {
-                return asset($fallback);
-            }
-        }
-
         return null;
     }
 

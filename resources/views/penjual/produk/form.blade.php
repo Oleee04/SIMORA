@@ -73,7 +73,7 @@
                 <input type="text" name="warna" class="form-control" value="{{ old('warna', optional($produk)->warna) }}" placeholder="Contoh: Merah, Hitam, Biru, Silver" required>
             </div>
             <div class="form-group">
-                <label>Kode Warna (untuk Preview &amp; 3D)</label>
+                <label>Kode Warna (untuk Preview)</label>
                 <input type="color" name="warna_hex" class="form-control" style="height:42px;padding:4px;" value="{{ old('warna_hex', optional($produk)->warna_hex ?? '#dc2626') }}">
             </div>
             <div class="form-group">
@@ -145,7 +145,7 @@
         </div>
 
         <h4 style="margin:20px 0 12px;font-size:15px;font-weight:800;border-bottom:1px solid var(--border);padding-bottom:8px;">
-            3. Foto Asli Unit &amp; Model 3D (Opsional)
+            3. Foto Asli Unit
         </h4>
         <div class="form-grid">
             <div class="form-group">
@@ -158,27 +158,6 @@
             <div class="form-group">
                 <label>Foto Tambahan / Galeri (maks 6 foto, masing-masing 2MB)</label>
                 <input type="file" name="foto_tambahan[]" class="form-control" accept=".jpg,.jpeg,.png,.webp" multiple>
-            </div>
-        </div>
-
-        <div class="form-grid">
-            <div class="form-group">
-                <label>Upload Model 3D (.glb / .gltf, maks 15MB, opsional)</label>
-                <input type="file" name="model_3d_file" class="form-control" accept=".glb,.gltf">
-            </div>
-            <div class="form-group">
-                <label>Atau Pilih Preset Model 3D Tersedia</label>
-                <select name="model_3d" class="form-control">
-                    <option value="">-- Tanpa Model 3D --</option>
-                    @foreach ($availableModels as $mdl)
-                        <option value="{{ $mdl }}" {{ old('model_3d', optional($produk)->model_3d) === $mdl ? 'selected' : '' }}>{{ $mdl }}</option>
-                    @endforeach
-                </select>
-                @if ($mode === 'edit' && $produk->model_3d)
-                    <label style="font-size:12px;color:var(--red);margin-top:4px;display:inline-flex;align-items:center;gap:6px;">
-                        <input type="checkbox" name="hapus_model_3d" value="1"> Hapus model 3D dari unit ini
-                    </label>
-                @endif
             </div>
         </div>
 

@@ -69,7 +69,7 @@
                 <tr>
                     <th>Unit Motor</th>
                     <th>Model &amp; Warna</th>
-                    <th>3D &amp; Surat</th>
+                    <th>Dokumen Surat</th>
                     <th>Harga</th>
                     <th>Status</th>
                     <th>Aksi</th>
@@ -104,17 +104,12 @@
                             </div>
                         </td>
                         <td style="font-size:12px;">
-                            <div>
-                                @if ($p->model_3d)
-                                    <span class="badge-pill badge-blue">3D Aktif</span>
-                                @else
-                                    <span class="badge-pill badge-gray">Tanpa 3D</span>
-                                @endif
-                            </div>
                             @if ($p->dokumen_surat)
-                                <a href="{{ route('produk.dokumen', $p->id_produk) }}" target="_blank" style="color:var(--red);font-weight:700;display:inline-block;margin-top:4px;">
+                                <a href="{{ route('produk.dokumen', $p->id_produk) }}" target="_blank" style="color:var(--red);font-weight:700;display:inline-block;">
                                     Lihat Dokumen
                                 </a>
+                            @else
+                                <span style="color:var(--muted);">-</span>
                             @endif
                         </td>
                         <td style="font-weight:800;white-space:nowrap;">Rp {{ number_format($p->harga, 0, ',', '.') }}</td>
