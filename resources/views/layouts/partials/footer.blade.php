@@ -4,8 +4,7 @@
 
             <div class="footer-about">
                 <div class="footer-brand">
-                    <img src="{{ asset('image/simora-logo-dark.svg') }}" alt="SIMORA Logo" class="simora-logo-dark" style="width:auto;height:48px;padding:0;background:transparent;">
-                    <img src="{{ asset('image/simora-logo-light.svg') }}" alt="SIMORA Logo" class="simora-logo-light" style="width:auto;height:48px;padding:0;background:transparent;">
+                    <img src="{{ asset('image/simora-logo-dark.svg') }}" alt="SIMORA Logo" style="width:auto;height:48px;padding:0;background:transparent;display:block;">
                 </div>
 
                 <p class="footer-desc">
