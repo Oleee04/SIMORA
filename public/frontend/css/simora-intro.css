@@ -65,12 +65,19 @@ body.simora-intro-lock {
     pointer-events: none;
 }
 
-/* Skip Button ("Lewati") */
-.simora-intro-skip {
+/* Top Controls ("Suara Motor" + "Lewati") */
+.simora-intro-controls {
     position: absolute;
     top: 22px;
     right: 24px;
     z-index: 10;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.simora-intro-sound,
+.simora-intro-skip {
     display: inline-flex;
     align-items: center;
     gap: 7px;
@@ -89,6 +96,18 @@ body.simora-intro-lock {
     transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
 }
 
+.simora-intro-sound.needs-unlock {
+    border-color: rgba(225, 29, 46, 0.72);
+    background: rgba(225, 29, 46, 0.2);
+    color: #ffffff;
+}
+
+.simora-intro-sound.is-muted {
+    opacity: 0.72;
+}
+
+.simora-intro-sound:hover,
+.simora-intro-sound:focus-visible,
 .simora-intro-skip:hover,
 .simora-intro-skip:focus-visible {
     background: rgba(225, 29, 46, 0.22);
@@ -97,6 +116,7 @@ body.simora-intro-lock {
     outline: none;
 }
 
+.simora-intro-sound:active,
 .simora-intro-skip:active {
     transform: scale(0.97);
 }
@@ -487,11 +507,15 @@ html body.simora-marketplace .simora-intro p.simora-intro-tagline,
 
 /* Mobile Adjustments */
 @media (max-width: 600px) {
-    .simora-intro-skip {
+    .simora-intro-controls {
         top: 14px;
         right: 14px;
-        padding: 7px 14px;
-        font-size: 12px;
+        gap: 6px;
+    }
+    .simora-intro-sound,
+    .simora-intro-skip {
+        padding: 7px 12px;
+        font-size: 11.5px;
     }
     .simora-intro-brand {
         margin-top: -8px;

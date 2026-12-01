@@ -20,9 +20,16 @@
         })();
     </script>
 
-    <button type="button" class="simora-intro-skip" id="simoraIntroSkip" aria-label="Lewati intro">
-        Lewati <i class="fa fa-angle-right" aria-hidden="true"></i>
-    </button>
+    <div class="simora-intro-controls">
+        <button type="button" class="simora-intro-sound" id="simoraIntroSound" aria-label="Nyalakan atau matikan suara motor" aria-pressed="true">
+            <i class="fa fa-volume-up" aria-hidden="true"></i>
+            <span class="simora-intro-sound-label">Suara Motor</span>
+        </button>
+
+        <button type="button" class="simora-intro-skip" id="simoraIntroSkip" aria-label="Lewati intro">
+            Lewati <i class="fa fa-angle-right" aria-hidden="true"></i>
+        </button>
+    </div>
 
     <div class="simora-intro-aura" aria-hidden="true"></div>
     <div class="simora-intro-floor" aria-hidden="true"></div>
