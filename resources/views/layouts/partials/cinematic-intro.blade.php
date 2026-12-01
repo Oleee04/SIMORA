@@ -1,9 +1,12 @@
 @php
     $introBikeUrl = asset('image/hero-bike-popout.png');
+    $introAudioFile = public_path('frontend/audio/motor-intro.mp3');
+    $introAudioUrl = asset('frontend/audio/motor-intro.mp3') . '?v=' . (file_exists($introAudioFile) ? filemtime($introAudioFile) : 1);
 @endphp
 
 <div class="simora-intro" id="simoraIntro" role="dialog" aria-modal="true" aria-label="Intro SIMORA"
      data-bike-src="{{ $introBikeUrl }}"
+     data-audio-src="{{ $introAudioUrl }}"
      style="--intro-bike-mask: url('{{ $introBikeUrl }}');">
     <script>
         (function() {
