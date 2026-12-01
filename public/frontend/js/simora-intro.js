@@ -11,8 +11,8 @@
 
     var SESSION_KEY = 'simora_intro_seen';
     var MUTE_KEY = 'simora_intro_muted';
-    var TOTAL_DURATION_MS = 3550;       // Fade-out begins at ~3.55s (total ~4.1s with fade)
-    var REDUCED_DURATION_MS = 1600;     // Short static display when reduce-motion is enabled
+    var TOTAL_DURATION_MS = 9350;       // Fade-out begins at ~9.35s (total ~10.0s with fade)
+    var REDUCED_DURATION_MS = 2400;     // Short static display when reduce-motion is enabled
     var LOAD_TIMEOUT_MS = 4500;         // Failsafe if image stalls
 
     var overlay = document.getElementById('simoraIntro');
@@ -126,22 +126,27 @@
             exhaustFilter.type = 'lowpass';
             exhaustFilter.Q.setValueAtTime(2.6, now);
             exhaustFilter.frequency.setValueAtTime(220, now);
-            exhaustFilter.frequency.linearRampToValueAtTime(340, now + 0.45);
-            exhaustFilter.frequency.exponentialRampToValueAtTime(2100, now + 1.65);
-            exhaustFilter.frequency.exponentialRampToValueAtTime(1600, now + 2.15);
-            exhaustFilter.frequency.exponentialRampToValueAtTime(360, now + 3.25);
+            exhaustFilter.frequency.linearRampToValueAtTime(340, now + 0.6);
+            exhaustFilter.frequency.exponentialRampToValueAtTime(1750, now + 2.9);
+            exhaustFilter.frequency.exponentialRampToValueAtTime(420, now + 4.3);
+            exhaustFilter.frequency.exponentialRampToValueAtTime(2250, now + 6.4);
+            exhaustFilter.frequency.exponentialRampToValueAtTime(1700, now + 7.1);
+            exhaustFilter.frequency.exponentialRampToValueAtTime(340, now + 9.0);
 
             shaper.connect(exhaustFilter);
             exhaustFilter.connect(masterGain);
 
-            // Fundamental + detuned harmonic oscillators (RPM curve: crank -> idle -> rev -> decel)
+            // Fundamental + detuned harmonic oscillators (10s curve: crank -> idle -> rev 1 -> idle -> rev 2 -> decel)
             function scheduleRpmCurve(osc, multiplier) {
                 osc.frequency.setValueAtTime(26 * multiplier, now);
-                osc.frequency.exponentialRampToValueAtTime(52 * multiplier, now + 0.32); // ignition catch
-                osc.frequency.linearRampToValueAtTime(56 * multiplier, now + 0.78);      // warm idle
-                osc.frequency.exponentialRampToValueAtTime(235 * multiplier, now + 1.65); // throttle rev up
-                osc.frequency.linearRampToValueAtTime(215 * multiplier, now + 2.05);     // peak hold
-                osc.frequency.exponentialRampToValueAtTime(64 * multiplier, now + 3.25);  // decel overrun
+                osc.frequency.exponentialRampToValueAtTime(52 * multiplier, now + 0.45); // ignition catch
+                osc.frequency.linearRampToValueAtTime(56 * multiplier, now + 1.55);      // warm idle
+                osc.frequency.exponentialRampToValueAtTime(195 * multiplier, now + 2.95); // first rev
+                osc.frequency.exponentialRampToValueAtTime(64 * multiplier, now + 4.35);  // drop to idle
+                osc.frequency.linearRampToValueAtTime(60 * multiplier, now + 4.85);       // idle hold
+                osc.frequency.exponentialRampToValueAtTime(245 * multiplier, now + 6.45); // second deep rev
+                osc.frequency.linearRampToValueAtTime(220 * multiplier, now + 7.15);      // peak hold
+                osc.frequency.exponentialRampToValueAtTime(62 * multiplier, now + 9.05);  // decel overrun
             }
 
             var oscPrimary = audioCtx.createOscillator();
@@ -169,7 +174,7 @@
             gSub.connect(exhaustFilter);
 
             // Subtle exhaust air / decel burble noise
-            var noiseSize = Math.floor(audioCtx.sampleRate * 3.6);
+            var noiseSize = Math.floor(audioCtx.sampleRate * 9.5);
             var noiseBuffer = audioCtx.createBuffer(1, noiseSize, audioCtx.sampleRate);
             var output = noiseBuffer.getChannelData(0);
             for (var i = 0; i < noiseSize; i++) {
@@ -181,32 +186,38 @@
             var noiseFilter = audioCtx.createBiquadFilter();
             noiseFilter.type = 'bandpass';
             noiseFilter.frequency.setValueAtTime(420, now);
-            noiseFilter.frequency.linearRampToValueAtTime(950, now + 1.65);
-            noiseFilter.frequency.linearRampToValueAtTime(340, now + 3.25);
+            noiseFilter.frequency.linearRampToValueAtTime(860, now + 2.95);
+            noiseFilter.frequency.linearRampToValueAtTime(440, now + 4.4);
+            noiseFilter.frequency.linearRampToValueAtTime(1020, now + 6.45);
+            noiseFilter.frequency.linearRampToValueAtTime(340, now + 9.05);
             noiseFilter.Q.setValueAtTime(1.4, now);
 
             var noiseGain = audioCtx.createGain();
             noiseGain.gain.setValueAtTime(0.08, now);
-            noiseGain.gain.linearRampToValueAtTime(0.18, now + 1.65);
-            noiseGain.gain.linearRampToValueAtTime(0.09, now + 3.25);
+            noiseGain.gain.linearRampToValueAtTime(0.16, now + 2.95);
+            noiseGain.gain.linearRampToValueAtTime(0.09, now + 4.4);
+            noiseGain.gain.linearRampToValueAtTime(0.19, now + 6.45);
+            noiseGain.gain.linearRampToValueAtTime(0.08, now + 9.05);
 
             noiseSrc.connect(noiseFilter);
             noiseFilter.connect(noiseGain);
             noiseGain.connect(masterGain);
 
-            // Overall volume envelope
-            masterGain.gain.exponentialRampToValueAtTime(0.22, now + 0.18);
-            masterGain.gain.setValueAtTime(0.22, now + 0.78);
-            masterGain.gain.linearRampToValueAtTime(0.32, now + 1.65);
-            masterGain.gain.linearRampToValueAtTime(0.16, now + 2.75);
-            masterGain.gain.exponentialRampToValueAtTime(0.0001, now + 3.5);
+            // Overall volume envelope across 9.35s
+            masterGain.gain.exponentialRampToValueAtTime(0.22, now + 0.25);
+            masterGain.gain.setValueAtTime(0.22, now + 1.55);
+            masterGain.gain.linearRampToValueAtTime(0.29, now + 2.95);
+            masterGain.gain.linearRampToValueAtTime(0.20, now + 4.4);
+            masterGain.gain.linearRampToValueAtTime(0.32, now + 6.45);
+            masterGain.gain.linearRampToValueAtTime(0.16, now + 8.3);
+            masterGain.gain.exponentialRampToValueAtTime(0.0001, now + 9.35);
 
             oscPrimary.start(now);
             oscDetune.start(now);
             oscSub.start(now);
             noiseSrc.start(now);
 
-            var stopAt = now + 3.55;
+            var stopAt = now + 9.4;
             oscPrimary.stop(stopAt);
             oscDetune.stop(stopAt);
             oscSub.stop(stopAt);

@@ -350,53 +350,55 @@ html body.simora-marketplace .simora-intro p.simora-intro-tagline,
 
 /* ==========================================================================
    ANIMATION TIMELINE (Triggered when .is-playing is added after image preload)
-   Total visual reveal ~3.4s, exit fade at 3.55s (total ~4.0s)
+   Total visual showcase ~9.35s, exit fade at 9.35s (total ~10.0s)
    ========================================================================== */
 
 .simora-intro.is-playing .simora-intro-aura {
-    animation: simoraAuraIn 2.2s cubic-bezier(0.22, 1, 0.36, 1) 0.2s forwards;
+    animation:
+        simoraAuraIn 2.8s cubic-bezier(0.22, 1, 0.36, 1) 0.2s forwards,
+        simoraAuraPulse 3.2s ease-in-out 3.0s infinite alternate;
 }
 
 .simora-intro.is-playing .simora-intro-floor {
-    animation: simoraFadeIn 1.1s ease 1.45s forwards;
+    animation: simoraFadeIn 1.5s ease 1.9s forwards;
 }
 
 /* Stage 2 + 4: Silhouette appears -> subtle zoom-in to native 1.0 */
 .simora-intro.is-playing .simora-intro-bike-wrap {
-    animation: simoraBikeReveal 2.35s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards;
+    animation: simoraBikeReveal 4.2s cubic-bezier(0.22, 1, 0.36, 1) 0.2s forwards;
 }
 
 /* Stage 2 -> Stage 4: Dark silhouette -> Full illumination during light sweep */
 .simora-intro.is-playing .simora-intro-bike-img {
-    animation: simoraBikeLightUp 2.35s cubic-bezier(0.25, 0.8, 0.25, 1) 0.15s forwards;
+    animation: simoraBikeLightUp 4.2s cubic-bezier(0.25, 0.8, 0.25, 1) 0.2s forwards;
 }
 
 /* Stage 3: Headlight ignites with glow pulse */
 .simora-intro.is-playing .simora-intro-headlight {
-    animation: simoraHeadlightOn 1.45s cubic-bezier(0.16, 1, 0.3, 1) 0.72s forwards;
+    animation: simoraHeadlightOn 2.6s cubic-bezier(0.16, 1, 0.3, 1) 1.0s forwards;
 }
 
 /* Stage 4: Light sweep strictly masked to motorcycle body */
 .simora-intro.is-playing .simora-intro-sweep::before {
-    animation: simoraBodySweep 1.15s cubic-bezier(0.37, 0, 0.2, 1) 1.22s forwards;
+    animation: simoraBodySweep 2.1s cubic-bezier(0.37, 0, 0.2, 1) 1.8s forwards;
 }
 
 /* Stage 5: Ground shadow & soft reflection under wheels */
 .simora-intro.is-playing .simora-intro-shadow {
-    animation: simoraShadowIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) 1.62s forwards;
+    animation: simoraShadowIn 1.3s cubic-bezier(0.22, 1, 0.36, 1) 2.4s forwards;
 }
 
 .simora-intro.is-playing .simora-intro-reflection-wrap {
-    animation: simoraReflectionIn 0.9s ease 1.72s forwards;
+    animation: simoraReflectionIn 1.4s ease 2.6s forwards;
 }
 
 /* Stage 6: Brand title + tagline appear */
 .simora-intro.is-playing .simora-intro-brand {
-    animation: simoraBrandIn 0.78s cubic-bezier(0.22, 1, 0.36, 1) 2.02s forwards;
+    animation: simoraBrandIn 1.1s cubic-bezier(0.22, 1, 0.36, 1) 3.1s forwards;
 }
 
 .simora-intro.is-playing .simora-intro-divider {
-    animation: simoraDividerIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) 2.22s forwards;
+    animation: simoraDividerIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) 3.5s forwards;
 }
 
 /* Keyframes */
@@ -404,6 +406,11 @@ html body.simora-marketplace .simora-intro p.simora-intro-tagline,
     0%   { opacity: 0; transform: scale(0.84); }
     45%  { opacity: 0.55; transform: scale(0.95); }
     100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes simoraAuraPulse {
+    from { opacity: 0.78; transform: scale(0.98); }
+    to   { opacity: 1; transform: scale(1.06); }
 }
 
 @keyframes simoraFadeIn {
