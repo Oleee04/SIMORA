@@ -34,6 +34,9 @@ php artisan config:clear || true
 php artisan route:clear || true
 php artisan view:clear || true
 
+# Run pending database migrations safely
+php artisan migrate --force || true
+
 # One-time idempotent showroom rebalance (Menteng: 5, Dadap: 5)
 php artisan simora:rebalance-showrooms || true
 

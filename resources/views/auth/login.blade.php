@@ -1036,7 +1036,7 @@
                         <input type="checkbox" name="remember">
                         Ingat Saya
                     </label>
-                    <a href="javascript:void(0)" class="forgot-link" onclick="alert('Silakan hubungi tim Administrator SIMORA via WhatsApp / Support untuk bantuan reset kata sandi.');">
+                    <a href="{{ route('password.request') }}" class="forgot-link">
                         Lupa password?
                     </a>
                 </div>

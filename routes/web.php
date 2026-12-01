@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Http; 
 use App\Http\Controllers\Marketplace\BerandaController; 
+use App\Http\Controllers\Auth\ForgotPasswordOtpController;
 use App\Http\Controllers\Auth\LoginController; 
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Marketplace\ProdukController;
@@ -317,6 +318,12 @@ Route::get('/penjual/{id_user}', [MarketplaceInteraksiController::class, 'profil
 // Unified Login Routes (Admin & Customer satu pintu)
 Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
 Route::post('/login', [LoginController::class, 'authenticate'])->middleware('throttle:15,1')->name('login.post');
+
+// Lupa Password via OTP Email
+Route::get('/lupa-password', [ForgotPasswordOtpController::class, 'showRequestForm'])->name('password.request');
+Route::post('/lupa-password/kirim-otp', [ForgotPasswordOtpController::class, 'sendOtp'])->middleware('throttle:5,1')->name('password.email');
+Route::get('/lupa-password/verifikasi', [ForgotPasswordOtpController::class, 'showResetForm'])->name('password.reset.form');
+Route::post('/lupa-password/verifikasi', [ForgotPasswordOtpController::class, 'resetPassword'])->middleware('throttle:10,1')->name('password.reset.update');
 
 // Kompatibilitas alias rute
 Route::get('/customer-login', function () {

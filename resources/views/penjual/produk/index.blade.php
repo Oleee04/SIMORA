@@ -86,7 +86,7 @@
                                 <div>
                                     <strong>{{ $p->nama_motor }}</strong>
                                     <div style="font-size:12px;color:var(--muted);">
-                                        {{ $p->merk }} • {{ $p->tahun }} • {{ number_format($p->km, 0, ',', '.') }} km • {{ $p->kapasitas_mesin }} cc
+                                        {{ $p->merk }} • {{ $p->tahun }} • {{ number_format((float) ($p->km ?? 0), 0, ',', '.') }} km • {{ $p->kapasitas_mesin }} cc
                                     </div>
                                     @if ($p->alasan_tolak)
                                         <div style="font-size:12px;color:var(--red);font-weight:700;margin-top:2px;">
@@ -112,7 +112,7 @@
                                 <span style="color:var(--muted);">-</span>
                             @endif
                         </td>
-                        <td style="font-weight:800;white-space:nowrap;">Rp {{ number_format($p->harga, 0, ',', '.') }}</td>
+                        <td style="font-weight:800;white-space:nowrap;">Rp {{ number_format((float) ($p->harga ?? 0), 0, ',', '.') }}</td>
                         <td>
                             <span class="badge-pill {{ $p->status_iklan === 'Tayang' ? 'badge-green' : ($p->status_iklan === 'Ditolak' ? 'badge-red' : ($p->status_iklan === 'Menunggu Review' ? 'badge-yellow' : 'badge-gray')) }}">
                                 {{ $p->status_iklan }}

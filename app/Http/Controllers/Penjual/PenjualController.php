@@ -284,14 +284,16 @@ class PenjualController extends Controller
             FileSecurityService::validate3dModel($request->file('model_3d_file'), 15, 'model_3d_file');
         }
         if ($request->hasFile('foto_tambahan')) {
-            foreach ($request->file('foto_tambahan') as $idx => $extra) {
-                FileSecurityService::validateImage($extra, 2048, 'foto_tambahan.' . $idx);
+            foreach (\Illuminate\Support\Arr::wrap($request->file('foto_tambahan')) as $idx => $extra) {
+                if ($extra) {
+                    FileSecurityService::validateImage($extra, 2048, 'foto_tambahan.' . $idx);
+                }
             }
         }
 
         // Upload foto utama
         $dirProduk = 'storage/img-produk/';
-        $fotoName = date('YmdHis') . '_' . uniqid() . '.' . strtolower($fotoUtama->getClientOriginalExtension());
+        $fotoName = date('YmdHis') . '_' . uniqid() . '.' . (strtolower($fotoUtama->getClientOriginalExtension()) ?: 'jpg');
         ImageHelper::uploadAndResize($fotoUtama, $dirProduk, $fotoName, 800, 600);
 
         // Upload dokumen surat privat (disimpan di disk local / private, bukan public)
@@ -309,24 +311,26 @@ class PenjualController extends Controller
         $statusIklan = ($validated['aksi'] ?? 'review') === 'draft' ? 'Draft' : 'Menunggu Review';
         $idProduk = $this->generateProdukId($validated['merk']);
 
-        $namaMotor = trim($validated['nama_motor']);
-        $modelMotor = trim($validated['model_motor']);
+        $namaMotor = trim((string) $validated['nama_motor']);
+        $modelMotor = trim((string) $validated['model_motor']);
+        $namaPenjual = Str::limit(trim((string) ($profile->nama_showroom ?: $user->nama)), 150, '');
+        $kontakPenjual = Str::limit(trim((string) ($profile->kontak_wa ?: $user->hp)), 30, '');
 
         $produk = Produk::create([
             'id_produk' => $idProduk,
             'id_user' => $user->id_user,
             'jenis_iklan' => 'Showroom',
-            'nama_penjual' => $profile->nama_showroom ?: $user->nama,
-            'kota_penjual' => $validated['kota'],
-            'kontak_penjual' => $profile->kontak_wa ?: $user->hp,
+            'nama_penjual' => $namaPenjual,
+            'kota_penjual' => trim((string) $validated['kota']),
+            'kontak_penjual' => $kontakPenjual ?: null,
             'nama_motor' => $namaMotor,
             'merk' => $validated['merk'],
             'merk_id' => $merkRecord ? $merkRecord->id : null,
             'model_motor' => $modelMotor,
-            'tipe' => $validated['tipe'] ?: 'Standar',
+            'tipe' => ($validated['tipe'] ?? null) ?: 'Standar',
             'transmisi' => $validated['transmisi'],
-            'warna' => trim($validated['warna']),
-            'warna_hex' => $validated['warna_hex'] ?: '#111827',
+            'warna' => trim((string) $validated['warna']),
+            'warna_hex' => ($validated['warna_hex'] ?? null) ?: '#111827',
             'tahun' => $validated['tahun'],
             'kapasitas_mesin' => $validated['kapasitas_mesin'],
             'km' => $validated['km'],
@@ -335,7 +339,7 @@ class PenjualController extends Controller
             'ada_stnk' => $request->boolean('ada_stnk'),
             'ada_bpkb' => $request->boolean('ada_bpkb'),
             'ada_faktur' => $request->boolean('ada_faktur'),
-            'nomor_rangka' => $validated['nomor_rangka'] ? strtoupper(trim($validated['nomor_rangka'])) : null,
+            'nomor_rangka' => !empty($validated['nomor_rangka']) ? strtoupper(trim((string) $validated['nomor_rangka'])) : null,
             'dokumen_surat' => $dokumenPath,
             'harga' => $validated['harga'],
             'harga_nego' => $request->boolean('harga_nego', false),
@@ -348,8 +352,11 @@ class PenjualController extends Controller
 
         // Upload foto galeri tambahan jika ada
         if ($request->hasFile('foto_tambahan')) {
-            foreach ($request->file('foto_tambahan') as $extra) {
-                $extraName = date('YmdHis') . '_' . uniqid() . '.' . strtolower($extra->getClientOriginalExtension());
+            foreach (\Illuminate\Support\Arr::wrap($request->file('foto_tambahan')) as $extra) {
+                if (!$extra) {
+                    continue;
+                }
+                $extraName = date('YmdHis') . '_' . uniqid() . '.' . (strtolower($extra->getClientOriginalExtension()) ?: 'jpg');
                 ImageHelper::uploadAndResize($extra, $dirProduk, $extraName, 800, 600);
                 FotoProduk::create([
                     'id_produk' => $produk->id_produk,
@@ -406,8 +413,10 @@ class PenjualController extends Controller
             FileSecurityService::validate3dModel($request->file('model_3d_file'), 15, 'model_3d_file');
         }
         if ($request->hasFile('foto_tambahan')) {
-            foreach ($request->file('foto_tambahan') as $idx => $extra) {
-                FileSecurityService::validateImage($extra, 2048, 'foto_tambahan.' . $idx);
+            foreach (\Illuminate\Support\Arr::wrap($request->file('foto_tambahan')) as $idx => $extra) {
+                if ($extra) {
+                    FileSecurityService::validateImage($extra, 2048, 'foto_tambahan.' . $idx);
+                }
             }
         }
 
@@ -416,7 +425,7 @@ class PenjualController extends Controller
         $fotoName = $produk->foto;
         if ($request->hasFile('foto')) {
             $fotoFile = $request->file('foto');
-            $fotoName = date('YmdHis') . '_' . uniqid() . '.' . strtolower($fotoFile->getClientOriginalExtension());
+            $fotoName = date('YmdHis') . '_' . uniqid() . '.' . (strtolower($fotoFile->getClientOriginalExtension()) ?: 'jpg');
             ImageHelper::uploadAndResize($fotoFile, $dirProduk, $fotoName, 800, 600);
             $fotoChanged = true;
         }
@@ -433,8 +442,11 @@ class PenjualController extends Controller
         $model3dValue = $this->handleModel3dUpload($request, $produk->model_3d);
 
         if ($request->hasFile('foto_tambahan')) {
-            foreach ($request->file('foto_tambahan') as $extra) {
-                $extraName = date('YmdHis') . '_' . uniqid() . '.' . strtolower($extra->getClientOriginalExtension());
+            foreach (\Illuminate\Support\Arr::wrap($request->file('foto_tambahan')) as $extra) {
+                if (!$extra) {
+                    continue;
+                }
+                $extraName = date('YmdHis') . '_' . uniqid() . '.' . (strtolower($extra->getClientOriginalExtension()) ?: 'jpg');
                 ImageHelper::uploadAndResize($extra, $dirProduk, $extraName, 800, 600);
                 FotoProduk::create([
                     'id_produk' => $produk->id_produk,
@@ -446,7 +458,7 @@ class PenjualController extends Controller
 
         $merkRecord = Merk::where('nama', $validated['merk'])->first();
         $kondisiNorm = strtolower($validated['kondisi']) === 'sangat baik' ? 'sangat baik' : $validated['kondisi'];
-        $newNoRangka = $validated['nomor_rangka'] ? strtoupper(trim($validated['nomor_rangka'])) : $produk->nomor_rangka;
+        $newNoRangka = !empty($validated['nomor_rangka']) ? strtoupper(trim((string) $validated['nomor_rangka'])) : $produk->nomor_rangka;
 
         // Cek apakah data motor, foto, atau surat berubah -> wajib direview ulang oleh Admin
         $dataMotorChanged = (
@@ -482,11 +494,11 @@ class PenjualController extends Controller
             'nama_motor' => trim($validated['nama_motor']),
             'merk' => $validated['merk'],
             'merk_id' => $merkRecord ? $merkRecord->id : $produk->merk_id,
-            'model_motor' => trim($validated['model_motor']),
-            'tipe' => $validated['tipe'] ?: $produk->tipe,
+            'model_motor' => trim((string) $validated['model_motor']),
+            'tipe' => ($validated['tipe'] ?? null) ?: $produk->tipe,
             'transmisi' => $validated['transmisi'],
-            'warna' => trim($validated['warna']),
-            'warna_hex' => $validated['warna_hex'] ?: ($produk->warna_hex ?: '#111827'),
+            'warna' => trim((string) $validated['warna']),
+            'warna_hex' => ($validated['warna_hex'] ?? null) ?: ($produk->warna_hex ?: '#111827'),
             'tahun' => $validated['tahun'],
             'kapasitas_mesin' => $validated['kapasitas_mesin'],
             'km' => $validated['km'],
@@ -723,11 +735,11 @@ class PenjualController extends Controller
             'warna_hex' => 'nullable|string|max:16',
             'tahun' => 'required|integer|min:1980|max:' . (date('Y') + 1),
             'kapasitas_mesin' => 'required|integer|min:50|max:2500',
-            'km' => 'required|integer|min:0',
+            'km' => 'required|integer|min:0|max:9999999',
             'kondisi' => 'required|in:Sangat Baik,sangat baik,Baik,Cukup,Perlu Perhatian',
             'status_pajak' => 'required|in:Hidup,Mati',
             'nomor_rangka' => 'nullable|string|max:60',
-            'harga' => 'required|numeric|min:1000000',
+            'harga' => 'required|numeric|min:1000000|max:999999999999',
             'kota' => 'required|string|max:100',
             'deskripsi' => 'required|string|max:3000',
             'foto' => ($isCreate ? 'required' : 'nullable') . '|file|max:2048',
