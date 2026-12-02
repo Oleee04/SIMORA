@@ -524,41 +524,110 @@
         text-decoration: none;
     }
 
-    .simora-marketplace .checkout-page .checkout-card,
-    .simora-marketplace .checkout-page .summary-card,
-    .simora-marketplace .checkout-page .checkout-card-body {
-        background: #ffffff !important;
-        color: #111827 !important;
+    .summary-price-agreed {
+        display: block;
+        color: #15803d;
+        font-weight: 800;
     }
 
-    .simora-marketplace .checkout-page .checkout-card {
-        border-color: #e5e7eb !important;
+    .summary-price-original {
+        display: block;
+        color: #64748b;
+        text-decoration: line-through;
     }
 
-    .simora-marketplace .checkout-page .checkout-control {
-        background: #ffffff !important;
-        color: #111827 !important;
-        border-color: #cbd5e1 !important;
+    html[data-theme="dark"] .simora-marketplace .checkout-page .checkout-card,
+    html[data-theme="dark"] .simora-marketplace .checkout-page .checkout-card-body {
+        background: #141418 !important;
+        color: #e5e7eb !important;
+        border-color: #303038 !important;
     }
 
-    .simora-marketplace .checkout-page .checkout-control[readonly] {
-        background: #f8fafc !important;
-        color: #475569 !important;
+    html[data-theme="dark"] .simora-marketplace .checkout-page .checkout-card-head {
+        background: #1c1c22 !important;
+        border-color: #303038 !important;
     }
 
-    .simora-marketplace .checkout-page .checkout-control option {
-        background: #ffffff !important;
-        color: #111827 !important;
+    html[data-theme="dark"] .simora-marketplace .checkout-page .checkout-card-head h3,
+    html[data-theme="dark"] .simora-marketplace .checkout-page .method-box strong,
+    html[data-theme="dark"] .simora-marketplace .checkout-page .payment-info strong,
+    html[data-theme="dark"] .simora-marketplace .checkout-page .summary-product-info h4,
+    html[data-theme="dark"] .simora-marketplace .checkout-page .payment-summary-badge strong,
+    html[data-theme="dark"] .simora-marketplace .checkout-page .summary-row strong,
+    html[data-theme="dark"] .simora-marketplace .checkout-page .summary-total span {
+        color: #f9fafb !important;
     }
 
-    .simora-marketplace .checkout-page .form-group-custom label,
-    .simora-marketplace .checkout-page .summary-row span {
-        color: #475569 !important;
+    html[data-theme="dark"] .simora-marketplace .checkout-page .checkout-card-head p,
+    html[data-theme="dark"] .simora-marketplace .checkout-page .method-box span,
+    html[data-theme="dark"] .simora-marketplace .checkout-page .payment-info span,
+    html[data-theme="dark"] .simora-marketplace .checkout-page .summary-product-info p,
+    html[data-theme="dark"] .simora-marketplace .checkout-page .payment-summary-badge span,
+    html[data-theme="dark"] .simora-marketplace .checkout-page .summary-row span,
+    html[data-theme="dark"] .simora-marketplace .checkout-page .form-group-custom label {
+        color: #cbd5e1 !important;
     }
 
-    .simora-marketplace .checkout-page .summary-row strong,
-    .simora-marketplace .checkout-page .summary-total span {
-        color: #111827 !important;
+    html[data-theme="dark"] .simora-marketplace .checkout-page .method-box,
+    html[data-theme="dark"] .simora-marketplace .checkout-page .payment-box,
+    html[data-theme="dark"] .simora-marketplace .checkout-page .summary-product,
+    html[data-theme="dark"] .simora-marketplace .checkout-page .summary-product-img,
+    html[data-theme="dark"] .simora-marketplace .checkout-page .payment-summary-badge,
+    html[data-theme="dark"] .simora-marketplace .checkout-page .info-note {
+        background: #1c1c22 !important;
+        border-color: #383840 !important;
+        color: #e5e7eb !important;
+    }
+
+    html[data-theme="dark"] .simora-marketplace .checkout-page .method-option input:checked + .method-box,
+    html[data-theme="dark"] .simora-marketplace .checkout-page .payment-option input:checked + .payment-box {
+        background: #271619 !important;
+        border-color: #e50914 !important;
+    }
+
+    html[data-theme="dark"] .simora-marketplace .checkout-page .info-note {
+        color: #cbd5e1 !important;
+    }
+
+    html[data-theme="dark"] .simora-marketplace .checkout-page .summary-note {
+        background: #271619 !important;
+        border-color: #71343a !important;
+        color: #fecaca !important;
+    }
+
+    html[data-theme="dark"] .simora-marketplace .checkout-page .summary-line {
+        background: #383840 !important;
+    }
+
+    html[data-theme="dark"] .simora-marketplace .checkout-page .checkout-control {
+        background: #101014 !important;
+        border-color: #45454f !important;
+        color: #f9fafb !important;
+        color-scheme: dark;
+    }
+
+    html[data-theme="dark"] .simora-marketplace .checkout-page .checkout-control[readonly] {
+        background: #202027 !important;
+        color: #cbd5e1 !important;
+    }
+
+    html[data-theme="dark"] .simora-marketplace .checkout-page .checkout-control option {
+        background: #101014 !important;
+        color: #f9fafb !important;
+    }
+
+    html[data-theme="dark"] .simora-marketplace .checkout-page .summary-price-agreed {
+        color: #86efac !important;
+    }
+
+    html[data-theme="dark"] .simora-marketplace .checkout-page .summary-price-original {
+        color: #9ca3af !important;
+    }
+
+    html[data-theme="dark"] .simora-marketplace .checkout-page .btn-back-cart {
+        background: #25252c !important;
+        border-color: #45454f !important;
+        color: #f9fafb !important;
     }
 
     @media (max-width: 991px) {
@@ -854,11 +923,11 @@
                                             {{ $produk->kapasitas_mesin ?? '-' }} CC
                                         </p>
                                         @if ($hasAgreedPrice)
-                                            <small style="display:block;color:#15803d;font-weight:800;">Harga disepakati</small>
+                                            <small class="summary-price-agreed">Harga disepakati</small>
                                         @endif
                                         <strong>{{ $quantity }} unit × Rp {{ number_format($unitPrice, 0, ',', '.') }}</strong>
                                         @if ($hasAgreedPrice)
-                                            <small style="display:block;color:#64748b;text-decoration:line-through;">Harga iklan Rp {{ number_format($produk->harga, 0, ',', '.') }}</small>
+                                            <small class="summary-price-original">Harga iklan Rp {{ number_format($produk->harga, 0, ',', '.') }}</small>
                                         @endif
                                     </div>
                                 </div>
