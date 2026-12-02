@@ -40,11 +40,15 @@ class EscrowService
                 ]);
 
                 foreach ($order->orderItems as $item) {
-                    if ($item->produk && $item->produk->status_iklan === 'Dipesan') {
-                        $item->produk->update([
-                            'status' => 'Tersedia',
-                            'status_iklan' => 'Tayang',
-                        ]);
+                    if ($item->produk) {
+                        $produk = Produk::where('id_produk', $item->id_produk)->lockForUpdate()->first();
+                        if ($produk) {
+                            $produk->update([
+                                'stok' => (int) $produk->stok + (int) $item->quantity,
+                                'status' => 'Tersedia',
+                                'status_iklan' => 'Tayang',
+                            ]);
+                        }
                     }
                 }
                 $count++;
@@ -130,8 +134,8 @@ class EscrowService
             foreach ($lockedOrder->orderItems as $item) {
                 if ($item->produk) {
                     $item->produk->update([
-                        'status' => 'Dipesan',
-                        'status_iklan' => 'Dipesan',
+                        'status' => (int) $item->produk->stok > 0 ? 'Tersedia' : 'Dipesan',
+                        'status_iklan' => (int) $item->produk->stok > 0 ? 'Tayang' : 'Dipesan',
                     ]);
                 }
             }
@@ -253,9 +257,14 @@ class EscrowService
 
             foreach ($locked->orderItems as $item) {
                 if ($item->produk) {
-                    $item->produk->update([
-                        'status' => 'Terjual',
-                        'status_iklan' => 'Terjual',
+                    $produk = Produk::where('id_produk', $item->id_produk)->lockForUpdate()->first();
+                    if (!$produk) {
+                        continue;
+                    }
+
+                    $produk->update([
+                        'status' => (int) $produk->stok > 0 ? 'Tersedia' : 'Terjual',
+                        'status_iklan' => (int) $produk->stok > 0 ? 'Tayang' : 'Terjual',
                     ]);
                 }
             }
@@ -359,7 +368,13 @@ class EscrowService
 
             foreach ($locked->orderItems as $item) {
                 if ($item->produk) {
-                    $item->produk->update([
+                    $produk = Produk::where('id_produk', $item->id_produk)->lockForUpdate()->first();
+                    if (!$produk) {
+                        continue;
+                    }
+
+                    $produk->update([
+                        'stok' => (int) $produk->stok + (int) $item->quantity,
                         'status' => 'Tersedia',
                         'status_iklan' => 'Tayang',
                     ]);

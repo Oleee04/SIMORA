@@ -60,6 +60,7 @@ class KasirAndAdminPolishTest extends TestCase
             'km' => 2500,
             'kondisi' => 'sangat baik',
             'harga' => 23500000,
+            'stok' => 0,
             'status' => 'Tersedia',
             'status_iklan' => 'Tayang',
             'deskripsi' => 'Unit showroom kasir.',
@@ -107,5 +108,67 @@ class KasirAndAdminPolishTest extends TestCase
         $this->actingAs($admin)->get(route('backend.produk.create'))
             ->assertStatus(200)
             ->assertSee('Vespa');
+    }
+
+    public function test_kasir_cancel_restores_reserved_quantity_only_once()
+    {
+        $customer = User::where('email', 'customer@gmail.com')->firstOrFail();
+        $custRecord = Customer::where('id_user', $customer->id_user)->firstOrFail();
+
+        $kasir = User::create([
+            'nama' => 'Kasir Batal Uji',
+            'email' => 'kasir.batal.' . uniqid() . '@simora.local',
+            'role' => '3',
+            'status' => 1,
+            'password' => Hash::make('kasir123'),
+            'hp' => '081234567896',
+        ]);
+        $this->createdUserIds[] = $kasir->id_user;
+
+        $produk = Produk::create([
+            'id_produk' => 'K8' . rand(1000, 9999),
+            'id_user' => 'UA001',
+            'jenis_iklan' => 'Showroom',
+            'nama_motor' => 'Honda Vario Stok Kasir',
+            'merk' => 'Honda',
+            'tipe' => 'Matic',
+            'tahun' => 2023,
+            'kapasitas_mesin' => 160,
+            'kondisi' => 'sangat baik',
+            'harga' => 23500000,
+            'stok' => 0,
+            'status' => 'Dipesan',
+            'status_iklan' => 'Dipesan',
+        ]);
+        $this->createdProdukIds[] = $produk->id_produk;
+
+        $order = Order::create([
+            'id_order' => 'OC' . rand(1000, 9999),
+            'id_customer' => $custRecord->id_customer,
+            'id_user' => $customer->id_user,
+            'subtotal' => 47000000,
+            'total' => 47000000,
+            'status' => 'pending',
+            'status_transaksi' => 'Menunggu Pembayaran',
+        ]);
+        $this->createdOrderIds[] = $order->id_order;
+
+        OrderItem::create([
+            'id_orderItem' => 'IC' . rand(1000, 9999),
+            'id_order' => $order->id_order,
+            'id_produk' => $produk->id_produk,
+            'quantity' => 2,
+            'harga' => 23500000,
+        ]);
+
+        foreach (range(1, 2) as $attempt) {
+            $this->actingAs($kasir)->post(route('kasir.proses', $order->id_order), [
+                'status' => 'canceled',
+            ])->assertRedirect(route('kasir.index'));
+        }
+
+        $this->assertSame(2, $produk->fresh()->stok);
+        $this->assertSame('Tersedia', $produk->fresh()->status);
+        $this->assertSame('Tayang', $produk->fresh()->status_iklan);
     }
 }

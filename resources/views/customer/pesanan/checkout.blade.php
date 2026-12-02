@@ -787,6 +787,9 @@
 
                         <div class="summary-product-list">
                             @foreach($produkList as $produk)
+                                @php
+                                    $quantity = max(1, (int) ($checkoutCart[$produk->id_produk] ?? 1));
+                                @endphp
                                 <div class="summary-product">
                                     <div class="summary-product-img">
                                         @php
@@ -811,7 +814,7 @@
                                             {{ $produk->tipe ?? '-' }} •
                                             {{ $produk->kapasitas_mesin ?? '-' }} CC
                                         </p>
-                                        <strong>Rp {{ number_format($produk->harga, 0, ',', '.') }}</strong>
+                                        <strong>{{ $quantity }} unit × Rp {{ number_format($produk->harga, 0, ',', '.') }}</strong>
                                     </div>
                                 </div>
                             @endforeach
@@ -821,7 +824,7 @@
 
                         <div class="summary-row">
                             <span>Total Unit</span>
-                            <strong>{{ $produkList->count() }} Motor</strong>
+                            <strong>{{ collect($checkoutCart)->sum() }} Motor</strong>
                         </div>
 
                         <div class="summary-row">

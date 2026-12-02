@@ -14,6 +14,7 @@ class EnsureUserRole
     private const ROLE_MAP = [
         'admin' => '0',
         'superadmin' => '0', // Super Admin disatukan ke Admin (0)
+        'kasir' => '3',
         'customer' => '2',
         'penjual' => '4',
         'showroom' => '4',

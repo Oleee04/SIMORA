@@ -11,7 +11,7 @@ class ShowroomCartTest extends TestCase
 {
     use DatabaseTransactions;
 
-    private function createShowroomMotor(string $id, string $userId, string $nama, int $harga): Produk
+    private function createShowroomMotor(string $id, string $userId, string $nama, int $harga, int $stok = 1): Produk
     {
         return Produk::create([
             'id_produk' => $id,
@@ -24,6 +24,7 @@ class ShowroomCartTest extends TestCase
             'kapasitas_mesin' => 110,
             'kondisi' => 'Sangat Baik',
             'harga' => $harga,
+            'stok' => $stok,
             'status' => 'Tersedia',
             'status_iklan' => 'Tayang',
         ]);
@@ -68,5 +69,77 @@ class ShowroomCartTest extends TestCase
             'count' => 2,
         ]);
         $this->assertEquals([$m1->id_produk => 1, $m2->id_produk => 1], session('cart'));
+    }
+
+    public function test_customer_can_update_cart_quantity_within_available_stock()
+    {
+        $user = User::where('email', 'customer@gmail.com')->first();
+        $this->assertNotNull($user);
+
+        $motor = $this->createShowroomMotor('TSC003', $user->id_user, 'Honda Scoopy Stok', 18200000, 4);
+
+        $response = $this->actingAs($user)
+            ->withSession(['cart' => [$motor->id_produk => 1]])
+            ->post(route('order.updateCart', $motor->id_produk), ['quantity' => 3]);
+
+        $response->assertRedirect(route('order.cart'));
+        $this->assertEquals([$motor->id_produk => 3], session('cart'));
+
+        $cartResponse = $this->actingAs($user)->get(route('order.cart'));
+        $cartResponse->assertStatus(200);
+        $cartResponse->assertSee('data-qty="3"', false);
+        $cartResponse->assertSee('data-price="54600000"', false);
+    }
+
+    public function test_customer_cannot_update_cart_quantity_above_stock()
+    {
+        $user = User::where('email', 'customer@gmail.com')->first();
+        $this->assertNotNull($user);
+
+        $motor = $this->createShowroomMotor('TSC004', $user->id_user, 'Honda Scoopy Stok Terbatas', 18200000, 2);
+
+        $response = $this->actingAs($user)
+            ->withSession(['cart' => [$motor->id_produk => 1]])
+            ->post(route('order.updateCart', $motor->id_produk), ['quantity' => 3]);
+
+        $response->assertRedirect(route('order.cart'));
+        $this->assertEquals([$motor->id_produk => 1], session('cart'));
+    }
+
+    public function test_checkout_uses_selected_quantity_from_cart()
+    {
+        $user = User::where('email', 'customer@gmail.com')->first();
+        $this->assertNotNull($user);
+
+        $motor = $this->createShowroomMotor('TSC005', $user->id_user, 'Honda Scoopy Checkout', 18200000, 4);
+
+        $response = $this->actingAs($user)
+            ->withSession(['cart' => [$motor->id_produk => 1]])
+            ->post(route('order.checkout'), [
+                'selected_items' => [$motor->id_produk],
+                'quantities' => [$motor->id_produk => 3],
+            ]);
+
+        $response->assertRedirect(route('order.checkout.page'));
+        $this->assertEquals([$motor->id_produk => 3], session('checkout_cart'));
+        $this->assertEquals(54600000, session('checkout_subtotal'));
+    }
+
+    public function test_checkout_rejects_selected_quantity_above_current_stock()
+    {
+        $user = User::where('email', 'customer@gmail.com')->first();
+        $this->assertNotNull($user);
+
+        $motor = $this->createShowroomMotor('TSC006', $user->id_user, 'Honda Scoopy Stok Checkout', 18200000, 2);
+
+        $response = $this->actingAs($user)
+            ->withSession(['cart' => [$motor->id_produk => 1]])
+            ->post(route('order.checkout'), [
+                'selected_items' => [$motor->id_produk],
+                'quantities' => [$motor->id_produk => 3],
+            ]);
+
+        $response->assertRedirect(route('order.cart'));
+        $this->assertNull(session('checkout_cart'));
     }
 }

@@ -22,6 +22,38 @@ use Midtrans\Transaction;
 
 class OrderController extends Controller
 {
+    private function cancelPendingOrderAndRestoreStock(string $orderId, string $transactionStatus): bool
+    {
+        return DB::transaction(function () use ($orderId, $transactionStatus) {
+            $order = Order::where('id_order', $orderId)->lockForUpdate()->first();
+            if (!$order || $order->status_transaksi !== 'Menunggu Pembayaran') {
+                return false;
+            }
+
+            $order->update([
+                'status' => 'canceled',
+                'status_transaksi' => $transactionStatus,
+            ]);
+
+            $items = OrderItem::where('id_order', $orderId)->get();
+            foreach ($items as $item) {
+                $produk = Produk::where('id_produk', $item->id_produk)->lockForUpdate()->first();
+                if (!$produk) {
+                    continue;
+                }
+
+                $stok = (int) $produk->stok + (int) $item->quantity;
+                $produk->update([
+                    'stok' => $stok,
+                    'status' => 'Tersedia',
+                    'status_iklan' => 'Tayang',
+                ]);
+            }
+
+            return true;
+        });
+    }
+
     public function index()
     {
         $orders = Order::with(['customer', 'payment', 'shipping', 'orderItems.produk'])
@@ -146,8 +178,7 @@ class OrderController extends Controller
 
         $cart = session()->get('cart', []);
 
-        // Motor bekas hanya 1 unit, jadi quantity tetap 1.
-        $cart[$id] = 1;
+        $cart[$id] = min((int) ($cart[$id] ?? 1), max(1, (int) $produk->stok));
 
         session()->put('cart', $cart);
 
@@ -180,7 +211,7 @@ class OrderController extends Controller
                     ->first();
 
                 if ($produk && $produk->usesCart()) {
-                    $cart[$id] = 1;
+                    $cart[$id] = min((int) ($cart[$id] ?? 1), max(1, (int) $produk->stok));
                 }
             }
         }
@@ -190,13 +221,13 @@ class OrderController extends Controller
         if ($request->ajax() || $request->wantsJson()) {
             $cartProduk = empty($cart)
                 ? collect()
-                : Produk::whereIn('id_produk', array_keys($cart))->get(['id_produk', 'harga']);
+                : Produk::whereIn('id_produk', array_keys($cart))->get(['id_produk', 'harga', 'stok']);
 
             return response()->json([
                 'status'  => 'success',
                 'message' => 'Motor pilihan berhasil disinkronkan ke keranjang belanja.',
-                'count'   => $cartProduk->count(),
-                'total'   => (float) $cartProduk->sum('harga'),
+                'count'   => $cartProduk->sum(fn ($produk) => min((int) ($cart[$produk->id_produk] ?? 1), max(1, (int) $produk->stok))),
+                'total'   => (float) $cartProduk->sum(fn ($produk) => $produk->harga * min((int) ($cart[$produk->id_produk] ?? 1), max(1, (int) $produk->stok))),
                 'cart'    => $cart
             ]);
         }
@@ -252,18 +283,37 @@ class OrderController extends Controller
         $cart = session()->get('cart', []);
 
         if (isset($cart[$id])) {
-            $cart[$id] = 1;
+            $validated = $request->validate([
+                'quantity' => 'required|integer|min:1|max:10000',
+            ]);
+
+            $produk = Produk::where('id_produk', $id)
+                ->where('status', 'Tersedia')
+                ->where('status_iklan', 'Tayang')
+                ->firstOrFail();
+
+            if ($validated['quantity'] > $produk->stok) {
+                return redirect()->route('order.cart')
+                    ->with('error', 'Jumlah melebihi stok tersedia (' . $produk->stok . ' unit).');
+            }
+
+            $cart[$id] = (int) $validated['quantity'];
             session()->put('cart', $cart);
         }
 
         return redirect()->route('order.cart')
-            ->with('success', 'Data keranjang diperbarui.');
+            ->with('success', 'Jumlah unit di keranjang diperbarui.');
     }
 
     public function checkout(Request $request)
     {
         app(EscrowService::class)->releaseExpiredOrders();
 
+        $validated = $request->validate([
+            'quantities' => 'sometimes|array',
+            'quantities.*' => 'required|integer|min:1|max:10000',
+        ]);
+        $requestedQuantities = $validated['quantities'] ?? [];
         $cart = session('cart');
 
         if (!$cart || count($cart) === 0) {
@@ -281,6 +331,7 @@ class OrderController extends Controller
         $produkList = Produk::whereIn('id_produk', $selectedItems)
             ->where('status', 'Tersedia')
             ->where('status_iklan', 'Tayang')
+            ->where('stok', '>', 0)
             ->get();
 
         if ($produkList->count() === 0) {
@@ -300,8 +351,13 @@ class OrderController extends Controller
 
         foreach ($produkList as $produk) {
             if (isset($cart[$produk->id_produk])) {
-                $checkoutCart[$produk->id_produk] = 1;
-                $subtotal += $produk->harga;
+                $quantity = (int) ($requestedQuantities[$produk->id_produk] ?? $cart[$produk->id_produk]);
+                if ($quantity > $produk->stok) {
+                    return redirect()->route('order.cart')
+                        ->with('error', 'Stok ' . $produk->nama_motor . ' berubah. Silakan perbarui jumlah di keranjang.');
+                }
+                $checkoutCart[$produk->id_produk] = $quantity;
+                $subtotal += $produk->harga * $quantity;
             }
         }
 
@@ -327,6 +383,8 @@ class OrderController extends Controller
 
         $produkList = Produk::whereIn('id_produk', array_keys($cart))
             ->where('status', 'Tersedia')
+            ->where('status_iklan', 'Tayang')
+            ->where('stok', '>', 0)
             ->get();
 
         if ($produkList->count() === 0) {
@@ -334,13 +392,22 @@ class OrderController extends Controller
                 ->with('error', 'Motor yang dipilih tidak tersedia.');
         }
 
-        $subtotal = $produkList->sum('harga');
+        foreach ($produkList as $produk) {
+            $quantity = max(1, (int) ($cart[$produk->id_produk] ?? 1));
+            if ($quantity > $produk->stok) {
+                return redirect()->route('order.cart')
+                    ->with('error', 'Stok ' . $produk->nama_motor . ' berubah. Silakan perbarui jumlah di keranjang.');
+            }
+        }
+
+        $subtotal = $produkList->sum(fn ($produk) => $produk->harga * max(1, (int) ($cart[$produk->id_produk] ?? 1)));
 
         session()->put('checkout_subtotal', $subtotal);
 
         return view('customer.pesanan.checkout', [
             'judul' => 'Checkout',
             'produkList' => $produkList,
+            'checkoutCart' => $cart,
             'subtotal' => $subtotal,
         ]);
     }
@@ -452,14 +519,16 @@ class OrderController extends Controller
                     throw new \RuntimeException('Satu checkout hanya diperbolehkan untuk satu showroom.');
                 }
 
+                $subtotal = 0;
                 foreach ($lockedProduks as $p) {
-                    if ($p->status !== 'Tersedia' || $p->status_iklan !== 'Tayang') {
-                        throw new \RuntimeException('Maaf, unit "' . $p->nama_motor . '" baru saja dipesan atau sudah terjual.');
+                    $quantity = max(1, (int) ($cart[$p->id_produk] ?? 1));
+                    if ($p->status !== 'Tersedia' || $p->status_iklan !== 'Tayang' || $quantity > (int) $p->stok) {
+                        throw new \RuntimeException('Stok "' . $p->nama_motor . '" tidak mencukupi. Silakan perbarui keranjang.');
                     }
+                    $subtotal += (float) $p->harga * $quantity;
                 }
 
                 $penjualId = (string) $showroomIds->first();
-                $subtotal = (float) $lockedProduks->sum('harga');
                 $total = $subtotal + $ongkir;
                 $firstProduk = $lockedProduks->first();
                 $id_order = $this->generateIdOrder($firstProduk->nama_motor ?? 'Order');
@@ -492,17 +561,21 @@ class OrderController extends Controller
                 ]);
 
                 foreach ($lockedProduks as $produk) {
+                    $quantity = max(1, (int) ($cart[$produk->id_produk] ?? 1));
+                    $remainingStock = (int) $produk->stok - $quantity;
+
                     OrderItem::create([
                         'id_order' => $id_order,
                         'id_produk' => $produk->id_produk,
-                        'quantity' => 1,
+                        'quantity' => $quantity,
                         'harga' => $produk->harga,
                     ]);
 
-                    // Kunci unit agar tidak bisa dibeli ganda sampai dibayar atau kedaluwarsa
+                    // Reserve inventory immediately so parallel checkouts cannot oversell.
                     $produk->update([
-                        'status' => 'Dipesan',
-                        'status_iklan' => 'Dipesan',
+                        'stok' => $remainingStock,
+                        'status' => $remainingStock > 0 ? 'Tersedia' : 'Dipesan',
+                        'status_iklan' => $remainingStock > 0 ? 'Tayang' : 'Dipesan',
                     ]);
                 }
 
@@ -547,13 +620,7 @@ class OrderController extends Controller
             $snapTransaction = Snap::createTransaction($params);
         } catch (\Throwable $e) {
             Log::error('Midtrans Snap gagal membuat transaksi: ' . $e->getMessage(), ['id_order' => $id_order]);
-            // Lepas kunci unit jika gagal membuat token Midtrans
-            $order->update(['status' => 'canceled', 'status_transaksi' => 'Dibatalkan']);
-            foreach ($order->orderItems as $item) {
-                if ($item->produk && $item->produk->status_iklan === 'Dipesan') {
-                    $item->produk->update(['status' => 'Tersedia', 'status_iklan' => 'Tayang']);
-                }
-            }
+            $this->cancelPendingOrderAndRestoreStock($id_order, 'Dibatalkan');
 
             if ($request->expectsJson()) {
                 return response()->json([
@@ -732,20 +799,11 @@ class OrderController extends Controller
         } elseif ($status === 'pending') {
             Log::info("Callback pending diterima untuk order {$order->id_order}.");
         } elseif (in_array($status, ['deny', 'cancel', 'expire'], true)) {
-            if ($order->status_transaksi === 'Menunggu Pembayaran') {
-                $order->update([
-                    'status' => 'canceled',
-                    'status_transaksi' => $status === 'expire' ? 'Kedaluwarsa' : 'Dibatalkan',
-                ]);
-                // Lepas kunci unit kembali ke Tayang
-                foreach ($order->orderItems as $item) {
-                    if ($item->produk && $item->produk->status_iklan === 'Dipesan') {
-                        $item->produk->update([
-                            'status' => 'Tersedia',
-                            'status_iklan' => 'Tayang',
-                        ]);
-                    }
-                }
+            $canceled = $this->cancelPendingOrderAndRestoreStock(
+                $realOrderId,
+                $status === 'expire' ? 'Kedaluwarsa' : 'Dibatalkan'
+            );
+            if ($canceled) {
                 $payment->status = $status === 'expire' ? 'expired' : 'failed';
                 $payment->save();
             }

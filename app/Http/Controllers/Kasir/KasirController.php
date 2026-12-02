@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\Produk;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class KasirController extends Controller
 {
@@ -61,50 +63,66 @@ class KasirController extends Controller
             'metode' => 'nullable|in:tunai,transfer,midtrans',
         ]);
 
-        $order = Order::with(['payment', 'orderItems.produk'])->findOrFail($id);
-        $this->ensureOrderEligibleForKasir($order);
         $nextStatus = $validated['status'];
 
-        $order->update(['status' => $nextStatus]);
+        DB::transaction(function () use ($id, $nextStatus, $validated) {
+            $order = Order::with(['payment', 'orderItems.produk'])
+                ->where('id_order', $id)
+                ->lockForUpdate()
+                ->firstOrFail();
+            $this->ensureOrderEligibleForKasir($order);
+            $previousStatus = $order->status;
 
-        if (in_array($nextStatus, ['paid', 'completed'], true)) {
-            if ($order->payment) {
-                $order->payment->update([
-                    'status' => 'paid',
-                    'metode' => $validated['metode'] ?? ($order->payment->metode ?: 'tunai'),
-                    'paid_at' => $order->payment->paid_at ?? now(),
-                ]);
-            } else {
-                Payment::create([
-                    'id_order' => $order->id_order,
-                    'metode' => $validated['metode'] ?? 'tunai',
-                    'status' => 'paid',
-                    'no_invoice' => $order->id_order,
-                    'paid_at' => now(),
-                ]);
-            }
+            $order->update(['status' => $nextStatus]);
 
-            foreach ($order->orderItems as $item) {
-                if ($item->produk) {
-                    $item->produk->update([
-                        'status' => 'Terjual',
-                        'status_iklan' => 'Terjual',
+            if (in_array($nextStatus, ['paid', 'completed'], true)) {
+                if ($order->payment) {
+                    $order->payment->update([
+                        'status' => 'paid',
+                        'metode' => $validated['metode'] ?? ($order->payment->metode ?: 'tunai'),
+                        'paid_at' => $order->payment->paid_at ?? now(),
+                    ]);
+                } else {
+                    Payment::create([
+                        'id_order' => $order->id_order,
+                        'metode' => $validated['metode'] ?? 'tunai',
+                        'status' => 'paid',
+                        'no_invoice' => $order->id_order,
+                        'paid_at' => now(),
                     ]);
                 }
-            }
-        } elseif ($nextStatus === 'canceled') {
-            foreach ($order->orderItems as $item) {
-                if ($item->produk && $item->produk->status === 'Terjual') {
-                    $item->produk->update([
-                        'status' => 'Tersedia',
-                        'status_iklan' => 'Tayang',
-                    ]);
+
+                foreach ($order->orderItems as $item) {
+                    $produk = $item->produk
+                        ? Produk::where('id_produk', $item->id_produk)->lockForUpdate()->first()
+                        : null;
+                    if ($produk) {
+                        $tersedia = (int) $produk->stok > 0;
+                        $produk->update([
+                            'status' => $tersedia ? 'Tersedia' : 'Terjual',
+                            'status_iklan' => $tersedia ? 'Tayang' : 'Terjual',
+                        ]);
+                    }
+                }
+            } elseif ($nextStatus === 'canceled' && $previousStatus !== 'canceled') {
+                foreach ($order->orderItems as $item) {
+                    $produk = $item->produk
+                        ? Produk::where('id_produk', $item->id_produk)->lockForUpdate()->first()
+                        : null;
+                    if ($produk) {
+                        $stok = (int) $produk->stok + (int) $item->quantity;
+                        $produk->update([
+                            'stok' => $stok,
+                            'status' => 'Tersedia',
+                            'status_iklan' => 'Tayang',
+                        ]);
+                    }
                 }
             }
-        }
+        });
 
         return redirect()->route('kasir.index')
-            ->with('success', 'Transaksi ' . $order->id_order . ' berhasil diperbarui menjadi ' . ucfirst($nextStatus) . '.');
+            ->with('success', 'Transaksi ' . $id . ' berhasil diperbarui menjadi ' . ucfirst($nextStatus) . '.');
     }
 
     /**

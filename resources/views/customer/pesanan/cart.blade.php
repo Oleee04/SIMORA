@@ -347,6 +347,43 @@
         display: flex;
         gap: 6px;
         align-items: center;
+        flex-wrap: wrap;
+    }
+
+    .cart-quantity-form {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        margin: 0;
+        padding: 3px;
+        border: 1px solid var(--cp-border);
+        border-radius: 10px;
+        background: var(--cp-surface);
+    }
+
+    .cart-quantity-form label {
+        margin: 0 2px 0 5px;
+        color: var(--cp-text-sub);
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    .cart-quantity-input {
+        width: 58px;
+        height: 30px;
+        padding: 0 5px;
+        border: 1px solid var(--cp-border);
+        border-radius: 7px;
+        background: var(--cp-surface-2);
+        color: var(--cp-text);
+        font-size: 13px;
+        font-weight: 700;
+        text-align: center;
+    }
+
+    .cart-quantity-form .btn-detail-cart {
+        width: 30px;
+        height: 30px;
     }
 
     .btn-detail-cart,
@@ -669,10 +706,10 @@
             <div class="cart-list">
                 @foreach($produkList as $produk)
                     @php
-                        $qty = 1;
-                        $subtotal = $produk->harga;
+                        $qty = min(max(1, (int) ($cart[$produk->id_produk] ?? 1)), max(1, (int) $produk->stok));
+                        $subtotal = $produk->harga * $qty;
                         $totalHarga += $subtotal;
-                        $totalUnit += 1;
+                        $totalUnit += $qty;
                     @endphp
 
                     <div class="cart-item">
@@ -682,8 +719,10 @@
                                 class="cart-checkbox cart-check-item"
                                 value="{{ $produk->id_produk }}"
                                 data-price="{{ $subtotal }}"
-                                data-qty="1"
-                                checked
+                                data-unit-price="{{ $produk->harga }}"
+                                data-qty="{{ $qty }}"
+                                {{ $produk->status !== 'Tersedia' || $produk->status_iklan !== 'Tayang' || $produk->stok < 1 ? 'disabled' : '' }}
+                                {{ $produk->status === 'Tersedia' && $produk->status_iklan === 'Tayang' && $produk->stok > 0 ? 'checked' : '' }}
                             >
                         </div>
 
@@ -763,10 +802,32 @@
                             <div class="cart-side-bottom">
                                 <div class="unit-info">
                                     <i class="fa fa-check-circle"></i>
-                                    1 Unit
+                                    Stok: {{ $produk->stok }} unit
                                 </div>
 
                                 <div class="cart-actions">
+                                    @if ($produk->status === 'Tersedia' && $produk->status_iklan === 'Tayang' && $produk->stok > 0)
+                                        <form action="{{ route('order.updateCart', $produk->id_produk) }}" method="POST" class="cart-quantity-form">
+                                            @csrf
+                                            <label for="quantity-{{ $produk->id_produk }}">Jumlah</label>
+                                            <input
+                                                type="number"
+                                                id="quantity-{{ $produk->id_produk }}"
+                                                name="quantity"
+                                                class="cart-quantity-input"
+                                                min="1"
+                                                max="{{ $produk->stok }}"
+                                                value="{{ $qty }}"
+                                                data-product-id="{{ $produk->id_produk }}"
+                                                aria-label="Jumlah {{ $produk->nama_motor }}"
+                                            >
+                                            <button type="submit" class="btn-detail-cart" title="Perbarui jumlah">
+                                                <i class="fa fa-refresh"></i>
+                                            </button>
+                                        </form>
+                                    @else
+                                        <span class="cart-badge badge-sold">Stok tidak tersedia</span>
+                                    @endif
                                     <a href="{{ route('produk.detail', $produk->id_produk) }}" class="btn-detail-cart" title="Detail Motor">
                                         <i class="fa fa-search-plus"></i>
                                     </a>
@@ -860,8 +921,11 @@
 
             itemChecks.forEach(function (checkbox) {
                 if (checkbox.checked) {
-                    total += parseInt(checkbox.dataset.price || 0);
-                    count += 1;
+                    const quantityInput = document.querySelector('.cart-quantity-input[data-product-id="' + checkbox.value + '"]');
+                    const quantity = quantityInput ? Math.max(1, parseInt(quantityInput.value || 1, 10)) : 1;
+                    const unitPrice = parseInt(checkbox.dataset.unitPrice || checkbox.dataset.price || 0, 10);
+                    total += unitPrice * quantity;
+                    count += quantity;
                     selectedIds.push(checkbox.value);
                 }
             });
@@ -891,6 +955,14 @@
                     input.name = 'selected_items[]';
                     input.value = id;
                     selectedItemsContainer.appendChild(input);
+
+                    const quantityInput = document.querySelector('.cart-quantity-input[data-product-id="' + id + '"]');
+                    const quantity = quantityInput ? Math.max(1, parseInt(quantityInput.value || 1, 10)) : 1;
+                    const quantityField = document.createElement('input');
+                    quantityField.type = 'hidden';
+                    quantityField.name = 'quantities[' + id + ']';
+                    quantityField.value = quantity;
+                    selectedItemsContainer.appendChild(quantityField);
                 });
             }
 
@@ -899,14 +971,21 @@
             }
 
             if (checkAll) {
-                checkAll.checked = count === itemChecks.length;
+                const availableChecks = Array.from(itemChecks).filter(function (checkbox) {
+                    return !checkbox.disabled;
+                });
+                checkAll.checked = availableChecks.length > 0 && availableChecks.every(function (checkbox) {
+                    return checkbox.checked;
+                });
             }
         }
 
         if (checkAll) {
             checkAll.addEventListener('change', function () {
                 itemChecks.forEach(function (checkbox) {
-                    checkbox.checked = checkAll.checked;
+                    if (!checkbox.disabled) {
+                        checkbox.checked = checkAll.checked;
+                    }
                 });
 
                 updateSelectedCart();
@@ -915,6 +994,10 @@
 
         itemChecks.forEach(function (checkbox) {
             checkbox.addEventListener('change', updateSelectedCart);
+        });
+
+        document.querySelectorAll('.cart-quantity-input').forEach(function (input) {
+            input.addEventListener('input', updateSelectedCart);
         });
 
         if (checkoutForm) {

@@ -92,6 +92,11 @@
                 <label>Harga Jual (Rupiah) *</label>
                 <input type="number" name="harga" class="form-control" min="1000000" step="50000" value="{{ old('harga', optional($produk)->harga) }}" required>
             </div>
+            <div class="form-group">
+                <label>Jumlah Unit Tersedia *</label>
+                <input type="number" name="stok" class="form-control" min="1" max="10000" step="1" value="{{ old('stok', optional($produk)->stok ?? 1) }}" required>
+                <small style="color:var(--muted);">Jumlah unit dengan spesifikasi dan harga yang sama.</small>
+            </div>
             <div class="form-group" style="justify-content:center;">
                 <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-top:20px;">
                     <input type="checkbox" name="harga_nego" value="1" {{ old('harga_nego', optional($produk)->harga_nego) ? 'checked' : '' }}>
@@ -154,10 +159,12 @@
                     <img src="{{ asset('storage/img-produk/' . $produk->foto) }}" style="height:80px;width:fit-content;border-radius:10px;border:1px solid var(--border);margin-bottom:6px;">
                 @endif
                 <input type="file" name="foto" class="form-control" accept=".jpg,.jpeg,.png,.webp" {{ $mode === 'create' ? 'required' : '' }}>
+                <small style="color:var(--muted);">Foto utama akan tampil sebagai foto sampul iklan (maks 2MB).</small>
             </div>
             <div class="form-group">
-                <label>Foto Tambahan / Galeri (maks 6 foto, masing-masing 2MB)</label>
+                <label>Foto Tambahan Motor / Galeri (maks 6 foto, masing-masing 2MB)</label>
                 <input type="file" name="foto_tambahan[]" class="form-control" accept=".jpg,.jpeg,.png,.webp" multiple>
+                <small style="color:var(--muted);">Pilih beberapa foto sekaligus untuk menampilkan detail unit dari berbagai sisi.</small>
             </div>
         </div>
 
