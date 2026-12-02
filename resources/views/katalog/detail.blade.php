@@ -153,6 +153,77 @@
         border-radius: 9px; font-size: 12px; font-weight: 800; text-decoration: none !important;
         border: 1px solid rgba(15,23,42,0.12);
     }
+    .dp-janji-wrap {
+        margin-top: 14px;
+        padding: 12px 14px;
+        background: #1b1113;
+        border: 2px solid #dc2626;
+        border-radius: 14px;
+    }
+    .dp-janji-wrap summary {
+        color: #fecaca;
+        font-size: 14px;
+        font-weight: 900;
+        cursor: pointer;
+    }
+    .dp-janji-form {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-top: 12px;
+    }
+    .dp-janji-field {
+        min-width: 0;
+    }
+    .dp-janji-field--full {
+        grid-column: 1 / -1;
+    }
+    .dp-janji-wrap .dp-janji-label {
+        display: block;
+        margin-bottom: 5px;
+        color: #f3f4f6;
+        font-size: 12px;
+        font-weight: 800;
+    }
+    .dp-janji-wrap .dp-janji-input {
+        width: 100%;
+        min-height: 40px;
+        padding: 8px 10px;
+        border: 1px solid #6b3037;
+        border-radius: 8px;
+        background: #101014;
+        color: #f9fafb;
+        font: inherit;
+        font-size: 13px;
+        color-scheme: dark;
+    }
+    .dp-janji-wrap .dp-janji-input::placeholder {
+        color: #9ca3af;
+        opacity: 1;
+    }
+    .dp-janji-wrap .dp-janji-input:focus {
+        border-color: #ef4444;
+        outline: 3px solid rgba(239, 68, 68, 0.25);
+    }
+    .dp-janji-wrap .dp-janji-submit {
+        min-height: 42px;
+        padding: 10px 14px;
+        border: 1px solid #dc2626;
+        border-radius: 8px;
+        background: #dc2626;
+        color: #ffffff;
+        font-weight: 800;
+        cursor: pointer;
+    }
+    .dp-janji-wrap .dp-janji-submit:hover {
+        background: #b91c1c;
+    }
+    .dp-janji-wrap .dp-janji-submit:disabled {
+        background: #991b1b;
+        color: #ffffff;
+        opacity: 0.75;
+        cursor: not-allowed;
+    }
     html[data-theme="light"] .dp-section-label { color: #0f172a !important; }
     html[data-theme="light"] .dp-desc-box {
         background: #f8fafc !important; border-color: #e2e8f0 !important;
@@ -326,17 +397,20 @@
     }
 
     html[data-theme="light"] .dp-janji-wrap {
-        background: #fef2f2 !important;
+        background: #fff7f7 !important;
         border-color: #dc2626 !important;
     }
     html[data-theme="light"] .dp-janji-wrap summary {
         color: #991b1b !important;
     }
-    html[data-theme="light"] .dp-janji-wrap input,
-    html[data-theme="light"] .dp-janji-wrap select {
+    html[data-theme="light"] .dp-janji-wrap .dp-janji-label {
+        color: #3f1515 !important;
+    }
+    html[data-theme="light"] .dp-janji-wrap .dp-janji-input {
         border-color: #d4d4d8 !important;
         background: #ffffff !important;
         color: #0f172a !important;
+        color-scheme: light;
     }
     @media (max-width: 600px) {
         .dp-card { padding: 14px; border-radius: 14px; }
@@ -510,29 +584,29 @@
             </div>
 
             {{-- FORM JANJI CEK LANGSUNG --}}
-            <details class="dp-janji-wrap" style="margin-top:14px;background:rgba(220, 38, 38, 0.08);border:2px solid #dc2626;border-radius:14px;padding:12px 14px;">
-                <summary style="font-weight:900;font-size:14px;color:#dc2626;cursor:pointer;">
+            <details class="dp-janji-wrap">
+                <summary>
                     <i class="fa fa-calendar-check-o"></i> Buat Janji Cek Unit di Showroom (Disarankan sebelum bayar)
                 </summary>
-                <form id="dpJanjiForm" action="{{ $activePayload['janji_url'] }}" method="POST" style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                <form id="dpJanjiForm" class="dp-janji-form" action="{{ $activePayload['janji_url'] }}" method="POST">
                     @csrf
-                    <div>
-                        <label style="font-size:12px;font-weight:800;color:inherit;">Tanggal Cek</label>
-                        <input type="date" name="tanggal_cek" min="{{ date('Y-m-d') }}" required style="width:100%;padding:8px;border:1.5px solid rgba(220,38,38,0.3);border-radius:8px;background:rgba(255,255,255,0.05);color:inherit;">
+                    <div class="dp-janji-field">
+                        <label class="dp-janji-label" for="dpTanggalCek">Tanggal Cek</label>
+                        <input id="dpTanggalCek" class="dp-janji-input" type="date" name="tanggal_cek" min="{{ date('Y-m-d') }}" required>
                     </div>
-                    <div>
-                        <label style="font-size:12px;font-weight:800;color:inherit;">Jam</label>
-                        <input type="time" name="jam_cek" value="10:00" required style="width:100%;padding:8px;border:1.5px solid rgba(220,38,38,0.3);border-radius:8px;background:rgba(255,255,255,0.05);color:inherit;">
+                    <div class="dp-janji-field">
+                        <label class="dp-janji-label" for="dpJamCek">Jam</label>
+                        <input id="dpJamCek" class="dp-janji-input" type="time" name="jam_cek" value="10:00" required>
                     </div>
-                    <div style="grid-column:1/-1;">
-                        <label style="font-size:12px;font-weight:800;color:inherit;">Lokasi Cek</label>
-                        <input type="text" name="lokasi_cek" value="{{ $penjualNama }} — {{ $penjualAlamat }}" required style="width:100%;padding:8px;border:1.5px solid rgba(220,38,38,0.3);border-radius:8px;background:rgba(255,255,255,0.05);color:inherit;">
+                    <div class="dp-janji-field dp-janji-field--full">
+                        <label class="dp-janji-label" for="dpLokasiCek">Lokasi Cek</label>
+                        <input id="dpLokasiCek" class="dp-janji-input" type="text" name="lokasi_cek" value="{{ $penjualNama }} — {{ $penjualAlamat }}" required>
                     </div>
-                    <div style="grid-column:1/-1;">
-                        <input type="text" name="catatan" placeholder="Catatan tambahan (opsional)" style="width:100%;padding:8px;border:1.5px solid rgba(220,38,38,0.3);border-radius:8px;background:rgba(255,255,255,0.05);color:inherit;">
+                    <div class="dp-janji-field dp-janji-field--full">
+                        <input class="dp-janji-input" type="text" name="catatan" placeholder="Catatan tambahan (opsional)" aria-label="Catatan tambahan (opsional)">
                     </div>
-                    <div style="grid-column:1/-1;">
-                        <button type="submit" class="dp-btn-red" style="padding:10px;">Kirim Permintaan Janji Cek</button>
+                    <div class="dp-janji-field dp-janji-field--full">
+                        <button type="submit" class="dp-janji-submit">Kirim Permintaan Janji Cek</button>
                     </div>
                 </form>
             </details>
