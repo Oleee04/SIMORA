@@ -3,6 +3,7 @@
 namespace App\Exceptions;
 
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Throwable;
 
 class Handler extends ExceptionHandler
@@ -41,6 +42,20 @@ class Handler extends ExceptionHandler
      */
     public function register(): void
     {
+        $this->renderable(function (HttpException $e, $request) {
+            if ($e->getStatusCode() !== 419) {
+                return null;
+            }
+
+            $message = 'Sesi Anda sudah berakhir. Silakan masuk kembali, lalu ulangi tindakan.';
+
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $message], 419);
+            }
+
+            return redirect()->route('login')->with('error', $message);
+        });
+
         $this->reportable(function (Throwable $e) {
             //
         });
