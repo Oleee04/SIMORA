@@ -101,6 +101,10 @@ class MarketplaceInteractionsTest extends TestCase
             'keputusan' => 'diterima',
         ])->assertRedirect(route('chat.show', $percakapan->id));
         $this->assertSame('diterima', $offerMsg->fresh()->status_tawaran);
+        $this->assertEquals(18500000, $percakapan->fresh()->harga_kesepakatan);
+
+        $agreementPage = $this->actingAs($buyer)->get(route('chat.show', $percakapan->id));
+        $agreementPage->assertSee('Harga disepakati: Rp 18.500.000');
 
         // Pembeli membuat Janji Cek Motor
         $this->actingAs($buyer)->post(route('janji.store', $produk->id_produk), [
@@ -112,12 +116,26 @@ class MarketplaceInteractionsTest extends TestCase
 
         $janji = JanjiCek::where('id_produk', $produk->id_produk)->where('pembeli_id', $buyer->id_user)->firstOrFail();
         $this->assertSame('menunggu', $janji->status);
+        $this->assertEquals(18500000, $janji->harga_tawaran);
 
         // Penjual menyetujui Janji Cek Motor
         $this->actingAs($seller)->post(route('janji.status', $janji->id), [
             'status' => 'disetujui',
         ])->assertRedirect();
         $this->assertSame('disetujui', $janji->fresh()->status);
+
+        $this->actingAs($buyer)->post(route('chat.send', $percakapan->id), [
+            'isi' => 'Tawaran baru setelah cek unit.',
+            'harga_tawaran' => 18000000,
+        ])->assertRedirect(route('chat.show', $percakapan->id));
+        $this->assertNull($percakapan->fresh()->harga_kesepakatan);
+        $this->assertEquals(18500000, $janji->fresh()->harga_tawaran);
+
+        $this->actingAs($seller)->from(route('chat.show', $percakapan->id))
+            ->post(route('chat.offer.respond', $offerMsg->id), ['keputusan' => 'diterima'])
+            ->assertRedirect(route('chat.show', $percakapan->id))
+            ->assertSessionHas('error');
+        $this->assertNull($percakapan->fresh()->harga_kesepakatan);
     }
 
     public function test_favorit_compare_seller_profile_review_and_report_moderation()

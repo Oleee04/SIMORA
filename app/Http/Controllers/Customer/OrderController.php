@@ -11,6 +11,7 @@ use App\Models\Produk;
 use App\Models\Payment;
 use App\Models\Shipping;
 use App\Models\OrderItem;
+use App\Models\Percakapan;
 use App\Services\EscrowService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -22,6 +23,25 @@ use Midtrans\Transaction;
 
 class OrderController extends Controller
 {
+    private function negotiatedPrices(array $productIds, ?string $buyerId = null): array
+    {
+        if (empty($productIds) || !$buyerId) {
+            return [];
+        }
+
+        return Percakapan::where('pembeli_id', $buyerId)
+            ->whereIn('id_produk', $productIds)
+            ->whereNotNull('harga_kesepakatan')
+            ->pluck('harga_kesepakatan', 'id_produk')
+            ->map(fn ($price) => (float) $price)
+            ->all();
+    }
+
+    private function unitPrice(Produk $produk, array $negotiatedPrices): float
+    {
+        return (float) ($negotiatedPrices[$produk->id_produk] ?? $produk->harga);
+    }
+
     private function cancelPendingOrderAndRestoreStock(string $orderId, string $transactionStatus): bool
     {
         return DB::transaction(function () use ($orderId, $transactionStatus) {
@@ -222,12 +242,13 @@ class OrderController extends Controller
             $cartProduk = empty($cart)
                 ? collect()
                 : Produk::whereIn('id_produk', array_keys($cart))->get(['id_produk', 'harga', 'stok']);
+            $negotiatedPrices = $this->negotiatedPrices(array_keys($cart), Auth::user()?->id_user);
 
             return response()->json([
                 'status'  => 'success',
                 'message' => 'Motor pilihan berhasil disinkronkan ke keranjang belanja.',
                 'count'   => $cartProduk->sum(fn ($produk) => min((int) ($cart[$produk->id_produk] ?? 1), max(1, (int) $produk->stok))),
-                'total'   => (float) $cartProduk->sum(fn ($produk) => $produk->harga * min((int) ($cart[$produk->id_produk] ?? 1), max(1, (int) $produk->stok))),
+                'total'   => (float) $cartProduk->sum(fn ($produk) => $this->unitPrice($produk, $negotiatedPrices) * min((int) ($cart[$produk->id_produk] ?? 1), max(1, (int) $produk->stok))),
                 'cart'    => $cart
             ]);
         }
@@ -274,8 +295,9 @@ class OrderController extends Controller
         $cart = session()->get('cart', []);
 
         $produkList = Produk::whereIn('id_produk', array_keys($cart))->get();
+        $negotiatedPrices = $this->negotiatedPrices(array_keys($cart), Auth::user()?->id_user);
 
-        return view('customer.pesanan.cart', compact('cart', 'produkList'));
+        return view('customer.pesanan.cart', compact('cart', 'produkList', 'negotiatedPrices'));
     }
 
     public function updateCart(Request $request, string $id)
@@ -348,6 +370,10 @@ class OrderController extends Controller
 
         $checkoutCart = [];
         $subtotal = 0;
+        $negotiatedPrices = $this->negotiatedPrices(
+            $produkList->pluck('id_produk')->all(),
+            Auth::user()->id_user
+        );
 
         foreach ($produkList as $produk) {
             if (isset($cart[$produk->id_produk])) {
@@ -357,7 +383,7 @@ class OrderController extends Controller
                         ->with('error', 'Stok ' . $produk->nama_motor . ' berubah. Silakan perbarui jumlah di keranjang.');
                 }
                 $checkoutCart[$produk->id_produk] = $quantity;
-                $subtotal += $produk->harga * $quantity;
+                $subtotal += $this->unitPrice($produk, $negotiatedPrices) * $quantity;
             }
         }
 
@@ -400,7 +426,14 @@ class OrderController extends Controller
             }
         }
 
-        $subtotal = $produkList->sum(fn ($produk) => $produk->harga * max(1, (int) ($cart[$produk->id_produk] ?? 1)));
+        $negotiatedPrices = $this->negotiatedPrices(
+            $produkList->pluck('id_produk')->all(),
+            Auth::user()->id_user
+        );
+        $subtotal = $produkList->sum(
+            fn ($produk) => $this->unitPrice($produk, $negotiatedPrices)
+                * max(1, (int) ($cart[$produk->id_produk] ?? 1))
+        );
 
         session()->put('checkout_subtotal', $subtotal);
 
@@ -408,6 +441,7 @@ class OrderController extends Controller
             'judul' => 'Checkout',
             'produkList' => $produkList,
             'checkoutCart' => $cart,
+            'negotiatedPrices' => $negotiatedPrices,
             'subtotal' => $subtotal,
         ]);
     }
@@ -519,13 +553,21 @@ class OrderController extends Controller
                     throw new \RuntimeException('Satu checkout hanya diperbolehkan untuk satu showroom.');
                 }
 
+                $negotiatedPrices = Percakapan::where('pembeli_id', $customer->id_user)
+                    ->whereIn('id_produk', $produkIds)
+                    ->whereNotNull('harga_kesepakatan')
+                    ->lockForUpdate()
+                    ->pluck('harga_kesepakatan', 'id_produk')
+                    ->map(fn ($price) => (float) $price)
+                    ->all();
+
                 $subtotal = 0;
                 foreach ($lockedProduks as $p) {
                     $quantity = max(1, (int) ($cart[$p->id_produk] ?? 1));
                     if ($p->status !== 'Tersedia' || $p->status_iklan !== 'Tayang' || $quantity > (int) $p->stok) {
                         throw new \RuntimeException('Stok "' . $p->nama_motor . '" tidak mencukupi. Silakan perbarui keranjang.');
                     }
-                    $subtotal += (float) $p->harga * $quantity;
+                    $subtotal += (float) ($negotiatedPrices[$p->id_produk] ?? $p->harga) * $quantity;
                 }
 
                 $penjualId = (string) $showroomIds->first();
@@ -568,7 +610,7 @@ class OrderController extends Controller
                         'id_order' => $id_order,
                         'id_produk' => $produk->id_produk,
                         'quantity' => $quantity,
-                        'harga' => $produk->harga,
+                        'harga' => $negotiatedPrices[$produk->id_produk] ?? $produk->harga,
                     ]);
 
                     // Reserve inventory immediately so parallel checkouts cannot oversell.

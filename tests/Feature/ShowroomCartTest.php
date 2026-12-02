@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Produk;
+use App\Models\Percakapan;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
@@ -141,5 +142,42 @@ class ShowroomCartTest extends TestCase
 
         $response->assertRedirect(route('order.cart'));
         $this->assertNull(session('checkout_cart'));
+    }
+
+    public function test_accepted_chat_price_is_used_in_cart_and_checkout()
+    {
+        $buyer = User::where('email', 'customer@gmail.com')->first();
+        $this->assertNotNull($buyer);
+        $seller = User::where('email', 'costumer321@gmail.com')->first();
+        $this->assertNotNull($seller);
+
+        $motor = $this->createShowroomMotor('TSC007', $seller->id_user, 'Honda Scoopy Harga Sepakat', 32550000, 2);
+        Percakapan::create([
+            'id_produk' => $motor->id_produk,
+            'pembeli_id' => $buyer->id_user,
+            'penjual_id' => $seller->id_user,
+            'harga_kesepakatan' => 30000000,
+        ]);
+
+        $cartResponse = $this->actingAs($buyer)
+            ->withSession(['cart' => [$motor->id_produk => 1]])
+            ->get(route('order.cart'));
+        $cartResponse->assertStatus(200);
+        $cartResponse->assertSee('Harga disepakati');
+        $cartResponse->assertSee('data-unit-price="30000000"', false);
+
+        $checkoutResponse = $this->actingAs($buyer)
+            ->withSession(['cart' => [$motor->id_produk => 1]])
+            ->post(route('order.checkout'), [
+                'selected_items' => [$motor->id_produk],
+                'quantities' => [$motor->id_produk => 1],
+            ]);
+        $checkoutResponse->assertRedirect(route('order.checkout.page'));
+        $this->assertEquals(30000000, session('checkout_subtotal'));
+
+        $summaryResponse = $this->actingAs($buyer)->get(route('order.checkout.page'));
+        $summaryResponse->assertStatus(200);
+        $summaryResponse->assertSee('30.000.000');
+        $summaryResponse->assertSee('32.550.000');
     }
 }

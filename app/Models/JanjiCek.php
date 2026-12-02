@@ -16,10 +16,14 @@ class JanjiCek extends Model
         'jam_cek',
         'lokasi_cek',
         'catatan',
+        'harga_tawaran',
         'status',
     ];
 
-    protected $casts = ['tanggal_cek' => 'date'];
+    protected $casts = [
+        'tanggal_cek' => 'date',
+        'harga_tawaran' => 'float',
+    ];
 
     public function produk()
     {

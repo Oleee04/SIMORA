@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Http\Controllers\Marketplace\DisplayModeController;
 use App\Models\Laporan;
 use App\Models\Notifikasi;
+use App\Models\Percakapan;
 use App\Models\Produk;
 use App\Models\User;
 use Illuminate\Pagination\Paginator;
@@ -52,12 +53,20 @@ class AppServiceProvider extends ServiceProvider
                 ? collect()
                 : Produk::whereIn('id_produk', $cartIds)->get(['id_produk', 'harga', 'stok']);
             $cartQuantities = session('cart', []);
+            $negotiatedPrices = Auth::check() && !empty($cartIds)
+                ? Percakapan::where('pembeli_id', Auth::user()->id_user)
+                    ->whereIn('id_produk', $cartIds)
+                    ->whereNotNull('harga_kesepakatan')
+                    ->pluck('harga_kesepakatan', 'id_produk')
+                    ->all()
+                : [];
             $cartCount = $cartProduk->sum(function ($produk) use ($cartQuantities) {
                 return min(max(1, (int) ($cartQuantities[$produk->id_produk] ?? 1)), max(1, (int) $produk->stok));
             });
-            $cartTotal = $cartProduk->sum(function ($produk) use ($cartQuantities) {
+            $cartTotal = $cartProduk->sum(function ($produk) use ($cartQuantities, $negotiatedPrices) {
                 $quantity = min(max(1, (int) ($cartQuantities[$produk->id_produk] ?? 1)), max(1, (int) $produk->stok));
-                return (float) $produk->harga * $quantity;
+                $unitPrice = (float) ($negotiatedPrices[$produk->id_produk] ?? $produk->harga);
+                return $unitPrice * $quantity;
             });
 
             $unreadNotif = Auth::check()

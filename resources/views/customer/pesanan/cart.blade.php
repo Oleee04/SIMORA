@@ -311,6 +311,22 @@
         white-space: nowrap;
     }
 
+    .cart-price-original {
+        display: block;
+        color: var(--cp-text-muted);
+        font-size: 11px;
+        font-weight: 600;
+        text-decoration: line-through;
+    }
+
+    .cart-price-agreed-label {
+        display: block;
+        color: #16a34a;
+        font-size: 11px;
+        font-weight: 800;
+        text-align: right;
+    }
+
     html[data-theme="light"] .cart-price {
         color: #e11d2e;
     }
@@ -707,7 +723,9 @@
                 @foreach($produkList as $produk)
                     @php
                         $qty = min(max(1, (int) ($cart[$produk->id_produk] ?? 1)), max(1, (int) $produk->stok));
-                        $subtotal = $produk->harga * $qty;
+                        $hasAgreedPrice = isset($negotiatedPrices[$produk->id_produk]);
+                        $unitPrice = $hasAgreedPrice ? (float) $negotiatedPrices[$produk->id_produk] : (float) $produk->harga;
+                        $subtotal = $unitPrice * $qty;
                         $totalHarga += $subtotal;
                         $totalUnit += $qty;
                     @endphp
@@ -719,7 +737,7 @@
                                 class="cart-checkbox cart-check-item"
                                 value="{{ $produk->id_produk }}"
                                 data-price="{{ $subtotal }}"
-                                data-unit-price="{{ $produk->harga }}"
+                                data-unit-price="{{ $unitPrice }}"
                                 data-qty="{{ $qty }}"
                                 {{ $produk->status !== 'Tersedia' || $produk->status_iklan !== 'Tayang' || $produk->stok < 1 ? 'disabled' : '' }}
                                 {{ $produk->status === 'Tersedia' && $produk->status_iklan === 'Tayang' && $produk->stok > 0 ? 'checked' : '' }}
@@ -763,7 +781,13 @@
                             </h3>
 
                             <p class="cart-price-mobile">
-                                Rp {{ number_format($produk->harga, 0, ',', '.') }}
+                                @if ($hasAgreedPrice)
+                                    <span class="cart-price-agreed-label" style="text-align:left;">Harga disepakati</span>
+                                    Rp {{ number_format($unitPrice, 0, ',', '.') }}
+                                    <span class="cart-price-original">Harga iklan Rp {{ number_format($produk->harga, 0, ',', '.') }}</span>
+                                @else
+                                    Rp {{ number_format($unitPrice, 0, ',', '.') }}
+                                @endif
                             </p>
 
                             <div class="cart-specs">
@@ -796,7 +820,13 @@
 
                         <div class="cart-side">
                             <p class="cart-price">
-                                Rp {{ number_format($produk->harga, 0, ',', '.') }}
+                                @if ($hasAgreedPrice)
+                                    <span class="cart-price-agreed-label">Harga disepakati</span>
+                                    Rp {{ number_format($unitPrice, 0, ',', '.') }}
+                                    <span class="cart-price-original">Harga iklan Rp {{ number_format($produk->harga, 0, ',', '.') }}</span>
+                                @else
+                                    Rp {{ number_format($unitPrice, 0, ',', '.') }}
+                                @endif
                             </p>
 
                             <div class="cart-side-bottom">

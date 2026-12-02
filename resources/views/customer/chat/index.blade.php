@@ -49,6 +49,11 @@
                         <div><i class="fa fa-calendar"></i> {{ optional($j->tanggal_cek)->format('d/m/Y') }} pukul {{ $j->jam_cek }}</div>
                         <div><i class="fa fa-map-marker"></i> {{ $j->lokasi_cek }}</div>
                         <div><i class="fa fa-user"></i> {{ $isPenjual ? 'Pembeli: ' . optional($j->pembeli)->nama : 'Penjual: ' . optional($j->penjual)->nama }}</div>
+                        @if ($j->harga_tawaran !== null)
+                            <div style="margin-top:5px;color:#15803d;font-weight:800;">Harga disepakati saat janji: Rp {{ number_format((float) $j->harga_tawaran, 0, ',', '.') }}</div>
+                        @else
+                            <div style="margin-top:5px;color:#9a3412;font-weight:700;">Harga masih mengikuti iklan / belum disepakati.</div>
+                        @endif
                     </div>
                     @if ($j->status === 'menunggu' || $j->status === 'disetujui')
                         <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;">

@@ -27,6 +27,11 @@
                             @if ($j->catatan)
                                 <div style="font-size:12px;color:#475569;">Catatan: {{ $j->catatan }}</div>
                             @endif
+                            @if ($j->harga_tawaran !== null)
+                                <div style="font-size:12px;color:#15803d;font-weight:800;">Harga disepakati: Rp {{ number_format((float) $j->harga_tawaran, 0, ',', '.') }}</div>
+                            @else
+                                <div style="font-size:12px;color:#9a3412;font-weight:700;">Harga belum disepakati</div>
+                            @endif
                         </td>
                         <td>
                             <span class="badge-pill {{ $j->status === 'selesai' ? 'badge-green' : ($j->status === 'disetujui' ? 'badge-blue' : ($j->status === 'dibatalkan' ? 'badge-red' : 'badge-yellow')) }}">

@@ -95,7 +95,7 @@
         <div>
             <h2 style="margin:0;font-size:24px;font-weight:900;color:#111;">Chat dengan {{ optional($lawan)->nama ?? 'Pengguna' }}</h2>
             <div style="font-size:14px;color:#dc2626;font-weight:800;">
-                {{ optional($percakapan->produk)->nama_motor }} — Rp {{ number_format((float) optional($percakapan->produk)->harga, 0, ',', '.') }}
+                {{ optional($percakapan->produk)->nama_motor }} — Harga iklan Rp {{ number_format((float) optional($percakapan->produk)->harga, 0, ',', '.') }}
             </div>
         </div>
         <a href="{{ route('chat.index') }}" class="btn-reset-katalog">Kembali ke Daftar Chat</a>
@@ -114,6 +114,23 @@
         <div class="alert alert-danger" style="border-radius:12px;">{{ session('error') }}</div>
     @endif
 
+    @if ($percakapan->harga_kesepakatan !== null)
+        <div role="status" style="background:#ecfdf5;border:2px solid #16a34a;border-radius:12px;padding:12px 16px;color:#14532d;font-size:14px;font-weight:800;margin-bottom:16px;">
+            <i class="fa fa-check-circle"></i>
+            Harga disepakati: Rp {{ number_format((float) $percakapan->harga_kesepakatan, 0, ',', '.') }}.
+            @if ($percakapan->produk && $percakapan->produk->usesCart())
+                Harga ini berlaku untuk checkout akun pembeli ini.
+            @else
+                Simpan kesepakatan ini dan konfirmasikan kembali kepada penjual sebelum transaksi langsung.
+            @endif
+            Jika mengajukan tawaran baru, kesepakatan ini akan diganti.
+        </div>
+    @else
+        <div role="status" style="background:#fff7ed;border:1px solid #fdba74;border-radius:12px;padding:10px 14px;color:#9a3412;font-size:13px;font-weight:700;margin-bottom:16px;">
+            Tawaran belum menjadi harga final sampai penjual menekan <strong>Terima Tawaran</strong>.
+        </div>
+    @endif
+
     <div class="chat-box-panel">
         @forelse ($percakapan->pesans as $msg)
             @php $mine = $msg->pengirim_id === $uid; @endphp
@@ -127,7 +144,11 @@
                     @if ($msg->harga_tawaran)
                         <div class="chat-offer-card">
                             <div style="font-size:12px;font-weight:800;">Tawaran Harga: Rp {{ number_format($msg->harga_tawaran, 0, ',', '.') }}</div>
-                            <div style="font-size:12px;margin-top:2px;">Status: <strong>{{ ucfirst($msg->status_tawaran ?? 'menunggu') }}</strong></div>
+                            <div style="font-size:12px;margin-top:2px;">Status: <strong>
+                                {{ ($msg->status_tawaran ?? 'menunggu') === 'diterima'
+                                    ? ((float) $percakapan->harga_kesepakatan === (float) $msg->harga_tawaran ? 'Disepakati' : 'Pernah diterima, kesepakatan sudah berubah')
+                                    : (($msg->status_tawaran ?? 'menunggu') === 'digantikan' ? 'Digantikan tawaran baru' : ucfirst($msg->status_tawaran ?? 'menunggu')) }}
+                            </strong></div>
 
                             @if (!$isPembeli && ($msg->status_tawaran ?? 'menunggu') === 'menunggu')
                                 <div style="display:flex;gap:8px;margin-top:8px;">

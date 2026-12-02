@@ -789,6 +789,8 @@
                             @foreach($produkList as $produk)
                                 @php
                                     $quantity = max(1, (int) ($checkoutCart[$produk->id_produk] ?? 1));
+                                    $hasAgreedPrice = isset($negotiatedPrices[$produk->id_produk]);
+                                    $unitPrice = $hasAgreedPrice ? (float) $negotiatedPrices[$produk->id_produk] : (float) $produk->harga;
                                 @endphp
                                 <div class="summary-product">
                                     <div class="summary-product-img">
@@ -814,7 +816,13 @@
                                             {{ $produk->tipe ?? '-' }} •
                                             {{ $produk->kapasitas_mesin ?? '-' }} CC
                                         </p>
-                                        <strong>{{ $quantity }} unit × Rp {{ number_format($produk->harga, 0, ',', '.') }}</strong>
+                                        @if ($hasAgreedPrice)
+                                            <small style="display:block;color:#15803d;font-weight:800;">Harga disepakati</small>
+                                        @endif
+                                        <strong>{{ $quantity }} unit × Rp {{ number_format($unitPrice, 0, ',', '.') }}</strong>
+                                        @if ($hasAgreedPrice)
+                                            <small style="display:block;color:#64748b;text-decoration:line-through;">Harga iklan Rp {{ number_format($produk->harga, 0, ',', '.') }}</small>
+                                        @endif
                                     </div>
                                 </div>
                             @endforeach
