@@ -334,6 +334,61 @@
         color: #d71920;
     }
 
+    .customer-list-nav {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 0 0 20px;
+        padding: 6px;
+        border: 1px solid #e5e7eb;
+        border-radius: 14px;
+        background: #ffffff;
+    }
+
+    .customer-list-nav a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 38px;
+        padding: 8px 13px;
+        border-radius: 10px;
+        color: #64748b;
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none;
+        transition: .2s ease;
+    }
+
+    .customer-list-nav a:hover {
+        color: #111827;
+        background: #f8fafc;
+    }
+
+    .customer-list-nav a.active {
+        color: #ffffff;
+        background: #d71920;
+    }
+
+    html:not([data-theme="light"]) .customer-list-nav {
+        background: #141418;
+        border-color: rgba(255, 255, 255, .09);
+    }
+
+    html:not([data-theme="light"]) .customer-list-nav a {
+        color: #a1a1aa;
+    }
+
+    html:not([data-theme="light"]) .customer-list-nav a:hover {
+        color: #f8fafc;
+        background: #101014;
+    }
+
+    html:not([data-theme="light"]) .customer-list-nav a.active {
+        color: #ffffff;
+        background: #d71920;
+    }
+
     @media (max-width: 768px) {
         .page-header,
         .customer-card-header {
@@ -347,6 +402,17 @@
 
         .customer-table {
             min-width: 680px;
+        }
+
+        .customer-list-nav {
+            display: grid;
+            width: 100%;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        .customer-list-nav a {
+            padding: 8px 6px;
+            font-size: 12px;
         }
 
         .action-buttons {
@@ -375,6 +441,21 @@
             </div>
         </div>
     </div>
+
+    <nav class="customer-list-nav" aria-label="Kategori data pengguna">
+        <a href="{{ route('backend.user.index') }}">
+            <i class="fas fa-user-shield"></i> Admin
+        </a>
+        <a href="{{ route('backend.customer.index') }}" class="active" aria-current="page">
+            <i class="fas fa-users"></i> Customer
+        </a>
+        <a href="{{ route('backend.showroom.index') }}">
+            <i class="fas fa-store"></i> Showroom
+            @if (($backendPendingShowroomCount ?? 0) > 0)
+                <span class="badge bg-light text-danger rounded-pill">{{ $backendPendingShowroomCount }}</span>
+            @endif
+        </a>
+    </nav>
 
     <div class="customer-card">
         <div class="customer-card-header">
@@ -434,9 +515,6 @@
                                         <div>
                                             <div class="customer-name">
                                                 {{ $namaCustomer }}
-                                                @if ($row->user && $row->user->is_verified)
-                                                    <span class="badge bg-success ms-1" style="font-size:10.5px;"><i class="fas fa-check-circle"></i> Penjual Terverifikasi</span>
-                                                @endif
                                             </div>
 
                                             <span class="customer-sub">
@@ -462,16 +540,6 @@
                                             <i class="far fa-eye"></i>
                                             Detail
                                         </a>
-
-                                        @if ($row->user)
-                                            <form method="POST" action="{{ route('backend.user.verify', $row->user->id_user) }}" class="m-0">
-                                                @csrf
-                                                <button type="submit" class="btn-action" style="background:{{ $row->user->is_verified ? '#ecfdf5' : '#fef2f2' }};color:{{ $row->user->is_verified ? '#047857' : '#dc2626' }};border:1px solid {{ $row->user->is_verified ? '#a7f3d0' : '#fecaca' }};" title="{{ $row->user->is_verified ? 'Cabut Verifikasi Penjual' : 'Verifikasi Penjual' }}">
-                                                    <i class="fas fa-user-check"></i>
-                                                    {{ $row->user->is_verified ? 'Terverifikasi' : 'Verifikasi' }}
-                                                </button>
-                                            </form>
-                                        @endif
 
                                         <form method="POST" action="{{ route('backend.customer.destroy', $row->id_customer) }}" class="m-0">
                                             @csrf

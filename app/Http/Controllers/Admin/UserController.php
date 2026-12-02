@@ -5,9 +5,12 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 
 use Illuminate\Http\Request;
+use App\Models\Customer;
 use App\Models\Notifikasi;
+use App\Models\ShowroomProfile;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash; 
+use Illuminate\Support\Facades\DB;
 use App\Helpers\ImageHelper; 
 
 class UserController extends Controller
@@ -17,12 +20,30 @@ class UserController extends Controller
      */
     public function index() 
     { 
-        $user = User::orderBy('updated_at', 'desc')->get(); 
+        $user = User::whereNotIn('role', ['2', '4'])
+            ->orderBy('updated_at', 'desc')
+            ->get();
+
         return view('admin.user.index', [ 
-            'judul' => 'Data User', 
-            'index' => $user 
+            'judul' => 'Data Admin & Pengelola',
+            'listType' => 'admins',
+            'index' => $user
         ]); 
     } 
+
+    public function showrooms()
+    {
+        $showrooms = User::with('showroomProfile')
+            ->where('role', '4')
+            ->orderBy('updated_at', 'desc')
+            ->get();
+
+        return view('admin.user.index', [
+            'judul' => 'Data Showroom',
+            'listType' => 'showrooms',
+            'index' => $showrooms,
+        ]);
+    }
 
     /**
      * Show the form for creating a new resource.
@@ -85,8 +106,24 @@ class UserController extends Controller
         // Enkripsi password
         $validatedData['password'] = Hash::make($password);
 
-        // Simpan ke database
-        User::create($validatedData);
+        DB::transaction(function () use ($validatedData) {
+            $user = User::create($validatedData);
+
+            if ((string) $user->role === '2') {
+                $firstName = explode(' ', trim($user->nama))[0] ?: 'Customer';
+                Customer::create([
+                    'id_customer' => Customer::generateCustomerId($firstName),
+                    'id_user' => $user->id_user,
+                ]);
+            } elseif ((string) $user->role === '4') {
+                ShowroomProfile::create([
+                    'id_user' => $user->id_user,
+                    'nama_showroom' => $user->nama,
+                    'slug' => \Illuminate\Support\Str::slug($user->nama) . '-' . strtolower($user->id_user),
+                    'kontak_wa' => $user->hp,
+                ]);
+            }
+        });
 
         return redirect()->route('backend.user.index')->with('success', 'Data berhasil tersimpan');
     }
@@ -296,9 +333,13 @@ class UserController extends Controller
         );
 
         $referer = (string) request()->headers->get('referer', '');
-        $targetRoute = str_contains($referer, 'backend/customer')
-            ? 'admin.customer.index'
-            : 'backend.user.index';
+        if (str_contains($referer, 'backend/showroom')) {
+            $targetRoute = 'backend.showroom.index';
+        } elseif (str_contains($referer, 'backend/customer')) {
+            $targetRoute = 'backend.customer.index';
+        } else {
+            $targetRoute = 'backend.user.index';
+        }
 
         return redirect()->route($targetRoute)
             ->with('success', $nextState

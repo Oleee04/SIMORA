@@ -548,7 +548,7 @@
             </div>
 
             <div class="action-footer">
-                <a href="{{ route('admin.customer.index') }}" class="btn-action btn-back">
+                <a href="{{ route('backend.customer.index') }}" class="btn-action btn-back">
                     <i class="fas fa-arrow-left"></i>
                     Kembali ke Daftar Customer
                 </a>

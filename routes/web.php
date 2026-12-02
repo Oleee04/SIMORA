@@ -56,6 +56,9 @@ Route::post('backend/logout', [LoginController::class, 'logout'])
 
 // Seluruh Rute Backend Wajib Login & Role Admin (0). Super Admin sudah disatukan ke Admin (0).
 Route::middleware(['auth', 'role:admin'])->group(function () {
+    Route::get('backend/showroom', [UserController::class, 'showrooms'])
+        ->name('backend.showroom.index');
+
     Route::resource('backend/user', UserController::class, ['as' => 'backend']);
 
     Route::get('backend/laporan/formuser', [UserController::class, 'formUser'])

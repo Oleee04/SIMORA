@@ -5,8 +5,21 @@
 
 <style>
     .user-page {
+        --user-surface: #ffffff;
+        --user-surface-soft: #f8fafc;
+        --user-border: #e5e7eb;
+        --user-text: #111827;
+        --user-muted: #64748b;
         padding: 4px 0 28px;
         background: transparent;
+    }
+
+    html:not([data-theme="light"]) .user-page {
+        --user-surface: #141418;
+        --user-surface-soft: #101014;
+        --user-border: rgba(255, 255, 255, .09);
+        --user-text: #f8fafc;
+        --user-muted: #a1a1aa;
     }
 
     .page-header {
@@ -420,6 +433,106 @@
         font-weight: 600;
     }
 
+    .user-page .page-header {
+        justify-content: space-between;
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .user-page .page-title h4,
+    .user-page .user-card-title h5,
+    .user-page .user-name {
+        color: var(--user-text) !important;
+    }
+
+    .user-page .page-title p,
+    .user-page .user-card-title p,
+    .user-page .search-info,
+    .user-page .user-sub {
+        color: var(--user-muted) !important;
+    }
+
+    .user-page .user-card,
+    .user-page .user-card-header {
+        background: var(--user-surface) !important;
+        border-color: var(--user-border) !important;
+    }
+
+    .user-page .user-total,
+    .user-page .search-box-user input {
+        color: var(--user-text);
+        background: var(--user-surface-soft);
+        border-color: var(--user-border);
+    }
+
+    .user-page .user-table thead th {
+        color: var(--user-muted);
+        background: var(--user-surface-soft);
+        border-color: var(--user-border);
+    }
+
+    .user-page .user-table tbody td {
+        color: var(--user-text);
+        border-color: var(--user-border);
+    }
+
+    .user-page .user-table tbody tr:hover {
+        background: rgba(220, 38, 38, .06);
+    }
+
+    .user-page .user-email {
+        max-width: 220px;
+        color: var(--user-muted);
+        overflow-wrap: anywhere;
+    }
+
+    .user-page .empty-user,
+    .user-page .row-number {
+        color: var(--user-muted);
+        background: var(--user-surface-soft);
+    }
+
+    .user-list-nav {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 20px;
+        padding: 6px;
+        border: 1px solid var(--user-border);
+        border-radius: 14px;
+        background: var(--user-surface);
+    }
+
+    .user-list-nav a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 38px;
+        padding: 8px 13px;
+        border-radius: 10px;
+        color: var(--user-muted);
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none;
+        transition: .2s ease;
+    }
+
+    .user-list-nav a:hover {
+        color: var(--user-text);
+        background: var(--user-surface-soft);
+    }
+
+    .user-list-nav a.active {
+        color: #fff;
+        background: #d71920;
+    }
+
+    .user-page .action-user {
+        flex-wrap: wrap;
+    }
+
     @media (max-width: 768px) {
         .page-header,
         .user-card-header {
@@ -457,7 +570,18 @@
         }
 
         .user-table {
-            min-width: 820px;
+            min-width: 900px;
+        }
+
+        .user-list-nav {
+            display: grid;
+            width: 100%;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        .user-list-nav a {
+            padding: 8px 6px;
+            font-size: 12px;
         }
     }
 </style>
@@ -472,28 +596,53 @@
 
             <div class="page-title">
                 <h4>{{ $judul ?? 'Data User' }}</h4>
-                <p>Kelola data akun super admin, admin, dan customer pada sistem.</p>
+                <p>
+                    {{ ($listType ?? 'admins') === 'showrooms'
+                        ? 'Kelola akun showroom dan tindak lanjuti pengajuan verifikasi.'
+                        : 'Kelola akun admin dan pengelola sistem.' }}
+                </p>
             </div>
         </div>
     </div>
 
+    <nav class="user-list-nav" aria-label="Kategori data pengguna">
+        <a href="{{ route('backend.user.index') }}" class="{{ ($listType ?? 'admins') === 'admins' ? 'active' : '' }}">
+            <i class="fas fa-user-shield"></i> Admin
+        </a>
+        <a href="{{ route('backend.customer.index') }}">
+            <i class="fas fa-users"></i> Customer
+        </a>
+        <a href="{{ route('backend.showroom.index') }}" class="{{ ($listType ?? '') === 'showrooms' ? 'active' : '' }}">
+            <i class="fas fa-store"></i> Showroom
+            @if (($backendPendingShowroomCount ?? 0) > 0)
+                <span class="badge bg-light text-danger rounded-pill">{{ $backendPendingShowroomCount }}</span>
+            @endif
+        </a>
+    </nav>
+
     <div class="user-card">
         <div class="user-card-header">
             <div class="user-card-title">
-                <h5>Daftar User</h5>
-                <p>Data akun yang terdaftar dan memiliki akses ke sistem.</p>
+                <h5>{{ ($listType ?? 'admins') === 'showrooms' ? 'Daftar Showroom' : 'Daftar Admin & Pengelola' }}</h5>
+                <p>
+                    {{ ($listType ?? 'admins') === 'showrooms'
+                        ? 'Data showroom terpisah dari akun customer.'
+                        : 'Akun customer dan showroom tersedia pada menu masing-masing.' }}
+                </p>
             </div>
 
             <div class="user-card-actions">
                 <div class="user-total">
-                    <i class="fas fa-user-check"></i>
-                    <span id="userCountText">{{ count($index) }} User</span>
+                    <i class="{{ ($listType ?? 'admins') === 'showrooms' ? 'fas fa-store' : 'fas fa-user-shield' }}"></i>
+                    <span id="userCountText">{{ count($index) }} {{ ($listType ?? 'admins') === 'showrooms' ? 'Showroom' : 'Admin' }}</span>
                 </div>
 
-                <a href="{{ route('backend.user.create') }}" class="btn-add-user">
-                    <i class="fas fa-plus"></i>
-                    Tambah User
-                </a>
+                @if (($listType ?? 'admins') === 'admins')
+                    <a href="{{ route('backend.user.create') }}" class="btn-add-user">
+                        <i class="fas fa-plus"></i>
+                        Tambah User
+                    </a>
+                @endif
             </div>
         </div>
 
@@ -504,13 +653,13 @@
                     <input
                         type="text"
                         id="customSearchUser"
-                        placeholder="Cari user..."
+                        placeholder="{{ ($listType ?? 'admins') === 'showrooms' ? 'Cari showroom...' : 'Cari admin...' }}"
                         autocomplete="off"
                     >
                 </div>
 
                 <div class="search-info" id="searchInfo">
-                    Menampilkan {{ count($index) }} data user.
+                    Menampilkan {{ count($index) }} {{ ($listType ?? 'admins') === 'showrooms' ? 'data showroom' : 'data admin' }}.
                 </div>
             </div>
 
@@ -519,9 +668,9 @@
                     <thead>
                         <tr>
                             <th width="70">No</th>
-                            <th style="width: 34%;">Nama User</th>
+                            <th style="width: 34%;">{{ ($listType ?? 'admins') === 'showrooms' ? 'Nama Showroom' : 'Nama Admin' }}</th>
                             <th>Email</th>
-                            <th>Role</th>
+                            <th>{{ ($listType ?? 'admins') === 'showrooms' ? 'Kontak' : 'Role' }}</th>
                             <th>Status</th>
                             <th class="text-center" width="110">Aksi</th>
                         </tr>
@@ -533,6 +682,11 @@
                                 $namaUser = $row->nama ?? '-';
                                 $emailUser = $row->email ?? '-';
                                 $fotoUser = $row->foto ?? null;
+                                $isShowroomList = ($listType ?? 'admins') === 'showrooms';
+                                $namaTampil = $isShowroomList
+                                    ? (optional($row->showroomProfile)->nama_showroom ?: $namaUser)
+                                    : $namaUser;
+                                $kontakShowroom = optional($row->showroomProfile)->kontak_wa ?: ($row->hp ?? '-');
                                 $inisial = $namaUser !== '-' ? strtoupper(substr($namaUser, 0, 1)) : 'U';
 
                                 $pathFoto = $fotoUser ? 'img-user/' . $fotoUser : null;
@@ -561,9 +715,10 @@
                                 }
 
                                 $searchText = strtolower(
-                                    $namaUser . ' ' .
+                                    $namaTampil . ' ' .
                                     $emailUser . ' ' .
                                     $roleText . ' ' .
+                                    $kontakShowroom . ' ' .
                                     $statusText . ' ' .
                                     $row->id_user
                                 );
@@ -581,7 +736,7 @@
                                                 @if ($fotoAda)
                                                     <img
                                                         src="{{ asset('storage/' . $pathFoto) }}"
-                                                        alt="{{ $namaUser }}"
+                                                        alt="{{ $namaTampil }}"
                                                     >
                                                 @else
                                                     {{ $inisial }}
@@ -590,11 +745,11 @@
 
                                             <div class="user-profile-text">
                                                 <div class="user-name">
-                                                    {{ $namaUser }}
+                                                    {{ $namaTampil }}
                                                 </div>
 
                                                 <span class="user-sub">
-                                                    ID User: {{ $row->id_user }}
+                                                    {{ $isShowroomList ? 'Akun: ' : 'ID User: ' }}{{ $row->id_user }}
                                                 </span>
                                             </div>
                                         </div>
@@ -608,7 +763,11 @@
                                 </td>
 
                                 <td>
-                                    @if ($row->role == 1)
+                                    @if ($isShowroomList)
+                                        <span class="user-email">{{ $kontakShowroom }}</span>
+                                    @elseif ($row->role == 4)
+                                        <span class="badge-role badge-role-customer">Mitra Showroom</span>
+                                    @elseif ($row->role == 1)
                                         <span class="badge-role badge-role-super">Super Admin</span>
                                     @elseif ($row->role == 0)
                                         <span class="badge-role badge-role-admin">Admin</span>
@@ -616,8 +775,6 @@
                                         <span class="badge-role badge-role-customer">Customer</span>
                                     @elseif ($row->role == 3)
                                         <span class="badge-role badge-role-admin">Kasir</span>
-                                    @elseif ($row->role == 4)
-                                        <span class="badge-role badge-role-customer">Mitra Showroom</span>
                                     @else
                                         <span class="badge-role badge-role-admin">Tidak diketahui</span>
                                     @endif
@@ -631,30 +788,37 @@
                                     @else
                                         <span class="badge-status badge-status-nonactive">Tidak diketahui</span>
                                     @endif
-                                    @if ($row->is_verified)
+                                    @if ($isShowroomList && $row->is_verified)
                                         <span class="badge-status badge-status-active" style="margin-left:4px;">
                                             <i class="fas fa-check-circle"></i> Verified
+                                        </span>
+                                    @elseif ($isShowroomList)
+                                        <span class="badge-status badge-status-nonactive" style="margin-left:4px;">
+                                            Menunggu Verifikasi
                                         </span>
                                     @endif
                                 </td>
 
                                 <td class="text-center">
                                     <div class="action-user">
-                                        <form
-                                            method="POST"
-                                            action="{{ route('backend.user.verify', $row->id_user) }}"
-                                            style="display: inline-block; margin: 0;"
-                                        >
-                                            @csrf
-                                            <button
-                                                type="submit"
-                                                class="btn-action-edit"
-                                                style="background:{{ $row->is_verified ? '#16a34a' : '#f3f4f6' }};color:{{ $row->is_verified ? '#fff' : '#111' }};"
-                                                title="{{ $row->is_verified ? 'Cabut Verifikasi Penjual' : 'Verifikasi Penjual' }}"
+                                        @if ($isShowroomList)
+                                            <form
+                                                method="POST"
+                                                action="{{ route('backend.user.verify', $row->id_user) }}"
+                                                style="display: inline-block; margin: 0;"
                                             >
-                                                <i class="fas fa-user-check"></i>
-                                            </button>
-                                        </form>
+                                                @csrf
+                                                <button
+                                                    type="submit"
+                                                    class="btn-action-edit"
+                                                    style="background:{{ $row->is_verified ? '#16a34a' : '#f3f4f6' }};color:{{ $row->is_verified ? '#fff' : '#111' }};"
+                                                    title="{{ $row->is_verified ? 'Cabut Verifikasi Showroom' : 'Verifikasi Showroom' }}"
+                                                    aria-label="{{ $row->is_verified ? 'Cabut verifikasi showroom' : 'Verifikasi showroom' }}"
+                                                >
+                                                    <i class="fas fa-user-check"></i>
+                                                </button>
+                                            </form>
+                                        @endif
 
                                         <a href="{{ route('backend.user.edit', $row->id_user) }}" title="Ubah Data">
                                             <button type="button" class="btn-action-edit">
@@ -701,6 +865,7 @@
 
 <script>
     document.addEventListener('DOMContentLoaded', function () {
+        const userTypeLabel = @json(($listType ?? 'admins') === 'showrooms' ? 'Showroom' : 'Admin');
         const searchInput = document.getElementById('customSearchUser');
         const rows = document.querySelectorAll('#user_table tbody tr.user-row');
         const userCountText = document.getElementById('userCountText');
@@ -724,7 +889,7 @@
                 noResultRow.innerHTML = `
                     <td colspan="6">
                         <div class="empty-user">
-                            Data user tidak ditemukan.
+                            Data ${userTypeLabel.toLowerCase()} tidak ditemukan.
                         </div>
                     </td>
                 `;
@@ -760,14 +925,14 @@
             }
 
             if (userCountText) {
-                userCountText.textContent = visibleCount + ' User';
+                userCountText.textContent = visibleCount + ' ' + userTypeLabel;
             }
 
             if (searchInfo) {
                 if (keyword) {
                     searchInfo.textContent = 'Menampilkan ' + visibleCount + ' hasil pencarian.';
                 } else {
-                    searchInfo.textContent = 'Menampilkan ' + visibleCount + ' data user.';
+                    searchInfo.textContent = 'Menampilkan ' + visibleCount + ' data ' + userTypeLabel.toLowerCase() + '.';
                 }
             }
         }

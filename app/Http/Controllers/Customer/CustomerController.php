@@ -17,7 +17,12 @@ class CustomerController extends Controller
 {
     public function index()
     {
-        $customer = Customer::with('user')->orderBy('id_customer', 'desc')->get();
+        $customer = Customer::with('user')
+            ->whereHas('user', function ($query) {
+                $query->where('role', '2');
+            })
+            ->orderBy('id_customer', 'desc')
+            ->get();
 
         return view('admin.customer.index', [
             'judul' => 'Customer',
@@ -241,7 +246,7 @@ class CustomerController extends Controller
 
         $customer->delete();
 
-        return redirect()->route('admin.customer.index')
+        return redirect()->route('backend.customer.index')
                         ->with('success', 'Pelanggan berhasil dihapus.');
     }
     public function show(string $id)

@@ -1334,8 +1334,22 @@
                 <li>
                     <a href="{{ route('backend.user.index') }}"
                         class="{{ request()->routeIs('backend.user.*') ? 'active' : '' }}">
-                        <i class="fas fa-user-check"></i>
-                        <span>Pengguna &amp; Showroom</span>
+                        <i class="fas fa-user-shield"></i>
+                        <span>Data Admin</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ route('backend.customer.index') }}"
+                        class="{{ request()->routeIs('backend.customer.*') ? 'active' : '' }}">
+                        <i class="fas fa-users"></i>
+                        <span>Data Customer</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ route('backend.showroom.index') }}"
+                        class="{{ request()->routeIs('backend.showroom.*') ? 'active' : '' }}">
+                        <i class="fas fa-store"></i>
+                        <span>Data Showroom</span>
                         @if (($backendPendingShowroomCount ?? 0) > 0)
                             <b class="sidebar-badge">{{ $backendPendingShowroomCount }}</b>
                         @endif
@@ -1509,7 +1523,7 @@
                                 <span><i class="fas fa-clipboard-check text-danger me-2"></i>Iklan Menunggu Review</span>
                                 <span class="badge bg-danger rounded-pill">{{ $backendPendingReviewCount ?? 0 }}</span>
                             </a>
-                            <a href="{{ route('backend.user.index') }}" class="notif-item-link">
+                            <a href="{{ route('backend.showroom.index') }}" class="notif-item-link">
                                 <span><i class="fas fa-store text-danger me-2"></i>Pengajuan Showroom</span>
                                 <span class="badge bg-danger rounded-pill">{{ $backendPendingShowroomCount ?? 0 }}</span>
                             </a>
