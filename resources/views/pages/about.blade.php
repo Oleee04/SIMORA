@@ -1,11 +1,24 @@
 @extends('layouts.app')
 
 @section('content')
+@php
+    $aboutImage = file_exists(public_path('frontend/banner/banner.jpg'))
+        ? asset('frontend/banner/banner.jpg')
+        : asset('image/hero-simora-dark.jpg');
+@endphp
 
 <style>
+    html body .about-page,
+    html[data-theme="light"] body .about-page,
+    html:not([data-theme="light"]) body .about-page {
+        background: #0a0a0c !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        color: #f8fafc;
+    }
+
     .about-page {
         padding: 18px 0 54px;
-        background: #ffffff;
     }
 
     .about-wrapper {
@@ -37,7 +50,7 @@
 
     .about-title {
         margin: 0;
-        color: #111111;
+        color: #f8fafc;
         font-size: 40px;
         font-weight: 800;
         line-height: 1.15;
@@ -50,7 +63,7 @@
 
     .about-tagline {
         margin: 14px 0 0;
-        color: #222222;
+        color: #f1f5f9;
         font-size: 17px;
         font-weight: 700;
         line-height: 1.45;
@@ -59,7 +72,7 @@
     .about-desc {
         max-width: 650px;
         margin: 13px 0 0;
-        color: #666666;
+        color: #cbd5e1;
         font-size: 14.5px;
         font-weight: 500;
         line-height: 1.85;
@@ -100,6 +113,32 @@
         box-shadow: 0 18px 34px rgba(17, 24, 39, 0.08);
     }
 
+    html[data-theme="light"] .about-page .about-title,
+    html[data-theme="light"] .about-page .section-title,
+    html:not([data-theme="light"]) .about-page .about-title,
+    html:not([data-theme="light"]) .about-page .section-title {
+        color: #f8fafc !important;
+    }
+
+    html[data-theme="light"] .about-page .about-tagline,
+    html:not([data-theme="light"]) .about-page .about-tagline {
+        color: #f1f5f9 !important;
+    }
+
+    html[data-theme="light"] .about-page .about-desc,
+    html:not([data-theme="light"]) .about-page .about-desc {
+        color: #cbd5e1 !important;
+    }
+
+    html[data-theme="light"] .about-page .about-badge,
+    html[data-theme="light"] .about-page .about-mini-chip,
+    html:not([data-theme="light"]) .about-page .about-badge,
+    html:not([data-theme="light"]) .about-page .about-mini-chip {
+        background: #ffffff;
+        border-color: #e5e7eb;
+        color: #111827 !important;
+    }
+
     .about-image-card img {
         width: 100%;
         height: 100%;
@@ -127,7 +166,7 @@
         display: inline-block;
         margin: 0;
         padding-bottom: 14px;
-        color: #111111;
+        color: #f8fafc;
         font-size: 25px;
         font-weight: 800;
         line-height: 1.3;
@@ -295,6 +334,25 @@
         flex: 0 0 auto;
     }
 
+    .about-page .value-card,
+    .about-page .vision-box,
+    .about-page .mission-box,
+    .about-page .about-image-card {
+        background: #ffffff !important;
+        border-color: #e5e7eb !important;
+    }
+
+    .about-page .value-card h3,
+    .about-page .vm-title {
+        color: #111827 !important;
+    }
+
+    .about-page .value-card p,
+    .about-page .vision-box p,
+    .about-page .mission-list li {
+        color: #475569 !important;
+    }
+
     @media (max-width: 991px) {
         .about-hero {
             grid-template-columns: 1fr;
@@ -447,7 +505,12 @@
                 </div>
 
                 <div class="about-image-card">
-                    <img src="{{ asset('frontend/banner/banner.jpg') }}" alt="Showroom SIMORA" loading="lazy" decoding="async">
+                    <img
+                        src="{{ $aboutImage }}"
+                        alt="Showroom SIMORA"
+                        loading="eager"
+                        decoding="async"
+                        onerror="this.onerror=null;this.src='{{ asset('image/img-default.jpg') }}';">
                 </div>
             </section>
 
