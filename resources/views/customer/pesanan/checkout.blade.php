@@ -524,6 +524,43 @@
         text-decoration: none;
     }
 
+    .simora-marketplace .checkout-page .checkout-card,
+    .simora-marketplace .checkout-page .summary-card,
+    .simora-marketplace .checkout-page .checkout-card-body {
+        background: #ffffff !important;
+        color: #111827 !important;
+    }
+
+    .simora-marketplace .checkout-page .checkout-card {
+        border-color: #e5e7eb !important;
+    }
+
+    .simora-marketplace .checkout-page .checkout-control {
+        background: #ffffff !important;
+        color: #111827 !important;
+        border-color: #cbd5e1 !important;
+    }
+
+    .simora-marketplace .checkout-page .checkout-control[readonly] {
+        background: #f8fafc !important;
+        color: #475569 !important;
+    }
+
+    .simora-marketplace .checkout-page .checkout-control option {
+        background: #ffffff !important;
+        color: #111827 !important;
+    }
+
+    .simora-marketplace .checkout-page .form-group-custom label,
+    .simora-marketplace .checkout-page .summary-row span {
+        color: #475569 !important;
+    }
+
+    .simora-marketplace .checkout-page .summary-row strong,
+    .simora-marketplace .checkout-page .summary-total span {
+        color: #111827 !important;
+    }
+
     @media (max-width: 991px) {
         .checkout-layout {
             grid-template-columns: 1fr;
