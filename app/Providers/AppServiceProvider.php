@@ -6,6 +6,7 @@ use App\Http\Controllers\Marketplace\DisplayModeController;
 use App\Models\Laporan;
 use App\Models\Notifikasi;
 use App\Models\Produk;
+use App\Models\User;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\View;
@@ -66,11 +67,16 @@ class AppServiceProvider extends ServiceProvider
         View::composer('admin.layouts.app', function ($view) {
             $pendingReview = Produk::where('status_iklan', 'Menunggu Review')->count();
             $laporanMasuk = Laporan::whereIn('status', ['baru', 'diproses'])->count();
+            $pendingShowroom = User::where('role', '4')
+                ->where('status', 1)
+                ->where('is_verified', false)
+                ->count();
 
             $view->with([
                 'backendPendingReviewCount' => $pendingReview,
                 'backendLaporanMasukCount' => $laporanMasuk,
-                'backendTotalAlertCount' => $pendingReview + $laporanMasuk,
+                'backendPendingShowroomCount' => $pendingShowroom,
+                'backendTotalAlertCount' => $pendingReview + $laporanMasuk + $pendingShowroom,
             ]);
         });
     }

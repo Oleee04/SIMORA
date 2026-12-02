@@ -1336,6 +1336,9 @@
                         class="{{ request()->routeIs('backend.user.*') ? 'active' : '' }}">
                         <i class="fas fa-user-check"></i>
                         <span>Pengguna &amp; Showroom</span>
+                        @if (($backendPendingShowroomCount ?? 0) > 0)
+                            <b class="sidebar-badge">{{ $backendPendingShowroomCount }}</b>
+                        @endif
                     </a>
                 </li>
 
@@ -1505,6 +1508,10 @@
                             <a href="{{ route('backend.review.index') }}" class="notif-item-link">
                                 <span><i class="fas fa-clipboard-check text-danger me-2"></i>Iklan Menunggu Review</span>
                                 <span class="badge bg-danger rounded-pill">{{ $backendPendingReviewCount ?? 0 }}</span>
+                            </a>
+                            <a href="{{ route('backend.user.index') }}" class="notif-item-link">
+                                <span><i class="fas fa-store text-danger me-2"></i>Pengajuan Showroom</span>
+                                <span class="badge bg-danger rounded-pill">{{ $backendPendingShowroomCount ?? 0 }}</span>
                             </a>
                             <a href="{{ route('backend.laporan_pengguna.index') }}" class="notif-item-link">
                                 <span><i class="fas fa-flag text-warning me-2"></i>Laporan Pengguna Masuk</span>
