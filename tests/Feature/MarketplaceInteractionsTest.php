@@ -15,6 +15,7 @@ use Tests\TestCase;
 class MarketplaceInteractionsTest extends TestCase
 {
     private array $createdProdukIds = [];
+    private array $createdUserIds = [];
     private array $createdLaporanIds = [];
     private array $createdUlasanIds = [];
 
@@ -28,6 +29,9 @@ class MarketplaceInteractionsTest extends TestCase
         }
         if (!empty($this->createdProdukIds)) {
             Produk::whereIn('id_produk', $this->createdProdukIds)->delete();
+        }
+        if (!empty($this->createdUserIds)) {
+            User::whereIn('id_user', $this->createdUserIds)->delete();
         }
         parent::tearDown();
     }
@@ -194,5 +198,47 @@ class MarketplaceInteractionsTest extends TestCase
             'catatan_admin' => 'Sudah ditindaklanjuti.',
         ])->assertRedirect(route('backend.laporan_pengguna.index'));
         $this->assertSame('selesai', $lap->fresh()->status);
+    }
+
+    public function test_seller_chat_badges_unread_messages_until_conversation_is_opened()
+    {
+        $seller = User::create([
+            'nama' => 'Showroom Chat Badge ' . uniqid(),
+            'email' => 'chat_badge_' . uniqid() . '@simora.test',
+            'role' => '4',
+            'status' => 1,
+            'password' => bcrypt('Password123!'),
+        ]);
+        $this->createdUserIds[] = $seller->id_user;
+
+        $buyer = User::where('email', 'costumer321@gmail.com')->firstOrFail();
+        $produk = $this->createLiveListing($seller->id_user);
+        $percakapan = Percakapan::create([
+            'id_produk' => $produk->id_produk,
+            'pembeli_id' => $buyer->id_user,
+            'penjual_id' => $seller->id_user,
+            'last_message_at' => now(),
+        ]);
+        Pesan::create([
+            'percakapan_id' => $percakapan->id,
+            'pengirim_id' => $buyer->id_user,
+            'isi' => 'Mas mau nego bisa?',
+        ]);
+
+        $chatList = $this->actingAs($seller)->get(route('penjual.chat.index'));
+        $chatList->assertStatus(200)
+            ->assertSee('1 pesan belum dibaca')
+            ->assertSee('1 baru')
+            ->assertSee('aria-label="1 pesan belum dibaca"', false);
+
+        $this->actingAs($seller)->get(route('chat.show', $percakapan->id))
+            ->assertStatus(200);
+        $this->assertNotNull(Pesan::where('percakapan_id', $percakapan->id)->first()->fresh()->dibaca_at);
+
+        $readList = $this->actingAs($seller)->get(route('penjual.chat.index'));
+        $readList->assertStatus(200)
+            ->assertDontSee('pesan belum dibaca')
+            ->assertDontSee('aria-label="1 pesan belum dibaca"', false)
+            ->assertDontSee('1 baru');
     }
 }

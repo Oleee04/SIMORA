@@ -103,6 +103,18 @@
             border: 1px solid rgba(225, 29, 46, 0.35);
         }
         .seller-nav a i { width: 18px; text-align: center; }
+        .seller-nav-badge {
+            margin-left: auto;
+            min-width: 20px;
+            padding: 2px 6px;
+            border-radius: 999px;
+            background: #e11d2e;
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 900;
+            line-height: 1.4;
+            text-align: center;
+        }
         .seller-sidebar-footer {
             padding: 14px;
             border-top: 1px solid var(--border);
@@ -478,6 +490,11 @@
             </a>
             <a href="{{ route('penjual.chat.index') }}" class="{{ request()->routeIs('penjual.chat*') ? 'active' : '' }}">
                 <i class="fa-solid fa-comments"></i> Chat
+                @if (($sellerUnreadChatCount ?? 0) > 0)
+                    <span class="seller-nav-badge" aria-label="{{ $sellerUnreadChatCount }} pesan belum dibaca">
+                        {{ $sellerUnreadChatCount > 99 ? '99+' : $sellerUnreadChatCount }}
+                    </span>
+                @endif
             </a>
             <a href="{{ route('penjual.janji.index') }}" class="{{ request()->routeIs('penjual.janji*') ? 'active' : '' }}">
                 <i class="fa-solid fa-calendar-check"></i> Janji Cek

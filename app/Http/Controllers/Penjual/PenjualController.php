@@ -636,6 +636,9 @@ class PenjualController extends Controller
     {
         $uid = Auth::user()->id_user;
         $percakapans = Percakapan::with(['produk', 'pembeli', 'pesans' => fn ($q) => $q->latest()->take(1)])
+            ->withCount(['pesans as unread_count' => fn ($q) => $q
+                ->where('pengirim_id', '!=', $uid)
+                ->whereNull('dibaca_at')])
             ->where('penjual_id', $uid)
             ->orderByDesc('last_message_at')
             ->orderByDesc('updated_at')

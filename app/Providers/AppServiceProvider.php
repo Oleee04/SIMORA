@@ -6,6 +6,7 @@ use App\Http\Controllers\Marketplace\DisplayModeController;
 use App\Models\Laporan;
 use App\Models\Notifikasi;
 use App\Models\Percakapan;
+use App\Models\Pesan;
 use App\Models\Produk;
 use App\Models\User;
 use Illuminate\Pagination\Paginator;
@@ -95,6 +96,19 @@ class AppServiceProvider extends ServiceProvider
                 'backendPendingShowroomCount' => $pendingShowroom,
                 'backendTotalAlertCount' => $pendingReview + $laporanMasuk + $pendingShowroom,
             ]);
+        });
+
+        View::composer('penjual.layout', function ($view) {
+            $unreadChats = 0;
+            if (Auth::check()) {
+                $uid = Auth::user()->id_user;
+                $unreadChats = Pesan::whereHas('percakapan', fn ($query) => $query->where('penjual_id', $uid))
+                    ->where('pengirim_id', '!=', $uid)
+                    ->whereNull('dibaca_at')
+                    ->count();
+            }
+
+            $view->with('sellerUnreadChatCount', $unreadChats);
         });
     }
 }
