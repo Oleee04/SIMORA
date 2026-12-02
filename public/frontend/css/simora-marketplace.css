@@ -1170,6 +1170,10 @@ body.simora-marketplace {
 }
 
 @media (max-width: 991px) {
+    .simora-marketplace .site-header {
+        z-index: 1000;
+    }
+
     .simora-marketplace .header-wrap {
         padding: 10px 0 !important;
         gap: 10px !important;
