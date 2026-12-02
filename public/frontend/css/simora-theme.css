@@ -947,12 +947,17 @@ html[data-theme="light"] .simora-marketplace .breadcrumbs {
     color: #64748b !important;
 }
 
-html[data-theme="light"] .simora-marketplace .breadcrumb li a,
+html[data-theme="light"] .simora-marketplace .breadcrumb a,
 html[data-theme="light"] .simora-marketplace .breadcrumbs a {
-    color: #64748b !important;
+    color: #334155 !important;
 }
 
-html[data-theme="light"] .simora-marketplace .breadcrumb li.active,
+html[data-theme="light"] .simora-marketplace .breadcrumb a:hover,
+html[data-theme="light"] .simora-marketplace .breadcrumbs a:hover {
+    color: #dc2626 !important;
+}
+
+html[data-theme="light"] .simora-marketplace .breadcrumb .active,
 html[data-theme="light"] .simora-marketplace .breadcrumbs .active {
     color: #0f172a !important;
 }
@@ -963,12 +968,11 @@ html[data-theme="light"] .simora-marketplace .breadcrumbs .active {
 html[data-theme="light"] .simora-marketplace footer,
 html[data-theme="light"] .simora-marketplace .site-footer {
     background: #0f172a !important;
-    border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
-    color: #cbd5e1 !important;
+    border-top: none !important;
 }
 
-html[data-theme="light"] .simora-marketplace footer h4,
-html[data-theme="light"] .simora-marketplace footer .footer-title {
+html[data-theme="light"] .simora-marketplace footer .footer-title,
+html[data-theme="light"] .simora-marketplace footer h4 {
     color: #ffffff !important;
 }
 
@@ -980,9 +984,5 @@ html[data-theme="light"] .simora-marketplace footer a {
 }
 
 html[data-theme="light"] .simora-marketplace footer a:hover {
-    color: #ffffff !important;
-}
-
-html[data-theme="light"] .simora-marketplace footer .maps-btn {
     color: #ffffff !important;
 }

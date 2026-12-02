@@ -325,10 +325,18 @@
         }
     }
 
-    @media (max-width: 960px) {
-        .dp-grid { grid-template-columns: 1fr; gap: 16px; }
-        .dp-specs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        .dp-actions-primary { grid-template-columns: 1fr; }
+    html[data-theme="light"] .dp-janji-wrap {
+        background: #fef2f2 !important;
+        border-color: #dc2626 !important;
+    }
+    html[data-theme="light"] .dp-janji-wrap summary {
+        color: #991b1b !important;
+    }
+    html[data-theme="light"] .dp-janji-wrap input,
+    html[data-theme="light"] .dp-janji-wrap select {
+        border-color: #d4d4d8 !important;
+        background: #ffffff !important;
+        color: #0f172a !important;
     }
     @media (max-width: 600px) {
         .dp-card { padding: 14px; border-radius: 14px; }
@@ -502,29 +510,29 @@
             </div>
 
             {{-- FORM JANJI CEK LANGSUNG --}}
-            <details style="margin-top:14px;background:#fef2f2;border:2px solid #dc2626;border-radius:14px;padding:12px 14px;">
-                <summary style="font-weight:900;font-size:14px;color:#991b1b;cursor:pointer;">
+            <details class="dp-janji-wrap" style="margin-top:14px;background:rgba(220, 38, 38, 0.08);border:2px solid #dc2626;border-radius:14px;padding:12px 14px;">
+                <summary style="font-weight:900;font-size:14px;color:#dc2626;cursor:pointer;">
                     <i class="fa fa-calendar-check-o"></i> Buat Janji Cek Unit di Showroom (Disarankan sebelum bayar)
                 </summary>
                 <form id="dpJanjiForm" action="{{ $activePayload['janji_url'] }}" method="POST" style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:10px;">
                     @csrf
                     <div>
-                        <label style="font-size:12px;font-weight:800;">Tanggal Cek</label>
-                        <input type="date" name="tanggal_cek" min="{{ date('Y-m-d') }}" required style="width:100%;padding:8px;border:1.5px solid #d4d4d8;border-radius:8px;">
+                        <label style="font-size:12px;font-weight:800;color:inherit;">Tanggal Cek</label>
+                        <input type="date" name="tanggal_cek" min="{{ date('Y-m-d') }}" required style="width:100%;padding:8px;border:1.5px solid rgba(220,38,38,0.3);border-radius:8px;background:rgba(255,255,255,0.05);color:inherit;">
                     </div>
                     <div>
-                        <label style="font-size:12px;font-weight:800;">Jam</label>
-                        <input type="time" name="jam_cek" value="10:00" required style="width:100%;padding:8px;border:1.5px solid #d4d4d8;border-radius:8px;">
+                        <label style="font-size:12px;font-weight:800;color:inherit;">Jam</label>
+                        <input type="time" name="jam_cek" value="10:00" required style="width:100%;padding:8px;border:1.5px solid rgba(220,38,38,0.3);border-radius:8px;background:rgba(255,255,255,0.05);color:inherit;">
                     </div>
                     <div style="grid-column:1/-1;">
-                        <label style="font-size:12px;font-weight:800;">Lokasi Cek</label>
-                        <input type="text" name="lokasi_cek" value="{{ $penjualNama }} — {{ $penjualAlamat }}" required style="width:100%;padding:8px;border:1.5px solid #d4d4d8;border-radius:8px;">
+                        <label style="font-size:12px;font-weight:800;color:inherit;">Lokasi Cek</label>
+                        <input type="text" name="lokasi_cek" value="{{ $penjualNama }} — {{ $penjualAlamat }}" required style="width:100%;padding:8px;border:1.5px solid rgba(220,38,38,0.3);border-radius:8px;background:rgba(255,255,255,0.05);color:inherit;">
                     </div>
                     <div style="grid-column:1/-1;">
-                        <input type="text" name="catatan" placeholder="Catatan tambahan (opsional)" style="width:100%;padding:8px;border:1.5px solid #d4d4d8;border-radius:8px;">
+                        <input type="text" name="catatan" placeholder="Catatan tambahan (opsional)" style="width:100%;padding:8px;border:1.5px solid rgba(220,38,38,0.3);border-radius:8px;background:rgba(255,255,255,0.05);color:inherit;">
                     </div>
                     <div style="grid-column:1/-1;">
-                        <button type="submit" class="dp-btn-black" style="padding:10px;">Kirim Permintaan Janji Cek</button>
+                        <button type="submit" class="dp-btn-red" style="padding:10px;">Kirim Permintaan Janji Cek</button>
                     </div>
                 </form>
             </details>
@@ -552,7 +560,7 @@
                     @csrf
                     <input type="hidden" name="target_tipe" value="iklan">
                     <input type="hidden" name="target_id" id="dpLaporanTargetId" value="{{ $activePayload['id_produk'] }}">
-                    <select name="alasan" required style="padding:7px 10px;border:1.5px solid #d4d4d8;border-radius:8px;font-size:12.5px;">
+                    <select name="alasan" required style="padding:7px 10px;border:1.5px solid rgba(255,255,255,0.15);border-radius:8px;font-size:12.5px;background:rgba(255,255,255,0.05);color:inherit;">
                         <option value="">Laporkan iklan ini...</option>
                         <option value="Harga atau informasi tidak sesuai">Harga / info tidak sesuai</option>
                         <option value="Indikasi penipuan">Indikasi penipuan</option>
