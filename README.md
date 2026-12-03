@@ -64,3 +64,12 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 ## License
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+## Persistent uploads on Railway
+
+Uploaded product photos are stored on Laravel's `public` disk at
+`storage/app/public/img-produk`. Attach a Railway Volume to
+`/var/www/html/storage/app/public` to keep uploaded photos across deployments.
+Without that persistent volume, files are stored in the container filesystem and
+can disappear when Railway replaces the container; database records only store
+the image filenames.

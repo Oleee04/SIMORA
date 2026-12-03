@@ -2,14 +2,27 @@
 
 namespace App\Helpers;
 
+use Illuminate\Support\Facades\Storage;
+
 class ImageHelper
 {
     public static function uploadAndResize($file, $directory, $fileName, $width = null, $height = null)
     {
-        $destinationPath = rtrim(public_path($directory), '/\\');
+        $relativeDirectory = str_replace('\\', '/', trim($directory, '/\\'));
+        if (strpos($relativeDirectory, 'storage/') === 0) {
+            $relativeDirectory = substr($relativeDirectory, strlen('storage/'));
+        }
+
+        if ($relativeDirectory === '' || in_array('..', explode('/', $relativeDirectory), true)) {
+            throw new \InvalidArgumentException('Invalid image storage directory.');
+        }
+
+        $publicDisk = Storage::disk('public');
+        $publicDisk->makeDirectory($relativeDirectory);
+        $destinationPath = rtrim($publicDisk->path($relativeDirectory), '/\\');
 
         if (!is_dir($destinationPath)) {
-            @mkdir($destinationPath, 0755, true);
+            throw new \RuntimeException('Failed to create image storage directory.');
         }
 
         $realPath = $file->getRealPath() ?: $file->getPathname();
@@ -24,7 +37,7 @@ class ImageHelper
         // Jika GD tidak dapat mendekode format tertentu (mis. WebP tanpa libwebp atau JPEG non-standar),
         // salin langsung file gambar yang sudah lolos validasi FileSecurityService agar proses simpan tidak 500.
         if (!$image) {
-            if ($realPath && @copy($realPath, $filePath)) {
+            if ($realPath && @copy($realPath, $filePath) && is_file($filePath) && filesize($filePath) > 0) {
                 return $fileName;
             }
             throw new \Exception('Failed to process image file');
@@ -88,8 +101,12 @@ class ImageHelper
 
         imagedestroy($image);
 
-        if (!$saved && $realPath) {
-            @copy($realPath, $filePath);
+        if (!$saved && (!$realPath || !@copy($realPath, $filePath))) {
+            throw new \RuntimeException('Failed to save image file.');
+        }
+
+        if (!is_file($filePath) || filesize($filePath) === 0) {
+            throw new \RuntimeException('Image file was not saved correctly.');
         }
 
         return $fileName;

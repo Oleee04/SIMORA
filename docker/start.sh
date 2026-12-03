@@ -25,9 +25,17 @@ fi
 chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache
 chmod -R 775 /var/www/html/storage /var/www/html/bootstrap/cache
 
-# Recreate public/storage symlink cleanly for Linux container
-rm -rf /var/www/html/public/storage
-php artisan storage:link || true
+# Preserve files if a previous startup left public/storage as a real directory.
+if [ -L /var/www/html/public/storage ]; then
+    rm /var/www/html/public/storage
+elif [ -e /var/www/html/public/storage ]; then
+    mkdir -p /var/www/html/storage/app/public
+    cp -an /var/www/html/public/storage/. /var/www/html/storage/app/public/
+    rm -rf /var/www/html/public/storage
+fi
+
+# Fail startup rather than silently serving broken image URLs.
+php artisan storage:link
 
 # Clear stale caches so Railway environment variables take effect immediately
 php artisan config:clear || true
