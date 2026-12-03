@@ -48,4 +48,14 @@ php artisan migrate --force
 # One-time idempotent showroom rebalance (Menteng: 5, Dadap: 5)
 php artisan simora:rebalance-showrooms || true
 
+# Normalize Apache's MPM again at startup before serving requests.
+rm -f /etc/apache2/mods-enabled/mpm_*.load /etc/apache2/mods-enabled/mpm_*.conf
+a2enmod mpm_prefork
+
+mpm_modules="$(apache2ctl -M | awk '/ mpm_.*_module/ {print $1}')"
+if [ "$mpm_modules" != "mpm_prefork_module" ]; then
+    echo "Expected only mpm_prefork_module, found: ${mpm_modules:-none}" >&2
+    exit 1
+fi
+
 exec apache2-foreground
