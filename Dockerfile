@@ -23,13 +23,10 @@ RUN apt-get update && apt-get install -y \
         pcntl \
         bcmath \
         intl \
-    && for module in /etc/apache2/mods-enabled/mpm_*.load; do \
-        [ -e "$module" ] || continue; \
-        module_name="${module##*/}"; \
-        module_name="${module_name%.load}"; \
-        if [ "$module_name" != "mpm_prefork" ]; then a2dismod "$module_name"; fi; \
-    done \
+    && rm -f /etc/apache2/mods-enabled/mpm_*.load /etc/apache2/mods-enabled/mpm_*.conf \
     && a2enmod mpm_prefork rewrite headers \
+    && mpm_count="$(apache2ctl -M | grep -c ' mpm_.*_module')" \
+    && [ "$mpm_count" -eq 1 ] \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # Configure PHP upload & memory limits for product images and PDFs
