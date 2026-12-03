@@ -4,22 +4,10 @@ namespace Tests\Feature;
 
 use App\Http\Controllers\Marketplace\DisplayModeController;
 use App\Models\Produk;
-use App\Models\User;
-use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
-class HeaderModeKasirAndClaimsTest extends TestCase
+class HeaderModeAndClaimsTest extends TestCase
 {
-    private array $createdUserIds = [];
-
-    protected function tearDown(): void
-    {
-        if (!empty($this->createdUserIds)) {
-            User::whereIn('id_user', $this->createdUserIds)->delete();
-        }
-        parent::tearDown();
-    }
-
     public function test_header_has_mode_toggle_and_saves_display_mode_preference()
     {
         $response = $this->get(route('beranda'));
@@ -60,38 +48,6 @@ class HeaderModeKasirAndClaimsTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('data-header-cart-count>1<', false);
         $response->assertSee($expectedTotal);
-    }
-
-    public function test_kasir_menu_and_route_are_restricted_to_kasir_and_admin()
-    {
-        // Tamu
-        $this->get(route('produk.all'))->assertDontSee(route('kasir.index'));
-        $this->get(route('kasir.index'))->assertRedirect(route('login'));
-
-        // Customer (role 2)
-        $customer = User::where('email', 'customer@gmail.com')->firstOrFail();
-        $this->actingAs($customer)->get(route('produk.all'))->assertDontSee(route('kasir.index'));
-        $this->actingAs($customer)->get(route('kasir.index'))->assertStatus(403);
-
-        // Kasir (role 3)
-        $kasir = User::create([
-            'nama' => 'Kasir Uji SIMORA',
-            'email' => 'kasir.uji.' . uniqid() . '@simora.local',
-            'role' => '3',
-            'status' => 1,
-            'password' => Hash::make('kasir123'),
-            'hp' => '081234567891',
-        ]);
-        $this->createdUserIds[] = $kasir->id_user;
-
-        $this->actingAs($kasir)->get(route('produk.all'))->assertSee(route('kasir.index'));
-        $this->actingAs($kasir)->get(route('kasir.index'))->assertStatus(200);
-        $this->actingAs($kasir)->get(route('backend.beranda'))->assertStatus(403);
-
-        // Admin / SuperAdmin (role 1)
-        $admin = User::where('email', 'admin@gmail.com')->firstOrFail();
-        $this->actingAs($admin)->get(route('produk.all'))->assertSee(route('kasir.index'));
-        $this->actingAs($admin)->get(route('kasir.index'))->assertStatus(200);
     }
 
     public function test_static_unverified_claims_are_removed_from_public_pages()

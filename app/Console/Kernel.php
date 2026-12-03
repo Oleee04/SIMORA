@@ -12,7 +12,13 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule): void
     {
-        $schedule->command('simora:expire-listings')->daily();
+        $schedule->command('simora:expire-orders')
+            ->everyMinute()
+            ->withoutOverlapping(5);
+
+        $schedule->command('simora:expire-listings')
+            ->daily()
+            ->withoutOverlapping(5);
     }
 
     /**

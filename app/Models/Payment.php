@@ -20,6 +20,7 @@ class Payment extends Model
         'metode',
         'status',
         'no_invoice',
+        'midtrans_transaction_id',
         'snap_token',
         'paid_at',
     ];

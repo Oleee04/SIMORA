@@ -73,3 +73,16 @@ Uploaded product photos are stored on Laravel's `public` disk at
 Without that persistent volume, files are stored in the container filesystem and
 can disappear when Railway replaces the container; database records only store
 the image filenames.
+
+## Automatic order expiry
+
+The Docker container runs Laravel's scheduler under Supervisor alongside Apache.
+Pending orders are checked every minute; expired orders are canceled and their
+reserved stock is released. No separate Railway Cron service is required.
+
+## Refunds through Midtrans
+
+When an Admin approves a refund, the app requests a full refund from Midtrans
+Sandbox. The order is marked refunded and its stock is restored only after
+Midtrans confirms the refund. Unsupported payment methods or rejected requests
+remain in the dispute queue for manual follow-up.

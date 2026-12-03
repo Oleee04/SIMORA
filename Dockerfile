@@ -13,6 +13,7 @@ RUN apt-get update && apt-get install -y \
     libxml2-dev \
     libzip-dev \
     libicu-dev \
+    supervisor \
     && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
     && docker-php-ext-install -j$(nproc) \
         pdo_mysql \
@@ -49,6 +50,8 @@ RUN composer install --no-dev --optimize-autoloader --no-interaction --no-script
 
 # Copy application source
 COPY . .
+
+COPY docker/supervisord.conf /etc/supervisor/conf.d/simora.conf
 
 # Keep a seed copy of initial public storage assets (used when a fresh Railway Volume is mounted)
 RUN mkdir -p /var/www/html/storage_seed \

@@ -855,31 +855,6 @@ html[data-theme="light"] .simora-marketplace .dp-btn-outline:hover {
     color: #dc2626 !important;
 }
 
-/* ==========================================================================
-   LIGHT MODE — KASIR & CART BUTTONS/BADGES
-   ========================================================================== */
-html[data-theme="light"] .simora-marketplace .kasir-table-wrap {
-    background: #ffffff !important;
-    border-color: rgba(15, 23, 42, 0.10) !important;
-}
-
-html[data-theme="light"] .simora-marketplace .kasir-table th {
-    background: #f1f5f9 !important;
-    color: #0f172a !important;
-}
-
-html[data-theme="light"] .simora-marketplace .kasir-filter a {
-    background: #ffffff !important;
-    border-color: rgba(15, 23, 42, 0.16) !important;
-    color: #334155 !important;
-}
-
-html[data-theme="light"] .simora-marketplace .kasir-filter a.active {
-    background: #0f172a !important;
-    border-color: #0f172a !important;
-    color: #ffffff !important;
-}
-
 html[data-theme="light"] .simora-marketplace input[type="text"],
 html[data-theme="light"] .simora-marketplace input[type="email"],
 html[data-theme="light"] .simora-marketplace input[type="number"],

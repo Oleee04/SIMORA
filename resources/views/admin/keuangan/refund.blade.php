@@ -72,11 +72,13 @@
                                     <input type="file" name="refund_bukti" accept=".jpg,.jpeg,.png,.webp" class="form-control form-control-sm">
                                     <button type="submit" class="btn btn-danger btn-sm fw-bold">Proses Refund ke Pembeli</button>
                                 </form>
-                                <form action="{{ route('backend.sengketa.cairkan', $o->id_order) }}" method="POST" class="d-flex gap-1">
-                                    @csrf
-                                    <input type="text" name="keputusan_admin" class="form-control form-control-sm" placeholder="Dasar bukti cair ke showroom..." required>
-                                    <button type="submit" class="btn btn-dark btn-sm fw-bold">Cairkan</button>
-                                </form>
+                                @if ($o->escrow_held_at !== null)
+                                    <form action="{{ route('backend.sengketa.cairkan', $o->id_order) }}" method="POST" class="d-flex gap-1">
+                                        @csrf
+                                        <input type="text" name="keputusan_admin" class="form-control form-control-sm" placeholder="Dasar bukti cair ke showroom..." required>
+                                        <button type="submit" class="btn btn-dark btn-sm fw-bold">Cairkan</button>
+                                    </form>
+                                @endif
                             @else
                                 <span class="text-muted" style="font-size:12px;">{{ $o->keputusan_admin ?: 'Selesai / Sudah Refund' }}</span>
                             @endif

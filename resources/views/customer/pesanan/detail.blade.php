@@ -1059,13 +1059,15 @@
 
                                     @if (!($isAdmin ?? false) && in_array($stTrx, ['Dibayar', 'Serah Terima'], true) && $order->escrow_released_at === null)
                                         <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px;">
-                                            <form action="{{ route('order.konfirmasi_selesai', $order->id_order) }}" method="POST" style="margin:0;">
-                                                @csrf
-                                                <button type="submit" style="width:100%;padding:11px 14px;border:none;border-radius:10px;background:#16a34a;color:#fff;font-weight:800;font-size:13.5px;cursor:pointer;"
-                                                    onclick="return confirm('Pastikan Anda sudah menerima motor dan surat-suratnya dengan baik. Dana akan diteruskan ke showroom. Lanjutkan?')">
-                                                    <i class="fa fa-check-circle"></i> Konfirmasi Terima Unit (Selesaikan Transaksi)
-                                                </button>
-                                            </form>
+                                            @if ($stTrx === 'Serah Terima')
+                                                <form action="{{ route('order.konfirmasi_selesai', $order->id_order) }}" method="POST" style="margin:0;">
+                                                    @csrf
+                                                    <button type="submit" style="width:100%;padding:11px 14px;border:none;border-radius:10px;background:#16a34a;color:#fff;font-weight:800;font-size:13.5px;cursor:pointer;"
+                                                        onclick="return confirm('Pastikan Anda sudah menerima motor dan surat-suratnya dengan baik. Dana akan diteruskan ke showroom. Lanjutkan?')">
+                                                        <i class="fa fa-check-circle"></i> Konfirmasi Terima Unit (Selesaikan Transaksi)
+                                                    </button>
+                                                </form>
+                                            @endif
 
                                             <details style="background:#fff;border:1px solid #fecaca;border-radius:10px;padding:10px;">
                                                 <summary style="font-size:12.5px;font-weight:800;color:#dc2626;cursor:pointer;">

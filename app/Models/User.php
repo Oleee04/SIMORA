@@ -110,11 +110,6 @@ class User extends Authenticatable
         return (string) $this->role === '2';
     }
 
-    public function isKasir(): bool
-    {
-        return false;
-    }
-
     public function isPenjual(): bool
     {
         return (string) $this->role === '4';
@@ -133,11 +128,6 @@ class User extends Authenticatable
     public function isPembeliPenjual(): bool
     {
         return in_array((string) $this->role, ['2', '4'], true);
-    }
-
-    public function canAccessKasir(): bool
-    {
-        return false;
     }
 
     public static function activeAdminCount(?string $excludeIdUser = null): int

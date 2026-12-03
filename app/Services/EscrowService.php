@@ -4,17 +4,23 @@ namespace App\Services;
 
 use App\Models\Notifikasi;
 use App\Models\Order;
+use App\Models\Payment;
 use App\Models\PencairanDana;
 use App\Models\PlatformSetting;
 use App\Models\Produk;
 use App\Models\SaldoLedger;
 use App\Models\ShowroomProfile;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RuntimeException;
 
 class EscrowService
 {
+    private const LATE_PAYMENT_REVIEW_REASON = 'Pembayaran Midtrans terverifikasi setelah pesanan tidak dapat diproses otomatis. Perlu pemeriksaan dan refund manual.';
+
+    public function __construct(private MidtransRefundGateway $midtransRefundGateway) {}
+
     /**
      * Lepas otomatis unit dari order Menunggu Pembayaran yang sudah kedaluwarsa.
      */
@@ -38,6 +44,14 @@ class EscrowService
                     'status' => 'canceled',
                     'status_transaksi' => 'Kedaluwarsa',
                 ]);
+
+                $payment = Payment::where('id_order', $locked->id_order)
+                    ->where('status', 'pending')
+                    ->lockForUpdate()
+                    ->first();
+                if ($payment) {
+                    $payment->update(['status' => 'expired']);
+                }
 
                 foreach ($order->orderItems as $item) {
                     if ($item->produk) {
@@ -73,6 +87,14 @@ class EscrowService
 
             // Cek idempoten: jika sudah pernah ditahan, jangan pernah tambah saldo lagi!
             if ($lockedOrder->escrow_held_at !== null || SaldoLedger::where('idempotency_key', $idemKey)->exists()) {
+                return false;
+            }
+
+            if (
+                $lockedOrder->status !== 'pending'
+                || $lockedOrder->status_transaksi !== 'Menunggu Pembayaran'
+                || ($lockedOrder->expired_at !== null && $lockedOrder->expired_at->lte(now()))
+            ) {
                 return false;
             }
 
@@ -153,6 +175,105 @@ class EscrowService
     }
 
     /**
+     * Catat pembayaran sukses hanya ke escrow bila order masih menunggu pembayaran.
+     * Pembayaran untuk order yang sudah ditutup masuk antrean pemeriksaan Admin.
+     */
+    public function recordSuccessfulPayment(Order $order, string $actorId = 'MIDTRANS'): bool
+    {
+        if ($this->holdEscrowOnPayment($order, $actorId)) {
+            return true;
+        }
+
+        $latestOrder = Order::findOrFail($order->id_order);
+        if ($latestOrder->escrow_held_at !== null) {
+            return true;
+        }
+
+        $this->flagSuccessfulPaymentForManualReview($latestOrder, $actorId);
+
+        return Order::where('id_order', $order->id_order)
+            ->whereNotNull('escrow_held_at')
+            ->exists();
+    }
+
+    private function flagSuccessfulPaymentForManualReview(Order $order, string $actorId): void
+    {
+        $shouldNotifyAdmins = DB::transaction(function () use ($order, $actorId) {
+            $locked = Order::with('orderItems.produk')
+                ->where('id_order', $order->id_order)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($locked->escrow_held_at !== null) {
+                return false;
+            }
+
+            $existingReason = (string) $locked->sengketa_alasan;
+            if (Str::contains($existingReason, self::LATE_PAYMENT_REVIEW_REASON)) {
+                return false;
+            }
+
+            if (in_array($locked->status_transaksi, ['Selesai', 'Refund'], true)) {
+                return false;
+            }
+
+            $expiredWhilePending = $locked->status_transaksi === 'Menunggu Pembayaran'
+                && $locked->expired_at !== null
+                && $locked->expired_at->lte(now());
+            $alreadyClosed = in_array($locked->status_transaksi, ['Kedaluwarsa', 'Dibatalkan'], true)
+                || $locked->status === 'canceled';
+
+            if ($expiredWhilePending) {
+                foreach ($locked->orderItems as $item) {
+                    $produk = Produk::where('id_produk', $item->id_produk)->lockForUpdate()->first();
+                    if (!$produk) {
+                        continue;
+                    }
+
+                    $produk->update([
+                        'stok' => (int) $produk->stok + (int) $item->quantity,
+                        'status' => 'Tersedia',
+                        'status_iklan' => 'Tayang',
+                    ]);
+                }
+            }
+
+            $reasons = array_filter([$existingReason, self::LATE_PAYMENT_REVIEW_REASON]);
+            $updates = [
+                'status_transaksi' => 'Sengketa',
+                'sengketa_alasan' => implode("\n\n", array_unique($reasons)),
+                'sengketa_dibuka_oleh' => $locked->sengketa_dibuka_oleh ?: $actorId,
+                'sengketa_dibuka_at' => $locked->sengketa_dibuka_at ?: now(),
+            ];
+            if ($expiredWhilePending || $alreadyClosed) {
+                $updates['status'] = 'canceled';
+            }
+
+            $locked->update($updates);
+
+            return true;
+        });
+
+        if (!$shouldNotifyAdmins) {
+            return;
+        }
+
+        $adminIds = User::where('role', '0')
+            ->where('status', 1)
+            ->pluck('id_user');
+
+        foreach ($adminIds as $adminId) {
+            Notifikasi::kirim(
+                (string) $adminId,
+                'pesanan',
+                'Pembayaran Perlu Diperiksa — Order #' . $order->id_order,
+                'Midtrans mengonfirmasi pembayaran, tetapi pesanan sudah tidak dapat diproses otomatis. Dana tidak masuk escrow; periksa dan lakukan tindak lanjut manual.',
+                route('backend.refund.index')
+            );
+        }
+    }
+
+    /**
      * Showroom menandai Serah Terima unit kepada pembeli beserta bukti.
      */
     public function markHandover(Order $order, string $penjualId, ?string $buktiPath, ?string $catatan): void
@@ -207,7 +328,10 @@ class EscrowService
                 throw new RuntimeException('Order belum memiliki dana yang ditahan di escrow.');
             }
 
-            if (!in_array($locked->status_transaksi, ['Dibayar', 'Serah Terima', 'Sengketa'], true)) {
+            $allowedStatuses = $keputusanAdmin === null
+                ? ['Serah Terima']
+                : ['Dibayar', 'Serah Terima', 'Sengketa'];
+            if (!in_array($locked->status_transaksi, $allowedStatuses, true)) {
                 throw new RuntimeException('Status pesanan tidak valid untuk penyelesaian transaksi.');
             }
 
@@ -329,8 +453,47 @@ class EscrowService
                 return false;
             }
 
+            $payment = Payment::where('id_order', $locked->id_order)
+                ->lockForUpdate()
+                ->first();
+            if (!$payment || $payment->status !== 'paid' || empty($payment->no_invoice)) {
+                throw new RuntimeException('Refund gagal: pembayaran Midtrans belum terverifikasi atau datanya tidak lengkap.');
+            }
+
+            $refundAmount = (int) round((float) $locked->total);
+            if ($refundAmount < 1) {
+                throw new RuntimeException('Refund gagal: nominal pesanan tidak valid.');
+            }
+
+            $refundKey = 'simora_refund_' . preg_replace('/[^A-Za-z0-9_-]/', '_', $locked->id_order);
+            $midtransTransactionId = $payment->midtrans_transaction_id ?: $payment->no_invoice;
+            $refundResponse = $this->midtransRefundGateway->refund(
+                $midtransTransactionId,
+                $refundKey,
+                $refundAmount,
+                $alasan
+            );
+
+            $responseOrderId = (string) ($refundResponse->order_id ?? '');
+            if (
+                (string) ($refundResponse->status_code ?? '') !== '200'
+                || (string) ($refundResponse->transaction_status ?? '') !== 'refund'
+                || abs((float) ($refundResponse->refund_amount ?? 0) - $refundAmount) > 0.01
+                || ($responseOrderId !== '' && $responseOrderId !== $payment->no_invoice)
+                || (!empty($refundResponse->refund_key) && $refundResponse->refund_key !== $refundKey)
+            ) {
+                throw new RuntimeException('Midtrans belum mengonfirmasi refund penuh. Pesanan tetap dalam antrean sengketa.');
+            }
+
+            $payment->status = 'refunded';
+            if (!empty($refundResponse->transaction_id)) {
+                $payment->midtrans_transaction_id = $refundResponse->transaction_id;
+            }
+            $payment->save();
+
             $profile = ShowroomProfile::where('id_user', $locked->penjual_id)->lockForUpdate()->first();
             $danaDitahanOrder = (float) $locked->dana_bersih_penjual;
+            $stockWasReserved = $locked->escrow_held_at !== null;
 
             if ($profile && $locked->escrow_held_at !== null) {
                 $ditahanSebelum = (float) $profile->saldo_ditahan;
@@ -366,18 +529,20 @@ class EscrowService
                 'diputuskan_at' => now(),
             ]);
 
-            foreach ($locked->orderItems as $item) {
-                if ($item->produk) {
-                    $produk = Produk::where('id_produk', $item->id_produk)->lockForUpdate()->first();
-                    if (!$produk) {
-                        continue;
-                    }
+            if ($stockWasReserved) {
+                foreach ($locked->orderItems as $item) {
+                    if ($item->produk) {
+                        $produk = Produk::where('id_produk', $item->id_produk)->lockForUpdate()->first();
+                        if (!$produk) {
+                            continue;
+                        }
 
-                    $produk->update([
-                        'stok' => (int) $produk->stok + (int) $item->quantity,
-                        'status' => 'Tersedia',
-                        'status_iklan' => 'Tayang',
-                    ]);
+                        $produk->update([
+                            'stok' => (int) $produk->stok + (int) $item->quantity,
+                            'status' => 'Tersedia',
+                            'status_iklan' => 'Tayang',
+                        ]);
+                    }
                 }
             }
 

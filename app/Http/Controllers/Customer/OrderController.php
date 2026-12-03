@@ -158,27 +158,25 @@ class OrderController extends Controller
         $order = Order::findOrFail($id);
         $shipping = $order->shipping;
 
-        $rules = [];
+        $validatedData = $request->validate([
+            'status' => 'prohibited',
+            'noresi' => 'nullable|string|max:30',
+        ], [
+            'status.prohibited' => 'Status pesanan berubah otomatis melalui alur pembayaran dan escrow.',
+        ]);
 
-        if ($request->status != $order->status) {
-            $rules['status'] = 'required|in:pending,paid,shipped,completed,canceled';
-        }
+        if (array_key_exists('noresi', $validatedData)) {
+            if (!$shipping) {
+                return back()->withErrors([
+                    'noresi' => 'Data pengiriman untuk pesanan ini tidak ditemukan.',
+                ])->withInput();
+            }
 
-        $validatedData = $request->validate($rules);
-
-        if (isset($validatedData['status'])) {
-            $order->status = $validatedData['status'];
-            $order->save();
-        }
-
-        if ($shipping && $request->filled('noresi')) {
-            $shipping->update([
-                'noresi' => $request->noresi,
-            ]);
+            $shipping->update(['noresi' => $validatedData['noresi']]);
         }
 
         return redirect()->route('backend.pesanan.index')
-            ->with('success', 'Data berhasil diperbaharui');
+            ->with('success', 'Nomor resi berhasil diperbarui.');
     }
     public function addToCart(string $id)
     {
@@ -819,10 +817,24 @@ class OrderController extends Controller
             return response()->json(['message' => 'Payment record not found'], 404);
         }
 
+        if ($request->filled('transaction_id')) {
+            $payment->midtrans_transaction_id = $request->input('transaction_id');
+        }
+
         $detectedMethod = $this->detectPaymentMethodFromMidtrans($request);
 
         if ($detectedMethod) {
             $payment->metode = $detectedMethod;
+        }
+
+        if ($payment->isDirty()) {
+            $payment->save();
+        }
+
+        if ($payment->status === 'refunded') {
+            Log::info("Notifikasi Midtrans diabaikan untuk order {$order->id_order} karena pembayaran sudah direfund.");
+
+            return response()->json(['message' => 'Payment already refunded']);
         }
 
         $status = $request->transaction_status;
@@ -830,14 +842,17 @@ class OrderController extends Controller
         $escrow = app(EscrowService::class);
 
         if ($status === 'settlement' || ($status === 'capture' && ($fraudStatus === null || $fraudStatus === 'accept'))) {
-            // Idempoten: notifikasi berulang tidak menambah saldo showroom lagi
-            $escrow->holdEscrowOnPayment($order, 'MIDTRANS');
+            $escrowed = $escrow->recordSuccessfulPayment($order, 'MIDTRANS');
 
             $payment->status = 'paid';
             $payment->paid_at = $payment->paid_at ?? now();
             $payment->save();
 
-            Log::info("Order {$order->id_order} diverifikasi Midtrans & dana ditahan di escrow SIMORA.");
+            if ($escrowed) {
+                Log::info("Order {$order->id_order} diverifikasi Midtrans & dana ditahan di escrow SIMORA.");
+            } else {
+                Log::warning("Pembayaran order {$order->id_order} terverifikasi setelah order ditutup; perlu pemeriksaan Admin.");
+            }
         } elseif ($status === 'pending') {
             Log::info("Callback pending diterima untuk order {$order->id_order}.");
         } elseif (in_array($status, ['deny', 'cancel', 'expire'], true)) {
@@ -873,6 +888,9 @@ class OrderController extends Controller
         if (!$payment || empty($payment->no_invoice)) {
             return response()->json(['message' => 'Data pembayaran tidak ditemukan.'], 404);
         }
+        if ($payment->status === 'refunded') {
+            return response()->json(['message' => 'Pembayaran ini sudah direfund dan tidak dapat ditandai lunas lagi.'], 409);
+        }
 
         Config::$serverKey = config('midtrans.server_key');
         Config::$isProduction = false;
@@ -883,14 +901,26 @@ class OrderController extends Controller
             $fraudStatus = $statusResp->fraud_status ?? null;
 
             if ($txStatus === 'settlement' || ($txStatus === 'capture' && ($fraudStatus === null || $fraudStatus === 'accept'))) {
-                app(EscrowService::class)->holdEscrowOnPayment($order, 'MIDTRANS_SYNC');
+                $escrowed = app(EscrowService::class)->recordSuccessfulPayment($order, 'MIDTRANS_SYNC');
                 $payment->status = 'paid';
                 $payment->paid_at = $payment->paid_at ?? now();
+                if (!empty($statusResp->transaction_id)) {
+                    $payment->midtrans_transaction_id = $statusResp->transaction_id;
+                }
                 if (!empty($statusResp->payment_type)) {
                     $payment->metode = $statusResp->payment_type;
                 }
                 $payment->save();
                 $order->refresh();
+
+                if (!$escrowed) {
+                    return response()->json([
+                        'message' => 'Pembayaran terverifikasi, tetapi dana belum ditahan di escrow dan pesanan masuk antrean pemeriksaan Admin.',
+                        'id_order' => $order->id_order,
+                        'order_status' => $order->status_transaksi,
+                        'payment_status' => $payment->status,
+                    ], 202);
+                }
 
                 return response()->json([
                     'message' => 'Pembayaran terverifikasi oleh server Midtrans dan dana ditahan di escrow SIMORA.',

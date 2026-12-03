@@ -478,7 +478,7 @@
 
             <div class="page-title">
                 <h4>{{ $subJudul ?? 'Detail Pesanan' }}</h4>
-                <p>Kelola data pelanggan, transaksi, dan status pesanan.</p>
+                <p>Status pesanan diperbarui otomatis melalui pembayaran dan proses escrow.</p>
             </div>
         </div>
     </div>
@@ -680,7 +680,7 @@
                     <div class="update-header">
                         <h6 class="section-title">
                             <i class="fas fa-pen-to-square"></i>
-                            Update Pesanan
+                            Update Informasi Pengiriman
                         </h6>
                     </div>
 
@@ -692,28 +692,17 @@
                                        name="noresi"
                                        value="{{ old('noresi', optional($order->shipping)->noresi) }}"
                                        class="form-control @error('noresi') is-invalid @enderror"
+                                       maxlength="30"
                                        placeholder="Masukkan nomor resi">
 
                                 @error('noresi')
                                     <span class="invalid-feedback alert-danger">{{ $message }}</span>
                                 @enderror
                             </div>
-
-                            <div class="form-group">
-                                <label>Status Pesanan</label>
-                                <select name="status" class="form-control @error('status') is-invalid @enderror">
-                                    <option value="">- Pilih Status Pesanan -</option>
-                                    <option value="paid" {{ old('status', $order->status) == 'paid' ? 'selected' : '' }}>Proses</option>
-                                    <option value="shipped" {{ old('status', $order->status) == 'shipped' ? 'selected' : '' }}>Diproses</option>
-                                    <option value="completed" {{ old('status', $order->status) == 'completed' ? 'selected' : '' }}>Selesai</option>
-                                    <option value="canceled" {{ old('status', $order->status) == 'canceled' ? 'selected' : '' }}>Batal</option>
-                                </select>
-
-                                @error('status')
-                                    <span class="invalid-feedback alert-danger">{{ $message }}</span>
-                                @enderror
-                            </div>
                         </div>
+                        <small class="form-text text-muted">
+                            Status berubah otomatis setelah pembayaran terverifikasi, serah terima, atau konfirmasi pembeli.
+                        </small>
 
                         <div class="action-footer">
                             <a href="{{ route('backend.pesanan.index') }}" class="btn-action btn-back">

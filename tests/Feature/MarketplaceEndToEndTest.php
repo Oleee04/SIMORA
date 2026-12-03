@@ -5,19 +5,24 @@ namespace Tests\Feature;
 use App\Models\ChatAccessLog;
 use App\Models\Customer;
 use App\Models\Laporan;
+use App\Models\Notifikasi;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
 use App\Models\Percakapan;
 use App\Models\Produk;
 use App\Models\SaldoLedger;
+use App\Models\Shipping;
 use App\Models\ShowroomProfile;
 use App\Models\User;
 use App\Services\EscrowService;
+use App\Services\MidtransRefundGateway;
 use App\Services\TopsisService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Hash;
 use LogicException;
+use Mockery;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -194,6 +199,64 @@ class MarketplaceEndToEndTest extends TestCase
             ->assertStatus(403);
     }
 
+    public function test_admin_cannot_manually_change_order_status_but_can_update_tracking_number(): void
+    {
+        $admin = User::where('role', '0')->where('status', 1)->firstOrFail();
+        [$seller] = $this->makeShowroomWithProfile();
+        [$customer, $custRow] = $this->makeCustomerUser();
+
+        $orderId = 'ST' . random_int(1000, 9999);
+        $order = Order::create([
+            'id_order' => $orderId,
+            'id_customer' => $custRow->id_customer,
+            'id_user' => $customer->id_user,
+            'penjual_id' => $seller->id_user,
+            'subtotal' => 15000000,
+            'total' => 15000000,
+            'status' => 'pending',
+            'status_transaksi' => 'Menunggu Pembayaran',
+            'expired_at' => now()->addDay(),
+        ]);
+
+        $shipping = Shipping::create([
+            'id_order' => $orderId,
+            'nama_penerima' => 'Customer Test',
+            'no_hp' => '081234567890',
+            'alamat' => 'Jl. Menteng No. 1',
+            'provinsi' => 'DKI Jakarta',
+            'kota' => 'Jakarta Pusat',
+            'kode_pos' => '10310',
+            'kurir' => 'JNE',
+            'layanan' => 'REG',
+            'ongkir' => 0,
+            'estimasi' => '1-2 hari',
+            'status' => 'belum dikirim',
+        ]);
+
+        $detail = $this->actingAs($admin)->get(route('pesanan.detail', $orderId));
+        $detail->assertOk()->assertDontSee('name="status"', false);
+
+        $this->actingAs($admin)
+            ->put(route('pesanan.update', $orderId), [
+                'status' => 'paid',
+                'noresi' => 'RESI-INVALID-UPDATE',
+            ])
+            ->assertSessionHasErrors('status');
+
+        $this->assertSame('pending', $order->fresh()->status);
+        $this->assertSame('Menunggu Pembayaran', $order->fresh()->status_transaksi);
+        $this->assertNull($order->fresh()->escrow_held_at);
+        $this->assertNull($shipping->fresh()->noresi);
+
+        $this->actingAs($admin)
+            ->put(route('pesanan.update', $orderId), ['noresi' => 'SIMORA123'])
+            ->assertRedirect(route('backend.pesanan.index'));
+
+        $this->assertSame('SIMORA123', $shipping->fresh()->noresi);
+        $this->assertSame('pending', $order->fresh()->status);
+        $this->assertNull($order->fresh()->payment);
+    }
+
     public function test_admin_chat_audit_requires_related_report_and_logs_access(): void
     {
         $admin = User::where('role', '0')->where('status', 1)->firstOrFail();
@@ -233,7 +296,12 @@ class MarketplaceEndToEndTest extends TestCase
         $admin = User::where('role', '0')->where('status', 1)->firstOrFail();
         [$seller, $profile] = $this->makeShowroomWithProfile(true, 0);
         [$customer, $custRow] = $this->makeCustomerUser();
-        $unit = $this->makeProduk($seller, ['harga' => 15000000]);
+        $unit = $this->makeProduk($seller, [
+            'harga' => 15000000,
+            'stok' => 0,
+            'status' => 'Dipesan',
+            'status_iklan' => 'Dipesan',
+        ]);
 
         $orderId = 'OT' . random_int(1000, 9999);
         $order = Order::create([
@@ -292,8 +360,26 @@ class MarketplaceEndToEndTest extends TestCase
 
         // 3. Serah Terima -> Customer Konfirmasi -> Dana pindah ke saldo_tersedia & unit Terjual
         $escrow = app(EscrowService::class);
+        $this->actingAs($customer)
+            ->get(route('order.detail', $order->id_order))
+            ->assertOk()
+            ->assertDontSee('Konfirmasi Terima Unit');
+
+        $prematureCompletionBlocked = false;
+        try {
+            $escrow->confirmAndReleaseEscrow($order, $customer->id_user);
+        } catch (RuntimeException $e) {
+            $prematureCompletionBlocked = true;
+        }
+        $this->assertTrue($prematureCompletionBlocked);
+        $this->assertNull($order->fresh()->escrow_released_at);
+
         $escrow->markHandover($order, $seller->id_user, 'bukti_serah.jpg', 'Diserahkan lengkap');
         $this->assertEquals('Serah Terima', $order->fresh()->status_transaksi);
+        $this->actingAs($customer)
+            ->get(route('order.detail', $order->id_order))
+            ->assertOk()
+            ->assertSee('Konfirmasi Terima Unit');
 
         $escrow->confirmAndReleaseEscrow($order, $customer->id_user);
         $profile->refresh();
@@ -352,7 +438,12 @@ class MarketplaceEndToEndTest extends TestCase
         $admin = User::where('role', '0')->where('status', 1)->firstOrFail();
         [$seller, $profile] = $this->makeShowroomWithProfile(true, 0);
         [$customer, $custRow] = $this->makeCustomerUser();
-        $unit = $this->makeProduk($seller, ['harga' => 12000000]);
+        $unit = $this->makeProduk($seller, [
+            'harga' => 12000000,
+            'stok' => 0,
+            'status' => 'Dipesan',
+            'status_iklan' => 'Dipesan',
+        ]);
 
         $orderId = 'RF' . random_int(1000, 9999);
         $order = Order::create([
@@ -372,6 +463,44 @@ class MarketplaceEndToEndTest extends TestCase
             'harga' => 12000000,
         ]);
 
+        $invoice = $orderId . '-refund';
+        $transactionId = 'midtrans-refund-' . $orderId;
+        Payment::create([
+            'id_order' => $orderId,
+            'metode' => 'midtrans',
+            'status' => 'paid',
+            'no_invoice' => $invoice,
+            'midtrans_transaction_id' => $transactionId,
+        ]);
+
+        $refundAttempts = 0;
+        $refundGateway = Mockery::mock(MidtransRefundGateway::class);
+        $refundGateway->shouldReceive('refund')
+            ->times(3)
+            ->with($transactionId, 'simora_refund_' . $orderId, 12000000, 'Disetujui refund berdasarkan bukti')
+            ->andReturnUsing(function () use (&$refundAttempts, $invoice, $transactionId) {
+                $refundAttempts++;
+                if ($refundAttempts === 1) {
+                    throw new RuntimeException('Midtrans Sandbox menolak refund.');
+                }
+                if ($refundAttempts === 2) {
+                    return (object) [
+                        'status_code' => '406',
+                        'status_message' => 'Duplicate refund ID',
+                    ];
+                }
+
+                return (object) [
+                    'status_code' => '200',
+                    'transaction_status' => 'refund',
+                    'refund_amount' => '12000000.00',
+                    'order_id' => $invoice,
+                    'refund_key' => 'simora_refund_' . substr($invoice, 0, 6),
+                    'transaction_id' => $transactionId,
+                ];
+            });
+        $this->app->instance(MidtransRefundGateway::class, $refundGateway);
+
         $escrow = app(EscrowService::class);
         $escrow->holdEscrowOnPayment($order, 'MIDTRANS');
         $this->assertEquals(12000000.0, (float) $profile->fresh()->saldo_ditahan);
@@ -379,10 +508,143 @@ class MarketplaceEndToEndTest extends TestCase
         $escrow->openDispute($order, $customer->id_user, 'Surat BPKB tidak sesuai', null);
         $this->assertEquals('Sengketa', $order->fresh()->status_transaksi);
 
+        try {
+            $escrow->processRefundByAdmin($order, $admin->id_user, 'Disetujui refund berdasarkan bukti', null);
+            $this->fail('Refund gagal dari Midtrans tidak boleh dianggap berhasil.');
+        } catch (RuntimeException $e) {
+            $this->assertSame('Midtrans Sandbox menolak refund.', $e->getMessage());
+        }
+
+        try {
+            $escrow->processRefundByAdmin($order, $admin->id_user, 'Disetujui refund berdasarkan bukti', null);
+            $this->fail('Respons Midtrans yang ditolak tidak boleh dianggap berhasil.');
+        } catch (RuntimeException $e) {
+            $this->assertSame(
+                'Midtrans belum mengonfirmasi refund penuh. Pesanan tetap dalam antrean sengketa.',
+                $e->getMessage()
+            );
+        }
+
+        $this->assertSame('Sengketa', $order->fresh()->status_transaksi);
+        $this->assertSame('paid', $order->fresh()->payment->status);
+        $this->assertEquals(12000000.0, (float) $profile->fresh()->saldo_ditahan);
+        $this->assertSame(0, (int) $unit->fresh()->stok);
+        $this->assertSame(0, SaldoLedger::where('idempotency_key', 'refund_' . $orderId)->count());
+
         $escrow->processRefundByAdmin($order, $admin->id_user, 'Disetujui refund berdasarkan bukti', null);
         $this->assertEquals('Refund', $order->fresh()->status_transaksi);
+        $this->assertSame('refunded', $order->fresh()->payment->status);
         $this->assertEquals(0.0, (float) $profile->fresh()->saldo_ditahan);
+        $this->assertSame(1, (int) $unit->fresh()->stok);
         $this->assertEquals('Tayang', $unit->fresh()->status_iklan);
+    }
+
+    public function test_late_midtrans_settlement_enters_manual_review_without_relocking_or_readding_stock(): void
+    {
+        $admin = User::where('role', '0')->where('status', 1)->firstOrFail();
+        [$seller, $profile] = $this->makeShowroomWithProfile(true, 0);
+        [$customer, $custRow] = $this->makeCustomerUser();
+        $unit = $this->makeProduk($seller, [
+            'harga' => 15000000,
+            'stok' => 0,
+            'status' => 'Dipesan',
+            'status_iklan' => 'Dipesan',
+        ]);
+
+        $orderId = 'LT' . random_int(1000, 9999);
+        $order = Order::create([
+            'id_order' => $orderId,
+            'id_customer' => $custRow->id_customer,
+            'id_user' => $customer->id_user,
+            'penjual_id' => $seller->id_user,
+            'subtotal' => 15000000,
+            'total' => 15000000,
+            'status' => 'pending',
+            'status_transaksi' => 'Menunggu Pembayaran',
+            'expired_at' => now()->subMinute(),
+        ]);
+        OrderItem::create([
+            'id_order' => $orderId,
+            'id_produk' => $unit->id_produk,
+            'quantity' => 1,
+            'harga' => 15000000,
+        ]);
+
+        $invoice = $orderId . '-late';
+        Payment::create([
+            'id_order' => $orderId,
+            'metode' => 'midtrans',
+            'status' => 'pending',
+            'no_invoice' => $invoice,
+            'snap_token' => 'late-payment-token',
+        ]);
+
+        Artisan::call('simora:expire-orders');
+        $this->assertStringContainsString('Pesanan kedaluwarsa diperbarui: ', Artisan::output());
+
+        $this->assertSame('Kedaluwarsa', $order->fresh()->status_transaksi);
+        $this->assertSame('expired', $order->fresh()->payment->status);
+        $this->assertSame(1, (int) $unit->fresh()->stok);
+
+        $payload = [
+            'order_id' => $invoice,
+            'transaction_id' => 'midtrans-late-' . $orderId,
+            'status_code' => '200',
+            'gross_amount' => '15000000.00',
+            'signature_key' => hash('sha512', $invoice . '200' . '15000000.00' . config('midtrans.server_key')),
+            'transaction_status' => 'settlement',
+            'payment_type' => 'qris',
+        ];
+
+        $this->postJson('/midtrans/callback', $payload)->assertOk();
+        $this->postJson('/midtrans/callback', $payload)->assertOk();
+
+        $this->assertSame('Sengketa', $order->fresh()->status_transaksi);
+        $this->assertSame('canceled', $order->fresh()->status);
+        $this->assertSame('paid', $order->fresh()->payment->status);
+        $this->assertNull($order->fresh()->escrow_held_at);
+        $this->assertSame(0.0, (float) $profile->fresh()->saldo_ditahan);
+        $this->assertSame(1, (int) $unit->fresh()->stok);
+        $this->assertSame(
+            1,
+            Notifikasi::where('id_user', $admin->id_user)
+                ->where('judul', 'Pembayaran Perlu Diperiksa — Order #' . $orderId)
+                ->count()
+        );
+
+        $refundGateway = Mockery::mock(MidtransRefundGateway::class);
+        $refundGateway->shouldReceive('refund')
+            ->once()
+            ->with('midtrans-late-' . $orderId, 'simora_refund_' . $orderId, 15000000, 'Pembayaran masuk setelah pesanan kedaluwarsa')
+            ->andReturn((object) [
+                'status_code' => '200',
+                'transaction_status' => 'refund',
+                'refund_amount' => '15000000.00',
+                'order_id' => $invoice,
+                'refund_key' => 'simora_refund_' . $orderId,
+                'transaction_id' => 'midtrans-late-' . $orderId,
+            ]);
+        $this->app->instance(MidtransRefundGateway::class, $refundGateway);
+
+        app(EscrowService::class)->processRefundByAdmin(
+            $order->fresh(),
+            $admin->id_user,
+            'Pembayaran masuk setelah pesanan kedaluwarsa',
+            null
+        );
+
+        $this->assertSame('Refund', $order->fresh()->status_transaksi);
+        $this->assertSame('refunded', $order->fresh()->payment->status);
+        $this->assertSame(1, (int) $unit->fresh()->stok);
+
+        $this->postJson('/midtrans/callback', $payload)->assertOk();
+        $this->assertSame('refunded', $order->fresh()->payment->status);
+        $this->assertSame('Refund', $order->fresh()->status_transaksi);
+        $this->assertSame(1, (int) $unit->fresh()->stok);
+
+        $this->actingAs($customer)
+            ->post(route('order.forcePaid', $orderId))
+            ->assertStatus(409);
     }
 
     public function test_topsis_service_formula_remains_intact(): void

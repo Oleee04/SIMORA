@@ -2,9 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Customer;
-use App\Models\Order;
-use App\Models\OrderItem;
 use App\Models\Produk;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -27,21 +24,19 @@ class BackendSecurityRbacTest extends TestCase
         ]);
     }
 
-    public function test_guest_redirected_from_backend_and_kasir(): void
+    public function test_guest_redirected_from_backend(): void
     {
         $this->get(route('backend.beranda'))->assertRedirect(route('login'));
         $this->get(route('backend.user.index'))->assertRedirect(route('login'));
         $this->get(route('backend.profil'))->assertRedirect(route('login'));
-        $this->get(route('kasir.index'))->assertRedirect(route('login'));
     }
 
-    public function test_customer_kasir_and_mitra_are_forbidden_from_backend(): void
+    public function test_customer_and_mitra_are_forbidden_from_backend(): void
     {
         $customer = $this->makeUser('2', '801');
-        $kasir = $this->makeUser('3', '802');
         $mitra = $this->makeUser('4', '803');
 
-        foreach ([$customer, $kasir, $mitra] as $user) {
+        foreach ([$customer, $mitra] as $user) {
             $this->actingAs($user)->get(route('backend.beranda'))->assertStatus(403);
             $this->actingAs($user)->get(route('backend.produk.index'))->assertStatus(403);
             $this->actingAs($user)->get(route('backend.user.index'))->assertStatus(403);
@@ -89,18 +84,12 @@ class BackendSecurityRbacTest extends TestCase
         $this->assertDatabaseHas('user', ['id_user' => $superAdmin->id_user]);
     }
 
-    public function test_kasir_can_access_kasir_but_cannot_process_jual_sendiri_order(): void
+    public function test_public_showroom_api_hides_vehicle_documents_and_customer_cannot_download_them(): void
     {
-        $kasir = $this->makeUser('3', '806');
-        $buyer = $this->makeUser('2', '807');
-
-        $customer = Customer::create([
-            'id_customer' => 'CS807',
-            'id_user' => $buyer->id_user,
-        ]);
+        $buyer = $this->makeUser('2', '806');
 
         $produkJualSendiri = Produk::create([
-            'id_produk' => 'TJS807',
+            'id_produk' => 'TJS806',
             'id_user' => $buyer->id_user,
             'jenis_iklan' => 'Jual Sendiri',
             'nama_motor' => 'Honda Beat Jual Sendiri',
@@ -115,33 +104,6 @@ class BackendSecurityRbacTest extends TestCase
             'nomor_rangka' => 'MH1SECRETFRAME999',
             'dokumen_surat' => 'dokumen-kendaraan/rahasia.pdf',
         ]);
-
-        $order = Order::create([
-            'id_order' => 'ORD807',
-            'id_customer' => $customer->id_customer,
-            'id_user' => $buyer->id_user,
-            'subtotal' => 12500000,
-            'total' => 12500000,
-            'status' => 'pending',
-        ]);
-
-        OrderItem::create([
-            'id_order' => $order->id_order,
-            'id_produk' => $produkJualSendiri->id_produk,
-            'harga' => 12500000,
-            'quantity' => 1,
-        ]);
-
-        // Kasir boleh buka halaman kasir
-        $this->actingAs($kasir)->get(route('kasir.index'))->assertStatus(200);
-
-        // Tetapi tidak boleh memproses atau cetak struk pesanan unit Jual Sendiri
-        $this->actingAs($kasir)->post(route('kasir.proses', $order->id_order), [
-            'status' => 'paid',
-            'metode' => 'tunai',
-        ])->assertStatus(403);
-
-        $this->actingAs($kasir)->get(route('kasir.invoice', $order->id_order))->assertStatus(403);
 
         // Nomor rangka & dokumen surat tidak boleh bocor ke API publik showroom
         $apiResp = $this->getJson(route('api.showroom.motors', ['merk' => 'Honda']));

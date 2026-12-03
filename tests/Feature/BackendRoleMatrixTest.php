@@ -2,10 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\Customer;
 use App\Models\Laporan;
-use App\Models\Order;
-use App\Models\OrderItem;
 use App\Models\Produk;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -28,7 +25,7 @@ class BackendRoleMatrixTest extends TestCase
         ]);
     }
 
-    public function test_superadmin_can_access_all_backend_and_kasir_modules(): void
+    public function test_superadmin_can_access_all_backend_modules(): void
     {
         $superAdmin = $this->makeUser('1', '901');
 
@@ -47,7 +44,6 @@ class BackendRoleMatrixTest extends TestCase
             route('backend.topsis.manual'),
             route('backend.user.index'),
             route('backend.laporan.formuser'),
-            route('kasir.index'),
         ];
 
         foreach ($routes as $url) {
@@ -74,7 +70,6 @@ class BackendRoleMatrixTest extends TestCase
             route('backend.laporan.penjualan'),
             route('backend.topsis.index'),
             route('backend.topsis.kriteria'),
-            route('kasir.index'),
         ] as $url) {
             $this->actingAs($admin)->get($url)->assertStatus(200);
         }
@@ -151,73 +146,7 @@ class BackendRoleMatrixTest extends TestCase
         $this->assertEquals(1, (int) $superAdmin->fresh()->status);
     }
 
-    public function test_kasir_restricted_to_kasir_and_showroom_units_only(): void
-    {
-        $kasir = $this->makeUser('3', '906');
-        $buyer = $this->makeUser('2', '907');
-
-        foreach ([
-            route('backend.beranda'),
-            route('backend.produk.index'),
-            route('backend.review.index'),
-            route('backend.merk.index'),
-            route('backend.laporan_pengguna.index'),
-            route('admin.customer.index'),
-            route('backend.pesanan.index'),
-            route('backend.laporan.penjualan'),
-            route('backend.topsis.index'),
-            route('backend.user.index'),
-        ] as $url) {
-            $this->actingAs($kasir)->get($url)->assertStatus(403);
-        }
-
-        $customer = Customer::create([
-            'id_customer' => 'CS907',
-            'id_user' => $buyer->id_user,
-        ]);
-
-        $showroomMotor = Produk::create([
-            'id_produk' => 'TSH907',
-            'id_user' => $kasir->id_user,
-            'jenis_iklan' => 'Showroom',
-            'nama_motor' => 'Yamaha NMAX Showroom Uji',
-            'merk' => 'Yamaha',
-            'tipe' => 'Matic',
-            'tahun' => 2023,
-            'kapasitas_mesin' => 155,
-            'kondisi' => 'Sangat Baik',
-            'harga' => 28500000,
-            'status' => 'Tersedia',
-            'status_iklan' => 'Tayang',
-        ]);
-
-        $orderShowroom = Order::create([
-            'id_order' => 'ORD907',
-            'id_customer' => $customer->id_customer,
-            'id_user' => $buyer->id_user,
-            'subtotal' => 28500000,
-            'total' => 28500000,
-            'status' => 'pending',
-        ]);
-
-        OrderItem::create([
-            'id_order' => $orderShowroom->id_order,
-            'id_produk' => $showroomMotor->id_produk,
-            'harga' => 28500000,
-            'quantity' => 1,
-        ]);
-
-        $this->actingAs($kasir)->get(route('kasir.index'))->assertStatus(200);
-        $this->actingAs($kasir)->post(route('kasir.proses', $orderShowroom->id_order), [
-            'status' => 'paid',
-            'metode' => 'tunai',
-        ])->assertRedirect(route('kasir.index'));
-
-        $this->assertSame('paid', $orderShowroom->fresh()->status);
-        $this->actingAs($kasir)->get(route('kasir.invoice', $orderShowroom->id_order))->assertStatus(200);
-    }
-
-    public function test_mitra_showroom_and_customer_use_frontend_only_and_cannot_enter_backend_or_kasir(): void
+    public function test_mitra_showroom_and_customer_use_frontend_only_and_cannot_enter_backend(): void
     {
         $mitra = $this->makeUser('4', '908');
         $customer = $this->makeUser('2', '909');
@@ -227,7 +156,6 @@ class BackendRoleMatrixTest extends TestCase
             $this->actingAs($user)->get(route('backend.review.index'))->assertStatus(403);
             $this->actingAs($user)->get(route('backend.topsis.index'))->assertStatus(403);
             $this->actingAs($user)->get(route('backend.user.index'))->assertStatus(403);
-            $this->actingAs($user)->get(route('kasir.index'))->assertStatus(403);
 
             // Boleh jual motor & kelola iklan sendiri di frontend
             $this->actingAs($user)->get(route('jual.motor'))->assertStatus(200);

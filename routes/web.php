@@ -14,7 +14,6 @@ use App\Http\Controllers\Customer\UlasanController;
 use App\Http\Controllers\Customer\ChatController;
 use App\Http\Controllers\Marketplace\DisplayModeController;
 use App\Http\Controllers\Customer\IklanSayaController;
-use App\Http\Controllers\Kasir\KasirController;
 use App\Http\Controllers\Customer\MarketplaceInteraksiController;
 use App\Http\Controllers\Admin\MerkController;
 use App\Http\Controllers\Admin\EscrowController;
@@ -364,13 +363,6 @@ Route::get('/keranjang', function () {
 // Sinkronisasi unit motor dari 3D Showroom ke Keranjang Belanja
 Route::match(['get', 'post'], '/cart/sync-showroom', [OrderController::class, 'syncShowroom'])
     ->name('order.syncShowroom');
-
-// Menu Kasir: hanya Kasir, Admin, dan SuperAdmin (dibatasi di server)
-Route::middleware(['auth', 'role:kasir,admin,superadmin'])->group(function () {
-    Route::get('/kasir', [KasirController::class, 'index'])->name('kasir.index');
-    Route::post('/kasir/transaksi/{id}/proses', [KasirController::class, 'proses'])->name('kasir.proses');
-    Route::get('/kasir/transaksi/{id}/struk', [KasirController::class, 'invoice'])->name('kasir.invoice');
-});
 
 // Group route untuk customer 
 Route::middleware('is.customer')->group(function () { 

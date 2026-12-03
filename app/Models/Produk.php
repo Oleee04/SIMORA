@@ -114,7 +114,7 @@ class Produk extends Model
     }
 
     /**
-     * Apakah unit ini memakai keranjang & kasir (Showroom) atau langsung ke penjual (Jual Sendiri).
+     * Apakah unit ini memakai keranjang dan checkout atau langsung ke penjual.
      */
     public function usesCart(): bool
     {

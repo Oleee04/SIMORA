@@ -2,13 +2,11 @@
 
 namespace Tests\Feature;
 
-use App\Models\Customer;
 use App\Models\Notifikasi;
 use App\Models\Order;
 use App\Models\Produk;
 use App\Models\User;
 use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class ProductionReadinessEnhancementsTest extends TestCase
@@ -53,35 +51,6 @@ class ProductionReadinessEnhancementsTest extends TestCase
         Notifikasi::where('id_user', $seller->id_user)
             ->whereIn('judul', ['Akun Penjual Terverifikasi', 'Status Verifikasi Dicabut'])
             ->delete();
-    }
-
-    public function test_kasir_can_open_invoice_struk_and_customer_gets_403()
-    {
-        $customer = User::where('email', 'customer@gmail.com')->firstOrFail();
-        $custRecord = Customer::where('id_user', $customer->id_user)->firstOrFail();
-
-        $kasir = User::create([
-            'nama' => 'Kasir Struk Uji',
-            'email' => 'kasir.struk.' . uniqid() . '@simora.local',
-            'role' => '3',
-            'status' => 1,
-            'password' => Hash::make('kasir123'),
-            'hp' => '081234567896',
-        ]);
-        $this->createdUserIds[] = $kasir->id_user;
-
-        $order = Order::create([
-            'id_order' => 'OS' . rand(1000, 9999),
-            'id_customer' => $custRecord->id_customer,
-            'id_user' => $customer->id_user,
-            'subtotal' => 18000000,
-            'total' => 18000000,
-            'status' => 'paid',
-        ]);
-        $this->createdOrderIds[] = $order->id_order;
-
-        $this->actingAs($customer)->get(route('kasir.invoice', $order->id_order))->assertStatus(403);
-        $this->actingAs($kasir)->get(route('kasir.invoice', $order->id_order))->assertStatus(200);
     }
 
     public function test_expire_old_listings_command_marks_expired_ads_and_notifies_owner()

@@ -58,4 +58,4 @@ if [ "$mpm_modules" != "mpm_prefork_module" ]; then
     exit 1
 fi
 
-exec apache2-foreground
+exec supervisord -n -c /etc/supervisor/conf.d/simora.conf
