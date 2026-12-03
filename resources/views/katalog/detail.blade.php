@@ -14,10 +14,11 @@
     .dp-wrap { padding: 8px 0 40px; color: #e5e7eb; }
     .dp-grid {
         display: grid;
-        grid-template-columns: 1.08fr 0.92fr;
+        grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
         gap: 24px;
         align-items: start;
     }
+    .dp-grid > .dp-card { min-width: 0; }
     .dp-card {
         background: #141418;
         border: 1px solid rgba(255, 255, 255, 0.09);
@@ -412,6 +413,17 @@
         color: #0f172a !important;
         color-scheme: light;
     }
+    @media (max-width: 767px) {
+        .dp-grid {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 14px;
+        }
+        .dp-specs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .dp-actions-primary { grid-template-columns: 1fr; }
+        .dp-title,
+        .dp-desc-text { overflow-wrap: anywhere; }
+    }
+
     @media (max-width: 600px) {
         .dp-card { padding: 14px; border-radius: 14px; }
         .dp-title { font-size: 21px; }
