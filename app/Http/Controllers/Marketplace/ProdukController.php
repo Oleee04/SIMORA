@@ -9,12 +9,16 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use App\Models\Merk;
 use App\Models\Notifikasi;
+use App\Models\OrderItem;
 use App\Models\Produk;
 use App\Models\User;
 use App\Helpers\ImageHelper;
 use App\Models\FotoProduk;
 use App\Exports\ProdukExport;
 use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 
 class ProdukController extends Controller
 {
@@ -84,6 +88,181 @@ class ProdukController extends Controller
                 'sort' => $sort,
             ],
         ]);
+    }
+
+    private function showroomProductsWithoutCoverPhoto()
+    {
+        $missing = collect();
+
+        Produk::where('jenis_iklan', 'Showroom')
+            ->select(['id_produk', 'foto', 'nama_motor', 'nama_penjual', 'id_user', 'status_iklan', 'status'])
+            ->chunkById(500, function ($products) use ($missing) {
+                foreach ($products as $product) {
+                    if (!$this->hasCoverPhoto($product)) {
+                        $missing->push($product);
+                    }
+                }
+            }, 'id_produk');
+
+        return $missing;
+    }
+
+    private function hasCoverPhoto(Produk $product): bool
+    {
+        if (empty($product->foto)) {
+            return false;
+        }
+
+        $filename = basename($product->foto);
+        $directory = public_path('storage/img-produk/');
+
+        return is_file($directory . $filename)
+            || is_file($directory . 'thumb_lg_' . $filename);
+    }
+
+    private function protectedProductIdsWithOrderHistory($products)
+    {
+        $ids = collect();
+
+        foreach ($products->pluck('id_produk')->chunk(500) as $productIds) {
+            $ids = $ids->merge(
+                OrderItem::whereIn('id_produk', $productIds)->distinct()->pluck('id_produk')
+            );
+        }
+
+        return $ids->unique()->values();
+    }
+
+    private function hasProtectedSalesStatus(Produk $product): bool
+    {
+        return $product->status === 'Terjual'
+            || in_array($product->status_iklan, ['Dipesan', 'Terjual'], true);
+    }
+
+    public function missingShowroomPhotos()
+    {
+        $missingProducts = $this->showroomProductsWithoutCoverPhoto();
+        $historyProductIds = $this->protectedProductIdsWithOrderHistory($missingProducts);
+
+        $deletableProducts = $missingProducts
+            ->reject(function (Produk $product) use ($historyProductIds) {
+                return $historyProductIds->contains($product->id_produk)
+                    || $this->hasProtectedSalesStatus($product);
+            })
+            ->sortBy('nama_motor')
+            ->values();
+
+        $historyProtectedCount = $missingProducts
+            ->filter(fn (Produk $product) => $historyProductIds->contains($product->id_produk))
+            ->count();
+        $statusProtectedCount = $missingProducts
+            ->filter(fn (Produk $product) => !$historyProductIds->contains($product->id_produk)
+                && $this->hasProtectedSalesStatus($product))
+            ->count();
+
+        return view('admin.produk.missing-photos', [
+            'missingCount' => $missingProducts->count(),
+            'deletableProducts' => $deletableProducts,
+            'historyProtectedCount' => $historyProtectedCount,
+            'statusProtectedCount' => $statusProtectedCount,
+        ]);
+    }
+
+    public function destroyShowroomProductsWithoutPhotos(Request $request)
+    {
+        $request->validate([
+            'confirmation' => 'required|in:HAPUS',
+        ]);
+
+        $candidates = $this->showroomProductsWithoutCoverPhoto();
+        $deletedCount = 0;
+        $skippedCount = 0;
+        $failedFileCleanupCount = 0;
+
+        foreach ($candidates as $candidate) {
+            $cleanup = DB::transaction(function () use ($candidate) {
+                $product = Produk::whereKey($candidate->id_produk)->lockForUpdate()->first();
+                if (
+                    !$product
+                    || $product->jenis_iklan !== 'Showroom'
+                    || $this->hasCoverPhoto($product)
+                    || $this->hasProtectedSalesStatus($product)
+                    || OrderItem::where('id_produk', $product->id_produk)->exists()
+                ) {
+                    return null;
+                }
+
+                $directory = public_path('storage/img-produk/');
+                $imageNames = [];
+                if (!empty($product->foto)) {
+                    $filename = basename($product->foto);
+                    $imageNames = [
+                        $filename,
+                        'thumb_lg_' . $filename,
+                        'thumb_md_' . $filename,
+                        'thumb_sm_' . $filename,
+                    ];
+                }
+
+                $galleryNames = FotoProduk::where('id_produk', $product->id_produk)->pluck('foto');
+                $imagePaths = collect($imageNames)
+                    ->merge($galleryNames)
+                    ->filter()
+                    ->map(fn ($filename) => $directory . basename($filename))
+                    ->filter(fn ($path) => is_file($path))
+                    ->unique()
+                    ->values()
+                    ->all();
+
+                $documentPath = $product->dokumen_surat;
+                $modelPath = str_starts_with((string) $product->model_3d, 'uploads/')
+                    ? public_path('models/uploads/' . basename($product->model_3d))
+                    : null;
+
+                FotoProduk::where('id_produk', $product->id_produk)->delete();
+                $product->delete();
+
+                return [
+                    'id_produk' => $product->id_produk,
+                    'image_paths' => $imagePaths,
+                    'document_path' => $documentPath,
+                    'model_path' => $modelPath,
+                ];
+            });
+
+            if ($cleanup === null) {
+                $skippedCount++;
+                continue;
+            }
+
+            foreach ($cleanup['image_paths'] as $path) {
+                if (is_file($path) && !File::delete($path)) {
+                    $failedFileCleanupCount++;
+                }
+            }
+            if ($cleanup['document_path'] && !Storage::disk('local')->delete($cleanup['document_path'])) {
+                $failedFileCleanupCount++;
+            }
+            if ($cleanup['model_path'] && is_file($cleanup['model_path']) && !File::delete($cleanup['model_path'])) {
+                $failedFileCleanupCount++;
+            }
+
+            $deletedCount++;
+        }
+
+        if ($failedFileCleanupCount > 0) {
+            Log::warning('Bulk showroom product cleanup left some files behind.', [
+                'deleted_products' => $deletedCount,
+                'failed_file_deletions' => $failedFileCleanupCount,
+            ]);
+        }
+
+        $message = "{$deletedCount} produk showroom tanpa foto berhasil dihapus. {$skippedCount} produk dilewati karena riwayat pesanan, status terlindungi, atau foto sudah diperbarui.";
+        if ($failedFileCleanupCount > 0) {
+            $message .= " {$failedFileCleanupCount} file terkait gagal dibersihkan dan perlu diperiksa.";
+        }
+
+        return redirect()->route('backend.produk.missing_photos')->with('success', $message);
     }
 
     /**
@@ -389,6 +568,11 @@ class ProdukController extends Controller
     public function destroy(string $id)
     {
         $produk = Produk::findOrFail($id);
+        if (OrderItem::where('id_produk', $id)->exists()) {
+            return redirect()->route('backend.produk.index')
+                ->with('error', 'Produk memiliki riwayat pesanan sehingga tidak dapat dihapus.');
+        }
+
         $dir = public_path('storage/img-produk/');
 
         if (!empty($produk->foto)) {

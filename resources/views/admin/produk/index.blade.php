@@ -787,6 +787,10 @@
             </div>
 
             <div class="title-actions">
+                <a href="{{ route('backend.produk.missing_photos') }}" class="btn-outline-dark">
+                    <i class="fas fa-image"></i>
+                    Bersihkan Produk Tanpa Foto
+                </a>
                 <a href="{{ route('backend.review.index') }}" class="btn-primary-red">
                     <i class="fas fa-clipboard-check"></i>
                     Review Iklan Masuk

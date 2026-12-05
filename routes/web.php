@@ -159,6 +159,12 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::get('backend/produk/{id}/dokumen', [ProdukController::class, 'downloadDokumen'])
         ->name('backend.produk.dokumen');
 
+    Route::get('backend/produk/foto-showroom-tidak-tersedia', [ProdukController::class, 'missingShowroomPhotos'])
+        ->name('backend.produk.missing_photos');
+
+    Route::post('backend/produk/foto-showroom-tidak-tersedia', [ProdukController::class, 'destroyShowroomProductsWithoutPhotos'])
+        ->name('backend.produk.delete_missing_photos');
+
     Route::resource('backend/produk', ProdukController::class, ['as' => 'backend']);
 
     // Route untuk Kelola Merk Motor (Admin)

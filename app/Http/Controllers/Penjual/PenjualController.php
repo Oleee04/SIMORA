@@ -253,7 +253,8 @@ class PenjualController extends Controller
             $missingPhotoIds = (clone $query)->get(['id_produk', 'foto'])
                 ->filter(function (Produk $produk) {
                     return empty($produk->foto)
-                        || !is_file(public_path('storage/img-produk/' . $produk->foto));
+                        || (!is_file(public_path('storage/img-produk/' . $produk->foto))
+                            && !is_file(public_path('storage/img-produk/thumb_lg_' . $produk->foto)));
                 })
                 ->pluck('id_produk');
 
