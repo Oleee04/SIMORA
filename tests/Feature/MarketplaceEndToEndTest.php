@@ -687,6 +687,12 @@ class MarketplaceEndToEndTest extends TestCase
         $this->assertSame('tunai', $order->payment->metode);
         $this->assertSame('', $order->payment->no_invoice);
 
+        $this->actingAs($customer)
+            ->get(route('order.invoice', $order->id_order))
+            ->assertOk()
+            ->assertSee('Menunggu Showroom')
+            ->assertSee('Menunggu konfirmasi showroom');
+
         $this->actingAs($seller)
             ->get(route('penjual.pesanan.index'))
             ->assertOk()
@@ -721,6 +727,10 @@ class MarketplaceEndToEndTest extends TestCase
             ->assertOk()
             ->assertSee('Pembayaran dikonfirmasi showroom')
             ->assertSee('tidak ditahan di escrow SIMORA');
+        $this->actingAs($customer)
+            ->get(route('order.invoice', $order->id_order))
+            ->assertOk()
+            ->assertSee('Lunas');
         $this->actingAs($customer)
             ->get(route('order.history'))
             ->assertOk()

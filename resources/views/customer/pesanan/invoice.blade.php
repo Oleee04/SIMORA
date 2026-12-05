@@ -4,9 +4,57 @@
 
 <style>
     .receipt-page {
+        --rc-surface: #141418;
+        --rc-panel: #1b1b22;
+        --rc-panel-hover: #22222b;
+        --rc-border: rgba(255, 255, 255, .09);
+        --rc-border-strong: rgba(255, 255, 255, .16);
+        --rc-text: #f8fafc;
+        --rc-text-sub: #cbd5e1;
+        --rc-muted: #94a3b8;
+        --rc-shadow: 0 14px 32px rgba(0, 0, 0, .35);
+        --rc-red-bg: rgba(225, 29, 46, .14);
+        --rc-red-border: rgba(225, 29, 46, .32);
+        --rc-paid-bg: rgba(22, 163, 74, .16);
+        --rc-paid-text: #4ade80;
+        --rc-paid-border: rgba(22, 163, 74, .32);
+        --rc-warn-bg: rgba(245, 158, 11, .16);
+        --rc-warn-text: #fbbf24;
+        --rc-warn-border: rgba(245, 158, 11, .32);
+        --rc-info-bg: rgba(37, 99, 235, .16);
+        --rc-info-text: #60a5fa;
+        --rc-info-border: rgba(37, 99, 235, .32);
+        --rc-neutral-bg: rgba(148, 163, 184, .14);
+        --rc-neutral-text: #cbd5e1;
         padding: 22px 0 42px;
-        background: #ffffff;
+        background: transparent;
         font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+        color: var(--rc-text);
+    }
+
+    html[data-theme="light"] .receipt-page {
+        --rc-surface: #ffffff;
+        --rc-panel: #f8fafc;
+        --rc-panel-hover: #f1f5f9;
+        --rc-border: #e5e7eb;
+        --rc-border-strong: #d1d5db;
+        --rc-text: #0f172a;
+        --rc-text-sub: #334155;
+        --rc-muted: #64748b;
+        --rc-shadow: 0 10px 24px rgba(15, 23, 42, .05);
+        --rc-red-bg: #fff1f2;
+        --rc-red-border: rgba(225, 29, 46, .2);
+        --rc-paid-bg: #ecfff3;
+        --rc-paid-text: #159447;
+        --rc-paid-border: rgba(22, 163, 74, .28);
+        --rc-warn-bg: #fff8e6;
+        --rc-warn-text: #b77900;
+        --rc-warn-border: rgba(245, 158, 11, .3);
+        --rc-info-bg: #eef6ff;
+        --rc-info-text: #2563eb;
+        --rc-info-border: #d7e7ff;
+        --rc-neutral-bg: #f1f5f9;
+        --rc-neutral-text: #475569;
     }
 
     .page-header {
@@ -29,7 +77,7 @@
         width: 46px;
         height: 46px;
         border-radius: 15px;
-        background: #fff1f1;
+        background: var(--rc-red-bg);
         color: #d71920;
         display: flex;
         align-items: center;
@@ -40,7 +88,7 @@
 
     .page-title h4 {
         margin: 0;
-        color: #151515;
+        color: var(--rc-text);
         font-size: 21px;
         font-weight: 700;
         line-height: 1.35;
@@ -48,21 +96,21 @@
 
     .page-title p {
         margin: 5px 0 0;
-        color: #8a8a8a;
+        color: var(--rc-muted);
         font-size: 13px;
         font-weight: 500;
         line-height: 1.5;
     }
 
     .brand-chip {
-        border: 1px solid #eeeeee;
-        background: #ffffff;
-        color: #333333;
+        border: 1px solid var(--rc-border);
+        background: var(--rc-surface);
+        color: var(--rc-text);
         border-radius: 999px;
         padding: 8px 14px;
         font-size: 13px;
         font-weight: 700;
-        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.04);
+        box-shadow: var(--rc-shadow);
         white-space: nowrap;
     }
 
@@ -95,26 +143,26 @@
     }
 
     .btn-back {
-        background: #ffffff;
-        color: #333333 !important;
-        border-color: #dddddd;
+        background: var(--rc-panel);
+        color: var(--rc-text) !important;
+        border-color: var(--rc-border);
     }
 
     .btn-back:hover {
-        background: #f5f5f5;
-        color: #111111 !important;
+        background: var(--rc-panel-hover);
+        color: var(--rc-text) !important;
         text-decoration: none;
     }
 
     .btn-print {
-        background: #151515;
+        background: #e11d2e;
         color: #ffffff !important;
-        border-color: #151515;
+        border-color: #e11d2e;
     }
 
     .btn-print:hover {
-        background: #d71920;
-        border-color: #d71920;
+        background: #b91c1c;
+        border-color: #b91c1c;
         color: #ffffff !important;
         text-decoration: none;
         transform: translateY(-1px);
@@ -127,22 +175,22 @@
     }
 
     .receipt-card {
-        background: #ffffff;
-        border: 1px solid #eeeeee;
+        background: var(--rc-surface);
+        border: 1px solid var(--rc-border);
         border-radius: 22px;
-        box-shadow: 0 14px 38px rgba(0, 0, 0, 0.055);
+        box-shadow: var(--rc-shadow);
         overflow: hidden;
     }
 
     .receipt-header {
-        background: #ffffff;
-        color: #151515;
+        background: var(--rc-surface);
+        color: var(--rc-text);
         padding: 24px 30px;
         display: flex;
         justify-content: space-between;
         align-items: center;
         gap: 16px;
-        border-bottom: 4px solid #151515;
+        border-bottom: 3px solid #e11d2e;
     }
 
     .receipt-brand {
@@ -155,8 +203,8 @@
         width: 46px;
         height: 46px;
         border-radius: 15px;
-        background: #fff1f1;
-        border: 1px solid #ffd6d6;
+        background: var(--rc-red-bg);
+        border: 1px solid var(--rc-red-border);
         color: #d71920;
         display: flex;
         align-items: center;
@@ -169,7 +217,7 @@
         margin: 0;
         font-size: 20px;
         font-weight: 700;
-        color: #151515;
+        color: var(--rc-text);
         letter-spacing: -0.2px;
         line-height: 1.35;
     }
@@ -177,7 +225,7 @@
     .receipt-brand p {
         margin: 4px 0 0;
         font-size: 12px;
-        color: #858585;
+        color: var(--rc-muted);
         font-weight: 500;
         line-height: 1.5;
     }
@@ -189,7 +237,7 @@
     .receipt-id span {
         display: block;
         font-size: 11px;
-        color: #8a8a8a;
+        color: var(--rc-muted);
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.5px;
@@ -198,14 +246,14 @@
 
     .receipt-id strong {
         font-size: 15px;
-        color: #151515;
+        color: var(--rc-text);
         font-weight: 700;
     }
 
     .receipt-total {
         padding: 30px 32px;
-        background: #fff8f8;
-        border-bottom: 1px solid #eeeeee;
+        background: var(--rc-red-bg);
+        border-bottom: 1px solid var(--rc-border);
         display: flex;
         justify-content: space-between;
         align-items: center;
@@ -213,7 +261,7 @@
     }
 
     .total-label {
-        color: #777777;
+        color: var(--rc-muted);
         font-size: 12px;
         font-weight: 700;
         text-transform: uppercase;
@@ -248,33 +296,33 @@
     }
 
     .status-paid {
-        background: #ffffff;
-        color: #151515;
-        border-color: #e6e6e6;
+        background: var(--rc-paid-bg);
+        color: var(--rc-paid-text);
+        border-color: var(--rc-paid-border);
     }
 
     .status-pending {
-        background: #fff7e6;
-        color: #b86b00;
-        border-color: #ffe5ac;
+        background: var(--rc-warn-bg);
+        color: var(--rc-warn-text);
+        border-color: var(--rc-warn-border);
     }
 
     .status-shipped {
-        background: #eef6ff;
-        color: #2563eb;
-        border-color: #d7e7ff;
+        background: var(--rc-info-bg);
+        color: var(--rc-info-text);
+        border-color: var(--rc-info-border);
     }
 
     .status-completed {
-        background: #fff1f1;
-        color: #d71920;
-        border-color: #ffd6d6;
+        background: var(--rc-paid-bg);
+        color: var(--rc-paid-text);
+        border-color: var(--rc-paid-border);
     }
 
     .status-other {
-        background: #f5f5f5;
-        color: #555555;
-        border-color: #e5e5e5;
+        background: var(--rc-neutral-bg);
+        color: var(--rc-neutral-text);
+        border-color: var(--rc-border);
     }
 
     .receipt-body {
@@ -283,7 +331,7 @@
 
     .simple-section {
         padding: 28px 0;
-        border-bottom: 1px dashed #dcdcdc;
+        border-bottom: 1px dashed var(--rc-border-strong);
     }
 
     .simple-section:first-child {
@@ -298,14 +346,14 @@
     .section-title {
         margin: 0 0 22px;
         padding-bottom: 12px;
-        color: #151515;
+        color: var(--rc-text);
         font-size: 18px;
         font-weight: 700;
         display: flex;
         align-items: center;
         gap: 9px;
         line-height: 1.4;
-        border-bottom: 1px solid #ececec;
+        border-bottom: 1px solid var(--rc-border);
         position: relative;
     }
 
@@ -338,18 +386,26 @@
     }
 
     .info-label {
-        color: #777777;
+        color: var(--rc-muted);
         font-size: 13px;
         font-weight: 500;
         line-height: 1.35;
     }
 
     .info-value {
-        color: #252525;
+        color: var(--rc-text-sub);
         font-size: 14px;
         font-weight: 600;
         line-height: 1.55;
         word-break: break-word;
+    }
+
+    .payment-status-text.is-paid {
+        color: var(--rc-paid-text);
+    }
+
+    .payment-status-text.is-pending {
+        color: var(--rc-warn-text);
     }
 
     .payment-method {
@@ -358,9 +414,9 @@
         gap: 7px;
         padding: 6px 11px;
         border-radius: 999px;
-        background: #f5f5f5;
-        border: 1px solid #e5e5e5;
-        color: #151515;
+        background: var(--rc-neutral-bg);
+        border: 1px solid var(--rc-border);
+        color: var(--rc-text);
         font-size: 12px;
         font-weight: 600;
         text-transform: uppercase;
@@ -369,9 +425,9 @@
     }
 
     .motor-delivery-card {
-        border: 1px solid #eeeeee;
+        border: 1px solid var(--rc-border);
         border-radius: 18px;
-        background: #ffffff;
+        background: var(--rc-surface);
         overflow: hidden;
     }
 
@@ -380,7 +436,7 @@
         grid-template-columns: 1fr 180px;
         gap: 18px;
         padding: 20px 22px;
-        border-bottom: 1px solid #f0f0f0;
+        border-bottom: 1px solid var(--rc-border);
         align-items: center;
     }
 
@@ -394,7 +450,7 @@
 
     .motor-title {
         margin: 0 0 7px;
-        color: #151515;
+        color: var(--rc-text);
         font-size: 16px;
         font-weight: 700;
         line-height: 1.35;
@@ -402,7 +458,7 @@
 
     .motor-desc {
         margin: 0;
-        color: #777777;
+        color: var(--rc-muted);
         font-size: 13px;
         font-weight: 500;
         line-height: 1.65;
@@ -413,7 +469,7 @@
     }
 
     .motor-price-label {
-        color: #999999;
+        color: var(--rc-muted);
         font-size: 11px;
         font-weight: 600;
         margin-bottom: 5px;
@@ -422,14 +478,14 @@
     }
 
     .motor-price-value {
-        color: #151515;
+        color: var(--rc-text);
         font-size: 15px;
         font-weight: 700;
         white-space: nowrap;
     }
 
     .delivery-box {
-        background: #fafafa;
+        background: var(--rc-panel);
         padding: 20px 22px;
     }
 
@@ -439,12 +495,12 @@
         gap: 18px;
         align-items: flex-start;
         padding-bottom: 18px;
-        border-bottom: 1px dashed #dcdcdc;
+        border-bottom: 1px dashed var(--rc-border-strong);
     }
 
     .delivery-title {
         margin: 0 0 7px;
-        color: #151515;
+        color: var(--rc-text);
         font-size: 15px;
         font-weight: 700;
         line-height: 1.35;
@@ -452,7 +508,7 @@
 
     .delivery-desc {
         margin: 0;
-        color: #777777;
+        color: var(--rc-muted);
         font-size: 13px;
         font-weight: 500;
         line-height: 1.65;
@@ -463,7 +519,7 @@
     }
 
     .delivery-cost-label {
-        color: #999999;
+        color: var(--rc-muted);
         font-size: 11px;
         font-weight: 600;
         margin-bottom: 5px;
@@ -472,7 +528,7 @@
     }
 
     .delivery-cost-value {
-        color: #151515;
+        color: var(--rc-text);
         font-size: 15px;
         font-weight: 700;
         white-space: nowrap;
@@ -496,7 +552,7 @@
 
     .delivery-info-item label {
         display: block;
-        color: #888888;
+        color: var(--rc-muted);
         font-size: 12px;
         font-weight: 600;
         margin-bottom: 7px;
@@ -504,7 +560,7 @@
 
     .delivery-info-item p {
         margin: 0;
-        color: #202020;
+        color: var(--rc-text-sub);
         font-size: 13.5px;
         font-weight: 600;
         line-height: 1.65;
@@ -514,7 +570,7 @@
     .delivery-total-row {
         margin-top: 18px;
         padding-top: 16px;
-        border-top: 1px dashed #dcdcdc;
+        border-top: 1px dashed var(--rc-border-strong);
         display: flex;
         justify-content: space-between;
         gap: 16px;
@@ -522,7 +578,7 @@
     }
 
     .delivery-total-row span {
-        color: #555555;
+        color: var(--rc-text-sub);
         font-size: 14px;
         font-weight: 600;
     }
@@ -536,11 +592,11 @@
 
     .receipt-note {
         margin-top: 20px;
-        background: #fafafa;
-        border: 1px solid #eeeeee;
+        background: var(--rc-panel);
+        border: 1px solid var(--rc-border);
         border-radius: 16px;
         padding: 15px 17px;
-        color: #777777;
+        color: var(--rc-muted);
         font-size: 13px;
         font-weight: 500;
         line-height: 1.7;
@@ -548,23 +604,23 @@
     }
 
     .receipt-note strong {
-        color: #151515;
+        color: var(--rc-text);
         font-weight: 700;
     }
 
     .receipt-footer {
-        background: #fafafa;
-        border-top: 1px solid #eeeeee;
+        background: var(--rc-panel);
+        border-top: 1px solid var(--rc-border);
         padding: 17px 24px;
         text-align: center;
-        color: #777777;
+        color: var(--rc-muted);
         font-size: 13px;
         font-weight: 500;
         line-height: 1.6;
     }
 
     .receipt-footer strong {
-        color: #151515;
+        color: var(--rc-text);
         font-weight: 700;
     }
 
@@ -627,6 +683,31 @@
     }
 
     @media print {
+        .receipt-page {
+            --rc-surface: #ffffff;
+            --rc-panel: #fafafa;
+            --rc-panel-hover: #f5f5f5;
+            --rc-border: #eeeeee;
+            --rc-border-strong: #dcdcdc;
+            --rc-text: #151515;
+            --rc-text-sub: #333333;
+            --rc-muted: #777777;
+            --rc-shadow: none;
+            --rc-red-bg: #fff8f8;
+            --rc-red-border: #ffd6d6;
+            --rc-paid-bg: #ecfdf3;
+            --rc-paid-text: #137a3a;
+            --rc-paid-border: #9fdfb7;
+            --rc-warn-bg: #fff7e6;
+            --rc-warn-text: #b86b00;
+            --rc-warn-border: #ffe5ac;
+            --rc-info-bg: #eef6ff;
+            --rc-info-text: #2563eb;
+            --rc-info-border: #d7e7ff;
+            --rc-neutral-bg: #f5f5f5;
+            --rc-neutral-text: #555555;
+        }
+
         @page {
             size: A4 portrait;
             margin: 8mm;
@@ -893,6 +974,7 @@
     $paymentMethod = strtolower(optional($payment)->metode ?? '-');
     $paymentStatus = strtolower(optional($payment)->status ?? $order->status ?? 'pending');
     $shippingStatus = strtolower(optional($shipping)->status ?? 'belum dikirim');
+    $isDirectPayment = in_array($paymentMethod, ['tunai', 'cash'], true);
 
     $paymentMethodText = match($paymentMethod) {
         'cash' => 'Tunai',
@@ -1014,21 +1096,27 @@
                 </div>
 
                 <div>
-                    @if ($order->status == 'paid')
-                        <span class="status-pill status-paid">
-                            <i class="fa fa-circle"></i> Proses
-                        </span>
-                    @elseif ($order->status == 'pending')
-                        <span class="status-pill status-pending">
-                            <i class="fa fa-circle"></i> Menunggu
+                    @if ($order->status == 'completed')
+                        <span class="status-pill status-completed">
+                            <i class="fa fa-check-circle"></i> Selesai
                         </span>
                     @elseif ($order->status == 'shipped')
                         <span class="status-pill status-shipped">
-                            <i class="fa fa-circle"></i> Dikirim
+                            <i class="fa fa-truck"></i> Dikirim
                         </span>
-                    @elseif ($order->status == 'completed')
-                        <span class="status-pill status-completed">
-                            <i class="fa fa-circle"></i> Selesai
+                    @elseif ($paymentStatus === 'paid')
+                        <span class="status-pill status-paid">
+                            <i class="fa fa-check-circle"></i> Lunas
+                        </span>
+                    @elseif ($paymentStatus === 'pending')
+                        <span class="status-pill status-pending">
+                            <i class="fa fa-clock-o"></i>
+                            {{ $isDirectPayment ? 'Menunggu Showroom' : 'Menunggu Pembayaran' }}
+                        </span>
+                    @elseif (in_array($paymentStatus, ['expired', 'refunded']))
+                        <span class="status-pill status-other">
+                            <i class="fa fa-info-circle"></i>
+                            {{ $paymentStatus === 'expired' ? 'Kedaluwarsa' : 'Refund' }}
                         </span>
                     @else
                         <span class="status-pill status-other">
@@ -1081,8 +1169,18 @@
 
                         <div class="info-row">
                             <span class="info-label">Status Bayar</span>
-                            <span class="info-value">
-                                {{ $paymentStatus === 'paid' ? 'Lunas' : 'Menunggu Pembayaran' }}
+                            <span class="info-value payment-status-text {{ $paymentStatus === 'paid' ? 'is-paid' : ($paymentStatus === 'pending' ? 'is-pending' : '') }}">
+                                @if ($paymentStatus === 'paid')
+                                    Lunas
+                                @elseif ($paymentStatus === 'pending')
+                                    {{ $isDirectPayment ? 'Menunggu konfirmasi showroom' : 'Menunggu pembayaran' }}
+                                @elseif ($paymentStatus === 'expired')
+                                    Kedaluwarsa
+                                @elseif ($paymentStatus === 'refunded')
+                                    Refund
+                                @else
+                                    {{ ucfirst($paymentStatus) }}
+                                @endif
                             </span>
                         </div>
                     </div>
