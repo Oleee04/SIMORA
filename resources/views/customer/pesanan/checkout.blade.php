@@ -1318,6 +1318,18 @@
                     snap.pay(result.snap_token, {
                         onSuccess: async function (midtransResult) {
                             await updatePaymentMethod(result.update_payment_method_url, midtransResult);
+                            try {
+                                await fetch(result.sync_payment_status_url, {
+                                    method: 'POST',
+                                    headers: {
+                                        'X-Requested-With': 'XMLHttpRequest',
+                                        'X-CSRF-TOKEN': document.querySelector('input[name="_token"]').value,
+                                        'Accept': 'application/json'
+                                    }
+                                });
+                            } catch (error) {
+                                console.warn('Status pembayaran akan diperbarui saat notifikasi Midtrans diterima.', error);
+                            }
                             window.location.href = result.finish_url;
                         },
                         onPending: async function (midtransResult) {

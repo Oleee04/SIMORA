@@ -911,11 +911,15 @@
         $statusText = $transactionStatus === 'Refund' ? 'Refund' : ($transactionStatus === 'Kedaluwarsa' ? 'Kedaluwarsa' : 'Dibatalkan');
         $statusClass = 'status-canceled';
         $progressLevel = 0;
-    } elseif ($transactionStatus === 'Selesai' || $order->status === 'completed' || $shippingStatus === 'sampai') {
+    } elseif ($transactionStatus === 'Selesai' || $order->status === 'completed') {
         $statusText = 'Selesai';
         $statusClass = 'status-completed';
         $progressLevel = 4;
-    } elseif ($transactionStatus === 'Serah Terima' || $order->status === 'shipped' || $shippingStatus === 'sedang dikirim') {
+    } elseif ($transactionStatus === 'Serah Terima') {
+        $statusText = 'Menunggu Konfirmasi Anda';
+        $statusClass = 'status-shipped';
+        $progressLevel = 3;
+    } elseif ($transactionStatus === 'Dikirim' || $order->status === 'shipped' || $shippingStatus === 'sedang dikirim') {
         $statusText = $isPickup ? 'Siap Diambil' : 'Dikirim';
         $statusClass = 'status-shipped';
         $progressLevel = 3;
@@ -1029,7 +1033,9 @@
                                     <p class="track-title">{{ $isPickup ? 'Serah Terima Unit' : 'Pengiriman' }}</p>
                                     <p class="track-desc">
                                         @if ($transactionStatus === 'Serah Terima')
-                                            Menunggu konfirmasi penerimaan pembeli
+                                            Showroom sudah mencatat serah terima. Konfirmasikan setelah unit diterima
+                                        @elseif ($transactionStatus === 'Dikirim')
+                                            Unit sedang dalam perjalanan ke alamat tujuan
                                         @elseif ($transactionStatus === 'Dibayar')
                                             Menunggu showroom menyerahkan unit
                                         @elseif ($isCanceled)
@@ -1238,7 +1244,7 @@
                                 @php $stTrx = $transactionStatus; @endphp
                                 <div class="transaction-panel">
                                     <div class="transaction-panel-title">
-                                        Status Transaksi: <span class="transaction-status {{ $stTrx === 'Dibayar' || $stTrx === 'Selesai' ? 'is-paid' : 'is-pending' }}">{{ $stTrx }}</span>
+                                        Status Transaksi:                                         <span class="transaction-status {{ in_array($stTrx, ['Dibayar', 'Dikirim', 'Serah Terima', 'Selesai'], true) ? 'is-paid' : 'is-pending' }}">{{ $stTrx }}</span>
                                     </div>
                                     @if ($isDirectPayment)
                                         <div class="payment-confirmation {{ $paymentStatus === 'paid' ? 'is-paid' : '' }}">
@@ -1280,7 +1286,7 @@
                                         </div>
                                     @endif
 
-                                    @if (!($isAdmin ?? false) && in_array($stTrx, ['Dibayar', 'Serah Terima'], true) && $order->escrow_released_at === null)
+                                    @if (!($isAdmin ?? false) && in_array($stTrx, ['Dibayar', 'Dikirim', 'Serah Terima'], true) && $order->escrow_released_at === null)
                                         <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px;">
                                             @if ($stTrx === 'Serah Terima')
                                                 <form action="{{ route('order.konfirmasi_selesai', $order->id_order) }}" method="POST" style="margin:0;">

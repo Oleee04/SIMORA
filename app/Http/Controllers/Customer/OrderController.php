@@ -702,6 +702,7 @@ class OrderController extends Controller
                 'finish_url' => route('order.complete'),
                 'history_url' => route('order.history'),
                 'update_payment_method_url' => route('order.updatePaymentMethod', $id_order),
+                'sync_payment_status_url' => route('order.forcePaid', $id_order),
                 'message' => 'Unit dikunci untuk Anda selama 24 jam. Silakan selesaikan pembayaran melalui Midtrans.'
             ]);
         }

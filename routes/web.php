@@ -272,6 +272,7 @@ Route::middleware(['auth', 'role:penjual'])->prefix('penjual')->name('penjual.')
 
     Route::get('/pesanan', [PenjualController::class, 'pesananIndex'])->name('pesanan.index');
     Route::post('/pesanan/{idOrder}/konfirmasi-pembayaran', [EscrowController::class, 'penjualKonfirmasiPembayaran'])->name('pesanan.konfirmasi_pembayaran');
+    Route::post('/pesanan/{idOrder}/kirim', [EscrowController::class, 'penjualTandaiDikirim'])->name('pesanan.kirim');
     Route::post('/pesanan/{idOrder}/serah-terima', [EscrowController::class, 'penjualSerahTerima'])->name('pesanan.serah_terima');
     Route::get('/chat', [PenjualController::class, 'chatIndex'])->name('chat.index');
     Route::get('/janji-cek', [PenjualController::class, 'janjiIndex'])->name('janji.index');

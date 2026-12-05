@@ -1110,6 +1110,10 @@
                         <span class="status-pill status-completed">
                             <i class="fa fa-check-circle"></i> Selesai
                         </span>
+                    @elseif ($order->status_transaksi === 'Serah Terima')
+                        <span class="status-pill status-shipped">
+                            <i class="fa fa-handshake"></i> Menunggu Konfirmasi
+                        </span>
                     @elseif ($order->status == 'shipped')
                         <span class="status-pill status-shipped">
                             <i class="fa fa-truck"></i> Dikirim

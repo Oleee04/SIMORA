@@ -648,7 +648,8 @@
             $shippingStatus = optional($order->shipping)->status ?? 'belum dikirim';
 
             return $shippingStatus === 'belum dikirim'
-                && !in_array($order->status, ['completed', 'canceled', 'cancelled']);
+                && !in_array($order->status, ['completed', 'canceled', 'cancelled'])
+                && !in_array($order->status_transaksi, ['Dikirim', 'Serah Terima', 'Selesai'], true);
         })->count();
 
         $sendingCount = $orders->filter(function ($order) {
@@ -659,9 +660,7 @@
         })->count();
 
         $doneCount = $orders->filter(function ($order) {
-            $shippingStatus = optional($order->shipping)->status ?? 'belum dikirim';
-
-            return $shippingStatus === 'sampai'
+            return ($order->status_transaksi ?? null) === 'Selesai'
                 || $order->status === 'completed';
         })->count();
 
@@ -703,6 +702,7 @@
                     $shippingStatus = strtolower(optional($shipping)->status ?? 'belum dikirim');
                     $paymentStatus = strtolower(optional($payment)->status ?? 'pending');
                     $paymentMethod = strtolower(optional($payment)->metode ?? '-');
+                    $transactionStatus = $order->status_transaksi ?? '';
                     $isDirectPayment = in_array($paymentMethod, ['tunai', 'cash'], true);
 
                     $paymentMethodText = match($paymentMethod) {
@@ -731,10 +731,12 @@
                     if ($isCanceled) {
                         $filterStatus = 'dibatalkan';
                         $progressLevel = 0;
-                    } elseif ($shippingStatus === 'sampai' || $order->status === 'completed') {
+                    } elseif ($transactionStatus === 'Selesai' || $order->status === 'completed') {
                         $filterStatus = 'selesai';
                         $progressLevel = 3;
-                    } elseif ($shippingStatus === 'sedang dikirim' || $order->status === 'shipped') {
+                    } elseif (in_array($transactionStatus, ['Dikirim', 'Serah Terima'], true)
+                        || $shippingStatus === 'sedang dikirim'
+                        || $order->status === 'shipped') {
                         $filterStatus = 'dikirim';
                         $progressLevel = 2;
                     } else {
@@ -758,7 +760,7 @@
                     $shippingText = match($shippingStatus) {
                         'belum dikirim' => 'Belum Dikirim',
                         'sedang dikirim' => 'Sedang Dikirim',
-                        'sampai' => 'Selesai',
+                        'sampai' => $transactionStatus === 'Selesai' ? 'Selesai' : 'Menunggu Konfirmasi',
                         'dibatalkan' => 'Dibatalkan',
                         default => ucfirst($shippingStatus),
                     };

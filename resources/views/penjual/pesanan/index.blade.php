@@ -26,6 +26,10 @@
         border-bottom: 1px solid var(--border);
     }
 
+    .shipping-dispatch-form .shipping-field {
+        grid-column: 1 / -1;
+    }
+
     .shipping-form-icon {
         display: grid;
         place-items: center;
@@ -62,10 +66,41 @@
         gap: 5px;
     }
 
-    .shipping-note-field {
+    .shipping-proof-field,
+    .shipping-tracking-info {
         grid-column: 1 / -1;
     }
 
+    .shipping-tracking-info {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        padding: 8px 10px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        color: var(--muted);
+        background: var(--input);
+        font-size: 10.5px;
+    }
+
+    .shipping-tracking-info i {
+        color: var(--red);
+    }
+
+    .shipping-tracking-info strong {
+        overflow: hidden;
+        color: var(--white);
+        text-overflow: ellipsis;
+    }
+
+    html[data-theme="light"] .shipping-tracking-info {
+        background: #f8fafc;
+        border-color: rgba(15, 23, 42, .14);
+    }
+
+    html[data-theme="light"] .shipping-tracking-info strong {
+        color: #0f172a;
+    }
     .shipping-field-label {
         display: flex;
         justify-content: space-between;
@@ -245,31 +280,46 @@
                                     </button>
                                     <span style="font-size:11px;color:var(--muted);">Pastikan pembayaran sudah diterima langsung.</span>
                                 </form>
-                            @elseif ($st === 'Dibayar')
+                            @elseif ($st === 'Dibayar' && !$isPickup)
+                                <form action="{{ route('penjual.pesanan.kirim', $o->id_order) }}" method="POST" class="shipping-form shipping-dispatch-form">
+                                    @csrf
+                                    <div class="shipping-form-heading">
+                                        <span class="shipping-form-icon">
+                                            <i class="fa-solid fa-truck-fast"></i>
+                                        </span>
+                                        <div>
+                                            <strong>Siap dikirim</strong>
+                                            <span>Masukkan nomor resi untuk memulai pengiriman</span>
+                                        </div>
+                                    </div>
+                                    <div class="shipping-field">
+                                        <label class="shipping-field-label" for="shipping-resi-{{ $o->id_order }}">
+                                            Nomor resi <span>Wajib</span>
+                                        </label>
+                                        <input id="shipping-resi-{{ $o->id_order }}" type="text" name="noresi"
+                                            value="{{ optional($o->shipping)->noresi }}" maxlength="30" required
+                                            class="shipping-control" placeholder="Contoh: JNE123456789">
+                                    </div>
+                                    <button type="submit" class="btn-red">
+                                        <i class="fa-solid fa-truck"></i>
+                                        Simpan Resi & Tandai Dikirim
+                                    </button>
+                                </form>
+                            @elseif ($st === 'Dikirim' || ($st === 'Dibayar' && $isPickup))
                                 <form action="{{ route('penjual.pesanan.serah_terima', $o->id_order) }}" method="POST" enctype="multipart/form-data" class="shipping-form">
                                     @csrf
                                     <div class="shipping-form-heading">
                                         <span class="shipping-form-icon">
-                                            <i class="fa-solid {{ $isPickup ? 'fa-handshake' : 'fa-truck-fast' }}"></i>
+                                            <i class="fa-solid fa-handshake"></i>
                                         </span>
                                         <div>
-                                            <strong>{{ $isPickup ? 'Siap serah terima' : 'Siap dikirim' }}</strong>
-                                            <span>{{ $isPickup ? 'Unggah bukti serah terima unit' : 'Isi resi dan unggah bukti pengiriman' }}</span>
+                                            <strong>Konfirmasi serah terima</strong>
+                                            <span>{{ $isPickup ? 'Unggah bukti setelah unit diambil customer' : 'Unggah bukti setelah unit diterima customer' }}</span>
                                         </div>
                                     </div>
-                                    @unless ($isPickup)
-                                        <div class="shipping-field">
-                                            <label class="shipping-field-label" for="shipping-resi-{{ $o->id_order }}">
-                                                Nomor resi <span>Wajib</span>
-                                            </label>
-                                            <input id="shipping-resi-{{ $o->id_order }}" type="text" name="noresi"
-                                                value="{{ optional($o->shipping)->noresi }}" maxlength="30" required
-                                                class="shipping-control" placeholder="Contoh: JNE123456789">
-                                        </div>
-                                    @endunless
-                                    <div class="shipping-field shipping-note-field">
+                                    <div class="shipping-field shipping-proof-field">
                                         <label class="shipping-field-label" for="shipping-proof-{{ $o->id_order }}">
-                                            Bukti {{ $isPickup ? 'serah terima' : 'pengiriman' }} <span>Wajib</span>
+                                            Bukti serah terima <span>Wajib</span>
                                         </label>
                                         <div class="shipping-upload">
                                             <input id="shipping-proof-{{ $o->id_order }}" type="file" name="bukti_serah_terima"
@@ -284,6 +334,12 @@
                                             </label>
                                         </div>
                                     </div>
+                                    @unless ($isPickup)
+                                        <div class="shipping-tracking-info">
+                                            <i class="fa-solid fa-barcode"></i>
+                                            Resi tersimpan: <strong>{{ optional($o->shipping)->noresi }}</strong>
+                                        </div>
+                                    @endunless
                                     <div class="shipping-field">
                                         <label class="shipping-field-label" for="shipping-note-{{ $o->id_order }}">
                                             Catatan <span>Opsional</span>
@@ -292,8 +348,8 @@
                                             class="shipping-control" placeholder="Tambahkan catatan bila perlu">
                                     </div>
                                     <button type="submit" class="btn-red">
-                                        <i class="fa-solid {{ $isPickup ? 'fa-handshake' : 'fa-truck' }}"></i>
-                                        {{ $isPickup ? 'Catat Serah Terima' : 'Simpan Resi & Tandai Dikirim' }}
+                                        <i class="fa-solid fa-handshake"></i>
+                                        Catat Serah Terima
                                     </button>
                                 </form>
                             @elseif ($st === 'Serah Terima')

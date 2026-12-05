@@ -18,6 +18,7 @@ class Order extends Model
     public const STATUS_TRANSAKSI_LIST = [
         'Menunggu Pembayaran',
         'Dibayar',
+        'Dikirim',
         'Serah Terima',
         'Selesai',
         'Dibatalkan',

@@ -220,7 +220,7 @@ class PenjualController extends Controller
                 ->orWhereHas('orderItems.produk', fn ($pq) => $pq->where('id_user', $user->id_user));
         })->where(function ($q) {
             $q->whereIn('status', ['paid', 'shipped'])
-                ->orWhereIn('status_transaksi', ['Dibayar', 'Serah Terima', 'Sengketa']);
+                ->orWhereIn('status_transaksi', ['Dibayar', 'Dikirim', 'Serah Terima', 'Sengketa']);
         })->exists();
 
         $hasPendingPayout = PencairanDana::where('id_user', $user->id_user)

@@ -297,19 +297,40 @@ class MarketplaceEndToEndTest extends TestCase
             ->get(route('penjual.pesanan.index'))
             ->assertOk()
             ->assertSee('name="noresi"', false)
-            ->assertSee('Simpan Resi & Tandai Dikirim');
+            ->assertSee('Simpan Resi & Tandai Dikirim', false);
 
         try {
             $this->actingAs($seller)
-                ->post(route('penjual.pesanan.serah_terima', $orderId), [
+                ->post(route('penjual.pesanan.kirim', $orderId), [
                     'noresi' => 'JNE123456',
+                ])
+                ->assertSessionHas('success', 'Pesanan ditandai dikirim. Showroom dapat mencatat serah terima setelah unit diterima customer.');
+
+            $this->assertSame('Dikirim', $order->fresh()->status_transaksi);
+            $this->assertSame('JNE123456', $shipping->fresh()->noresi);
+            $this->assertSame('sedang dikirim', $shipping->fresh()->status);
+            $this->actingAs($customer)
+                ->get(route('order.history'))
+                ->assertOk()
+                ->assertSee('Dikirim');
+            $this->actingAs($seller)
+                ->get(route('penjual.pesanan.index'))
+                ->assertOk()
+                ->assertSee('Konfirmasi serah terima')
+                ->assertSee('name="bukti_serah_terima"', false);
+
+            $this->actingAs($seller)
+                ->post(route('penjual.pesanan.serah_terima', $orderId), [
                     'bukti_serah_terima' => UploadedFile::fake()->image('bukti.png'),
                 ])
                 ->assertSessionHas('success', 'Serah terima berhasil dicatat. Menunggu konfirmasi dari pembeli.');
 
             $this->assertSame('Serah Terima', $order->fresh()->status_transaksi);
-            $this->assertSame('JNE123456', $shipping->fresh()->noresi);
-            $this->assertSame('sedang dikirim', $shipping->fresh()->status);
+            $this->assertSame('sampai', $shipping->fresh()->status);
+            $this->actingAs($customer)
+                ->get(route('order.history'))
+                ->assertOk()
+                ->assertSee('Menunggu Konfirmasi');
         } finally {
             $handoverFile = $order->fresh()->bukti_serah_terima;
             if ($handoverFile) {
@@ -424,6 +445,10 @@ class MarketplaceEndToEndTest extends TestCase
         $this->assertSame('paid', $order->fresh()->payment->status);
         $this->assertSame('midtrans-' . $orderId, $order->fresh()->payment->midtrans_transaction_id);
         $this->assertSame(15000000.0, (float) $profile->fresh()->saldo_ditahan);
+        $this->actingAs($customer)
+            ->get(route('order.history'))
+            ->assertOk()
+            ->assertSee('Lunas');
     }
 
     public function test_midtrans_callback_idempotency_escrow_handover_payout_and_immutable_ledger(): void
@@ -507,7 +532,7 @@ class MarketplaceEndToEndTest extends TestCase
         $this->assertEquals(15000000.0, (float) $profile->saldo_ditahan); // Tetap 15jt, TIDAK jadi 30jt!
         $this->assertEquals(0.0, (float) $profile->saldo_tersedia);
 
-        // 3. Serah Terima -> Customer Konfirmasi -> Dana pindah ke saldo_tersedia & unit Terjual
+        // 3. Dikirim -> Serah Terima -> Customer Konfirmasi -> Dana cair ke showroom
         $escrow = app(EscrowService::class);
         $this->actingAs($customer)
             ->get(route('order.detail', $order->id_order))
@@ -523,10 +548,14 @@ class MarketplaceEndToEndTest extends TestCase
         $this->assertTrue($prematureCompletionBlocked);
         $this->assertNull($order->fresh()->escrow_released_at);
 
-        $escrow->markHandover($order, $seller->id_user, 'bukti_serah.jpg', 'Diserahkan lengkap', 'SIMORA123');
+        $escrow->markDispatched($order, $seller->id_user, 'SIMORA123');
+        $this->assertSame('Dikirim', $order->fresh()->status_transaksi);
+        $this->assertSame('sedang dikirim', $order->fresh()->shipping->status);
+
+        $escrow->markHandover($order, $seller->id_user, 'bukti_serah.jpg', 'Diserahkan lengkap');
         $this->assertEquals('Serah Terima', $order->fresh()->status_transaksi);
         $this->assertSame('SIMORA123', $order->fresh()->shipping->noresi);
-        $this->assertSame('sedang dikirim', $order->fresh()->shipping->status);
+        $this->assertSame('sampai', $order->fresh()->shipping->status);
         $this->actingAs($customer)
             ->get(route('order.detail', $order->id_order))
             ->assertOk()
@@ -901,7 +930,7 @@ class MarketplaceEndToEndTest extends TestCase
         }
         $escrow->markHandover($order, $seller->id_user, 'bukti_serah.jpg', null);
         $this->assertSame('Serah Terima', $order->fresh()->status_transaksi);
-        $this->assertSame('belum dikirim', $order->fresh()->shipping->status);
+        $this->assertSame('sampai', $order->fresh()->shipping->status);
         $this->actingAs($customer)
             ->post(route('order.konfirmasi_selesai', $order->id_order))
             ->assertSessionHas('success', 'Terima kasih! Pesanan selesai. Pembayaran langsung telah diterima showroom.');

@@ -167,7 +167,7 @@ class EscrowService
                 $penjualId,
                 'pesanan',
                 'Pembayaran Diterima — Order #' . $lockedOrder->id_order,
-                'Dana Rp ' . number_format($danaBersih, 0, ',', '.') . ' ditahan di escrow SIMORA. Silakan proses serah terima unit.',
+                'Dana Rp ' . number_format($danaBersih, 0, ',', '.') . ' ditahan di escrow SIMORA. Silakan proses pengiriman atau siapkan unit untuk diambil.',
                 route('penjual.pesanan.index')
             );
 
@@ -275,24 +275,67 @@ class EscrowService
     }
 
     /**
-     * Showroom menandai Serah Terima unit kepada pembeli beserta bukti.
+     * Showroom menandai unit mulai dikirim dan menyimpan nomor resi.
      */
-    public function markHandover(
-        Order $order,
-        string $penjualId,
-        ?string $buktiPath,
-        ?string $catatan,
-        ?string $noresi = null
-    ): void
+    public function markDispatched(Order $order, string $penjualId, string $noresi): void
     {
-        DB::transaction(function () use ($order, $penjualId, $buktiPath, $catatan, $noresi) {
+        DB::transaction(function () use ($order, $penjualId, $noresi) {
             $locked = Order::where('id_order', $order->id_order)->lockForUpdate()->firstOrFail();
 
             if ($locked->penjual_id !== $penjualId) {
                 throw new RuntimeException('Anda tidak berhak memproses pesanan milik showroom lain.');
             }
             if ($locked->status_transaksi !== 'Dibayar') {
-                throw new RuntimeException('Serah terima hanya dapat dilakukan pada pesanan berstatus Dibayar.');
+                throw new RuntimeException('Pesanan harus berstatus Dibayar sebelum dapat dikirim.');
+            }
+
+            $shipping = Shipping::where('id_order', $locked->id_order)->lockForUpdate()->first();
+            if (!$shipping) {
+                throw new RuntimeException('Informasi pengiriman pesanan tidak ditemukan.');
+            }
+            if ($shipping->isPickup()) {
+                throw new RuntimeException('Pesanan ambil di showroom tidak menggunakan status pengiriman.');
+            }
+            if (trim($noresi) === '') {
+                throw new RuntimeException('Nomor resi wajib diisi untuk pengiriman ke alamat.');
+            }
+
+            $shipping->noresi = trim($noresi);
+            $shipping->status = 'sedang dikirim';
+            $shipping->save();
+
+            $locked->update([
+                'status' => 'shipped',
+                'status_transaksi' => 'Dikirim',
+            ]);
+
+            if ($locked->id_user) {
+                Notifikasi::kirim(
+                    $locked->id_user,
+                    'pesanan',
+                    'Pesanan Dikirim — Order #' . $locked->id_order,
+                    'Showroom telah mengirim unit Anda. Nomor resi: ' . $shipping->noresi . '.',
+                    route('order.detail', $locked->id_order)
+                );
+            }
+        });
+    }
+
+    /**
+     * Showroom mencatat serah terima unit beserta bukti untuk konfirmasi customer.
+     */
+    public function markHandover(
+        Order $order,
+        string $penjualId,
+        ?string $buktiPath,
+        ?string $catatan
+    ): void
+    {
+        DB::transaction(function () use ($order, $penjualId, $buktiPath, $catatan) {
+            $locked = Order::where('id_order', $order->id_order)->lockForUpdate()->firstOrFail();
+
+            if ($locked->penjual_id !== $penjualId) {
+                throw new RuntimeException('Anda tidak berhak memproses pesanan milik showroom lain.');
             }
 
             $shipping = Shipping::where('id_order', $locked->id_order)->lockForUpdate()->first();
@@ -301,20 +344,18 @@ class EscrowService
             }
 
             $isPickup = $shipping->isPickup();
-            if (!$isPickup && trim((string) $noresi) === '' && trim((string) $shipping->noresi) === '') {
-                throw new RuntimeException('Nomor resi wajib diisi untuk pengiriman ke alamat.');
+            $expectedStatus = $isPickup ? 'Dibayar' : 'Dikirim';
+            if ($locked->status_transaksi !== $expectedStatus) {
+                throw new RuntimeException($isPickup
+                    ? 'Serah terima hanya dapat dicatat setelah pembayaran terkonfirmasi.'
+                    : 'Serah terima hanya dapat dicatat setelah pesanan berstatus Dikirim.');
+            }
+            if (!$isPickup && trim((string) $shipping->noresi) === '') {
+                throw new RuntimeException('Nomor resi harus disimpan sebelum mencatat serah terima.');
             }
 
-            if (trim((string) $noresi) !== '') {
-                $shipping->noresi = trim($noresi);
-            }
-            if (!$isPickup) {
-                $shipping->status = 'sedang dikirim';
-                $shipping->save();
-            } elseif (trim((string) $noresi) !== '') {
-                $shipping->save();
-            }
-
+            $shipping->status = 'sampai';
+            $shipping->save();
             $locked->update([
                 'status' => 'shipped',
                 'status_transaksi' => 'Serah Terima',
@@ -333,7 +374,7 @@ class EscrowService
                     'Unit Diserahterimakan — Order #' . $locked->id_order,
                     $isDirectPayment
                         ? 'Showroom telah mencatat serah terima unit. Silakan cek unit dan konfirmasi pesanan setelah diterima.'
-                        : 'Showroom telah mencatat serah terima unit. Silakan cek unit dan klik Konfirmasi Terima Unit agar transaksi selesai.',
+                        : 'Showroom telah mencatat serah terima unit. Silakan cek unit dan konfirmasi penerimaan untuk menyelesaikan transaksi.',
                     route('order.detail', $locked->id_order)
                 );
             }
@@ -456,7 +497,7 @@ class EscrowService
 
             $allowedStatuses = $keputusanAdmin === null
                 ? ['Serah Terima']
-                : ['Dibayar', 'Serah Terima', 'Sengketa'];
+                : ['Dibayar', 'Dikirim', 'Serah Terima', 'Sengketa'];
             if (!in_array($locked->status_transaksi, $allowedStatuses, true)) {
                 throw new RuntimeException('Status pesanan tidak valid untuk penyelesaian transaksi.');
             }
@@ -549,8 +590,8 @@ class EscrowService
             if ($payment && $payment->metode === 'tunai') {
                 throw new RuntimeException('Pembayaran langsung tidak ditahan oleh escrow SIMORA. Hubungi showroom untuk penyelesaian kendala.');
             }
-            if (!in_array($locked->status_transaksi, ['Dibayar', 'Serah Terima'], true)) {
-                throw new RuntimeException('Sengketa hanya dapat dibuka pada pesanan berstatus Dibayar atau Serah Terima.');
+            if (!in_array($locked->status_transaksi, ['Dibayar', 'Dikirim', 'Serah Terima'], true)) {
+                throw new RuntimeException('Sengketa hanya dapat dibuka pada pesanan berstatus Dibayar, Dikirim, atau Serah Terima.');
             }
 
             $locked->update([
@@ -577,7 +618,7 @@ class EscrowService
             if ($locked->escrow_released_at !== null) {
                 throw new RuntimeException('Refund ditolak: dana sudah cair ke saldo showroom.');
             }
-            if (!in_array($locked->status_transaksi, ['Dibayar', 'Serah Terima', 'Sengketa'], true)) {
+            if (!in_array($locked->status_transaksi, ['Dibayar', 'Dikirim', 'Serah Terima', 'Sengketa'], true)) {
                 throw new RuntimeException('Status pesanan tidak memenuhi syarat Refund.');
             }
 

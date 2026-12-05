@@ -276,7 +276,7 @@ class CustomerController extends Controller
                 ->orWhere('id_customer', $customer->id_customer);
         })->where(function ($q) {
             $q->whereIn('status', ['paid', 'shipped'])
-                ->orWhereIn('status_transaksi', ['Dibayar', 'Serah Terima', 'Sengketa']);
+                ->orWhereIn('status_transaksi', ['Dibayar', 'Dikirim', 'Serah Terima', 'Sengketa']);
         })->exists();
 
         if ($hasActiveOrder) {

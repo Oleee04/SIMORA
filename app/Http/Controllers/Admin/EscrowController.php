@@ -21,17 +21,37 @@ class EscrowController extends Controller
     }
 
     /**
-     * PENJUAL: Menandai serah terima unit + upload bukti serah terima.
+     * PENJUAL: Menandai unit mulai dikirim dan menyimpan nomor resi.
+     */
+    public function penjualTandaiDikirim(Request $request, string $idOrder)
+    {
+        $validated = $request->validate([
+            'noresi' => 'required|string|max:30',
+        ]);
+        $order = Order::findOrFail($idOrder);
+
+        try {
+            $this->escrow->markDispatched(
+                $order,
+                Auth::user()->id_user,
+                $validated['noresi']
+            );
+            return redirect()->back()->with('success', 'Pesanan ditandai dikirim. Showroom dapat mencatat serah terima setelah unit diterima customer.');
+        } catch (Throwable $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
+    }
+
+    /**
+     * PENJUAL: Mencatat serah terima unit + upload bukti serah terima.
      */
     public function penjualSerahTerima(Request $request, string $idOrder)
     {
         $order = Order::findOrFail($idOrder);
-        $isPickup = optional($order->shipping)->isPickup() ?? false;
 
         $validated = $request->validate([
             'bukti_serah_terima' => 'required|file|max:2048',
             'catatan_serah_terima' => 'nullable|string|max:500',
-            'noresi' => ($isPickup ? 'nullable' : 'required') . '|string|max:30',
         ]);
 
         FileSecurityService::validateImage($request->file('bukti_serah_terima'), 2048, 'bukti_serah_terima');
@@ -47,8 +67,7 @@ class EscrowController extends Controller
                 $order,
                 Auth::user()->id_user,
                 $fileName,
-                $validated['catatan_serah_terima'] ?? null,
-                $validated['noresi'] ?? null
+                $validated['catatan_serah_terima'] ?? null
             );
             return redirect()->back()->with('success', 'Serah terima berhasil dicatat. Menunggu konfirmasi dari pembeli.');
         } catch (Throwable $e) {
@@ -220,7 +239,7 @@ class EscrowController extends Controller
     public function adminRefundIndex()
     {
         $orders = Order::with(['customer.user', 'penjual', 'orderItems.produk', 'payment'])
-            ->whereIn('status_transaksi', ['Dibayar', 'Serah Terima', 'Sengketa', 'Refund'])
+            ->whereIn('status_transaksi', ['Dibayar', 'Dikirim', 'Serah Terima', 'Sengketa', 'Refund'])
             ->orderByDesc('updated_at')
             ->paginate(15);
 
