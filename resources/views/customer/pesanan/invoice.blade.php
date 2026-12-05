@@ -1060,6 +1060,16 @@
             Kembali
         </a>
 
+        @if($payment && $payment->no_invoice && !$isDirectPayment && !in_array($paymentStatus, ['paid', 'refunded'], true))
+            <form action="{{ route('order.forcePaid', $order->id_order) }}" method="POST" style="display:flex;margin:0;">
+                @csrf
+                <button type="submit" class="btn-receipt btn-back">
+                    <i class="fa fa-refresh"></i>
+                    Cek Status Pembayaran
+                </button>
+            </form>
+        @endif
+
         <button type="button" onclick="window.print()" class="btn-receipt btn-print">
             <i class="fa fa-print"></i>
             Cetak Bukti

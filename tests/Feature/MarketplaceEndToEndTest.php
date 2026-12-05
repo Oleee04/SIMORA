@@ -16,6 +16,7 @@ use App\Models\Shipping;
 use App\Models\ShowroomProfile;
 use App\Models\User;
 use App\Services\EscrowService;
+use App\Services\MidtransStatusGateway;
 use App\Services\MidtransRefundGateway;
 use App\Services\TopsisService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -349,6 +350,80 @@ class MarketplaceEndToEndTest extends TestCase
                 ->where('laporan_id', $laporan->id)
                 ->exists()
         );
+    }
+
+    public function test_customer_can_refresh_midtrans_status_without_trusting_client_input(): void
+    {
+        [$seller, $profile] = $this->makeShowroomWithProfile(true, 0);
+        [$customer, $custRow] = $this->makeCustomerUser();
+        $unit = $this->makeProduk($seller, [
+            'harga' => 15000000,
+            'stok' => 0,
+            'status' => 'Dipesan',
+            'status_iklan' => 'Dipesan',
+        ]);
+
+        $orderId = 'OS' . random_int(1000, 9999);
+        $order = Order::create([
+            'id_order' => $orderId,
+            'id_customer' => $custRow->id_customer,
+            'id_user' => $customer->id_user,
+            'penjual_id' => $seller->id_user,
+            'subtotal' => 15000000,
+            'total' => 15000000,
+            'status' => 'pending',
+            'status_transaksi' => 'Menunggu Pembayaran',
+            'expired_at' => now()->addHours(24),
+        ]);
+        OrderItem::create([
+            'id_order' => $orderId,
+            'id_produk' => $unit->id_produk,
+            'quantity' => 1,
+            'harga' => 15000000,
+        ]);
+        $invoice = $orderId . '-' . time();
+        Payment::create([
+            'id_order' => $orderId,
+            'metode' => 'bca',
+            'status' => 'pending',
+            'no_invoice' => $invoice,
+            'snap_token' => 'pending-status-token',
+        ]);
+
+        $gateway = Mockery::mock(MidtransStatusGateway::class);
+        $gateway->shouldReceive('getStatus')
+            ->twice()
+            ->with($invoice)
+            ->andReturn(
+                (object) ['transaction_status' => 'pending'],
+                (object) [
+                    'transaction_status' => 'settlement',
+                    'transaction_id' => 'midtrans-' . $orderId,
+                    'payment_type' => 'bank_transfer',
+                ]
+            );
+        $this->app->instance(MidtransStatusGateway::class, $gateway);
+
+        $this->actingAs($customer)
+            ->get(route('order.history'))
+            ->assertOk()
+            ->assertSee('Cek Status Pembayaran');
+
+        $this->actingAs($customer)
+            ->post(route('order.forcePaid', $orderId))
+            ->assertRedirect(route('order.history'))
+            ->assertSessionHas('warning');
+        $this->assertSame('pending', $order->fresh()->payment->status);
+
+        $this->actingAs($customer)
+            ->post(route('order.forcePaid', $orderId))
+            ->assertRedirect(route('order.history'))
+            ->assertSessionHas('success');
+
+        $this->assertSame('Dibayar', $order->fresh()->status_transaksi);
+        $this->assertSame('paid', $order->fresh()->payment->status);
+        $this->assertSame('midtrans-' . $orderId, $order->fresh()->payment->midtrans_transaction_id);
+        $this->assertSame(15000000.0, (float) $profile->fresh()->saldo_ditahan);
     }
 
     public function test_midtrans_callback_idempotency_escrow_handover_payout_and_immutable_ledger(): void

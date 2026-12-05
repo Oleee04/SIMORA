@@ -10,7 +10,7 @@ class MidtransRefundGateway
     public function refund(string $transactionId, string $refundKey, int $amount, string $reason): object
     {
         Config::$serverKey = config('midtrans.server_key');
-        Config::$isProduction = false;
+        Config::$isProduction = (bool) config('midtrans.is_production');
         Config::$isSanitized = true;
         Config::$is3ds = true;
 

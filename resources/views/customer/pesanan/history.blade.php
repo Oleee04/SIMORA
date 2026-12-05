@@ -118,8 +118,20 @@
         gap: 12px;
     }
 
+    .history-warning {
+        border: 1px solid rgba(245, 158, 11, .35);
+        background: var(--hp-warn-bg);
+        color: var(--hp-warn-text);
+        border-radius: 12px;
+        padding: 11px 14px;
+        margin-bottom: 14px;
+        font-size: 12.5px;
+        font-weight: 700;
+    }
+
     .history-alert .close,
-    .history-error .close {
+    .history-error .close,
+    .history-warning .close {
         border: none;
         background: transparent;
         color: inherit;
@@ -500,6 +512,17 @@
         transform: translateY(-1px);
     }
 
+    .btn-sync {
+        background: var(--hp-warn-bg);
+        color: var(--hp-warn-text) !important;
+        border-color: rgba(245, 158, 11, .35);
+        cursor: pointer;
+    }
+
+    .btn-sync:hover {
+        filter: brightness(1.08);
+    }
+
     .empty-history {
         background: var(--hp-surface);
         border: 1px solid var(--hp-border);
@@ -612,6 +635,10 @@
                 <span>&times;</span>
             </button>
         </div>
+    @endif
+
+    @if(session('warning'))
+        <div class="history-warning">{{ session('warning') }}</div>
     @endif
 
     @php
@@ -851,6 +878,15 @@
                         </div>
 
                         <div class="order-actions">
+                            @if($payment && $payment->no_invoice && !$isDirectPayment && !in_array($paymentStatus, ['paid', 'refunded'], true))
+                                <form action="{{ route('order.forcePaid', $order->id_order) }}" method="POST" style="display:flex;margin:0;">
+                                    @csrf
+                                    <button type="submit" class="btn-history btn-sync">
+                                        <i class="fa fa-refresh"></i> Cek Status Pembayaran
+                                    </button>
+                                </form>
+                            @endif
+
                             <a href="{{ route('order.invoice', $order->id_order) }}" class="btn-history btn-invoice">
                                 <i class="fa fa-file-text-o"></i> Invoice
                             </a>

@@ -13,13 +13,13 @@ use App\Models\Shipping;
 use App\Models\OrderItem;
 use App\Models\Percakapan;
 use App\Services\EscrowService;
+use App\Services\MidtransStatusGateway;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Http\Request;
 use Midtrans\Snap;
 use Midtrans\Config;
-use Midtrans\Transaction;
 
 class OrderController extends Controller
 {
@@ -644,7 +644,7 @@ class OrderController extends Controller
         }
 
         Config::$serverKey = config('midtrans.server_key');
-        Config::$isProduction = false;
+        Config::$isProduction = (bool) config('midtrans.is_production');
         Config::$isSanitized = true;
         Config::$is3ds = true;
 
@@ -675,12 +675,12 @@ class OrderController extends Controller
 
             if ($request->expectsJson()) {
                 return response()->json([
-                    'message' => 'Gagal terhubung ke layanan pembayaran Midtrans Sandbox. Silakan coba lagi.',
+                    'message' => 'Gagal terhubung ke layanan pembayaran Midtrans. Silakan coba lagi.',
                 ], 502);
             }
 
             return redirect()->route('order.checkout.page')
-                ->with('error', 'Gagal terhubung ke layanan pembayaran Midtrans Sandbox. Silakan coba lagi.');
+                ->with('error', 'Gagal terhubung ke layanan pembayaran Midtrans. Silakan coba lagi.');
         }
 
         Payment::create([
@@ -896,74 +896,99 @@ class OrderController extends Controller
     }
 
     /**
-     * Sinkronisasi status pembayaran secara aman di server melalui Midtrans Sandbox Status API.
+     * Sinkronisasi status pembayaran secara aman langsung melalui Midtrans Status API.
      * Tidak pernah mempercayai input klien untuk melunasi order secara sepihak.
      */
     public function forcePaid(Request $request, string $id)
     {
+        $respond = function (string $message, int $status = 200, array $data = []) use ($request, $id) {
+            $payload = ['message' => $message, 'id_order' => $id] + $data;
+
+            if ($request->expectsJson() || $status >= 400) {
+                return response()->json($payload, $status);
+            }
+
+            $flashType = $status >= 400 ? 'error' : ($status === 202 ? 'warning' : 'success');
+
+            return redirect()->route('order.history')->with($flashType, $message);
+        };
+
         $order = Order::with(['orderItems.produk'])->findOrFail($id);
         $this->ensureOrderOwner($order);
 
         $payment = Payment::where('id_order', $id)->first();
         if (!$payment || empty($payment->no_invoice)) {
-            return response()->json(['message' => 'Data pembayaran tidak ditemukan.'], 404);
+            return $respond('Data pembayaran tidak ditemukan.', 404);
         }
-        if ($payment->status === 'refunded') {
-            return response()->json(['message' => 'Pembayaran ini sudah direfund dan tidak dapat ditandai lunas lagi.'], 409);
+        if (in_array(strtolower($payment->metode), ['tunai', 'cash'], true)) {
+            return $respond('Pembayaran tunai harus dikonfirmasi oleh showroom.', 409);
         }
-
-        Config::$serverKey = config('midtrans.server_key');
-        Config::$isProduction = false;
-
-        try {
-            $statusResp = (object) Transaction::status($payment->no_invoice);
-            $txStatus = $statusResp->transaction_status ?? 'pending';
-            $fraudStatus = $statusResp->fraud_status ?? null;
-
-            if ($txStatus === 'settlement' || ($txStatus === 'capture' && ($fraudStatus === null || $fraudStatus === 'accept'))) {
-                $escrowed = app(EscrowService::class)->recordSuccessfulPayment($order, 'MIDTRANS_SYNC');
-                $payment->status = 'paid';
-                $payment->paid_at = $payment->paid_at ?? now();
-                if (!empty($statusResp->transaction_id)) {
-                    $payment->midtrans_transaction_id = $statusResp->transaction_id;
-                }
-                if (!empty($statusResp->payment_type)) {
-                    $payment->metode = $statusResp->payment_type;
-                }
-                $payment->save();
-                $order->refresh();
-
-                if (!$escrowed) {
-                    return response()->json([
-                        'message' => 'Pembayaran terverifikasi, tetapi dana belum ditahan di escrow dan pesanan masuk antrean pemeriksaan Admin.',
-                        'id_order' => $order->id_order,
-                        'order_status' => $order->status_transaksi,
-                        'payment_status' => $payment->status,
-                    ], 202);
-                }
-
-                return response()->json([
-                    'message' => 'Pembayaran terverifikasi oleh server Midtrans dan dana ditahan di escrow SIMORA.',
-                    'id_order' => $order->id_order,
-                    'order_status' => $order->status_transaksi,
-                    'payment_status' => $payment->status,
-                ]);
-            }
-
-            return response()->json([
-                'message' => 'Status Midtrans saat ini: ' . $txStatus . '. Menunggu penyelesaian pembayaran.',
-                'id_order' => $order->id_order,
+        if ($payment->status === 'paid') {
+            return $respond('Pembayaran pesanan ini sudah terverifikasi.', 200, [
                 'order_status' => $order->status_transaksi,
                 'payment_status' => $payment->status,
-            ], 202);
-        } catch (\Throwable $e) {
-            Log::warning('Midtrans status sync gagal: ' . $e->getMessage());
-            return response()->json([
-                'message' => 'Menunggu verifikasi notifikasi dari server Midtrans.',
-                'id_order' => $order->id_order,
-                'order_status' => $order->status_transaksi,
-            ], 202);
+            ]);
         }
+        if ($payment->status === 'refunded') {
+            return $respond('Pembayaran ini sudah direfund dan tidak dapat ditandai lunas lagi.', 409);
+        }
+
+        try {
+            $statusResp = app(MidtransStatusGateway::class)->getStatus($payment->no_invoice);
+        } catch (\Throwable $e) {
+            Log::warning('Midtrans status lookup gagal: ' . $e->getMessage());
+            return $respond(
+                'Status pembayaran belum dapat diverifikasi. Pastikan konfigurasi Midtrans dan koneksi server benar, lalu coba lagi.',
+                202,
+                ['order_status' => $order->status_transaksi]
+            );
+        }
+
+        $txStatus = $statusResp->transaction_status ?? 'pending';
+        $fraudStatus = $statusResp->fraud_status ?? null;
+
+        if ($txStatus === 'settlement' || ($txStatus === 'capture' && ($fraudStatus === null || $fraudStatus === 'accept'))) {
+            $escrowed = app(EscrowService::class)->recordSuccessfulPayment($order, 'MIDTRANS_SYNC');
+            $payment->status = 'paid';
+            $payment->paid_at = $payment->paid_at ?? now();
+            if (!empty($statusResp->transaction_id)) {
+                $payment->midtrans_transaction_id = $statusResp->transaction_id;
+            }
+            if (!empty($statusResp->payment_type)) {
+                $payment->metode = $statusResp->payment_type;
+            }
+            $payment->save();
+            $order->refresh();
+
+            if (!$escrowed) {
+                return $respond(
+                    'Pembayaran terverifikasi, tetapi dana belum ditahan di escrow dan pesanan masuk antrean pemeriksaan Admin.',
+                    202,
+                    [
+                        'order_status' => $order->status_transaksi,
+                        'payment_status' => $payment->status,
+                    ]
+                );
+            }
+
+            return $respond(
+                'Pembayaran terverifikasi oleh server Midtrans dan dana ditahan di escrow SIMORA.',
+                200,
+                [
+                    'order_status' => $order->status_transaksi,
+                    'payment_status' => $payment->status,
+                ]
+            );
+        }
+
+        return $respond(
+            'Status Midtrans saat ini: ' . $txStatus . '. Menunggu penyelesaian pembayaran.',
+            202,
+            [
+                'order_status' => $order->status_transaksi,
+                'payment_status' => $payment->status,
+            ]
+        );
     }
 
     public function formOrderProses()
