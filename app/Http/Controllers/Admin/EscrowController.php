@@ -26,9 +26,12 @@ class EscrowController extends Controller
     public function penjualSerahTerima(Request $request, string $idOrder)
     {
         $order = Order::findOrFail($idOrder);
-        $request->validate([
+        $isPickup = optional($order->shipping)->isPickup() ?? false;
+
+        $validated = $request->validate([
             'bukti_serah_terima' => 'required|file|max:2048',
             'catatan_serah_terima' => 'nullable|string|max:500',
+            'noresi' => ($isPickup ? 'nullable' : 'required') . '|string|max:30',
         ]);
 
         FileSecurityService::validateImage($request->file('bukti_serah_terima'), 2048, 'bukti_serah_terima');
@@ -40,7 +43,13 @@ class EscrowController extends Controller
         $request->file('bukti_serah_terima')->move($dir, $fileName);
 
         try {
-            $this->escrow->markHandover($order, Auth::user()->id_user, $fileName, $request->input('catatan_serah_terima'));
+            $this->escrow->markHandover(
+                $order,
+                Auth::user()->id_user,
+                $fileName,
+                $validated['catatan_serah_terima'] ?? null,
+                $validated['noresi'] ?? null
+            );
             return redirect()->back()->with('success', 'Serah terima berhasil dicatat. Menunggu konfirmasi dari pembeli.');
         } catch (Throwable $e) {
             return redirect()->back()->with('error', $e->getMessage());

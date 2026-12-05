@@ -9,6 +9,7 @@ use App\Models\PencairanDana;
 use App\Models\PlatformSetting;
 use App\Models\Produk;
 use App\Models\SaldoLedger;
+use App\Models\Shipping;
 use App\Models\ShowroomProfile;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -276,9 +277,15 @@ class EscrowService
     /**
      * Showroom menandai Serah Terima unit kepada pembeli beserta bukti.
      */
-    public function markHandover(Order $order, string $penjualId, ?string $buktiPath, ?string $catatan): void
+    public function markHandover(
+        Order $order,
+        string $penjualId,
+        ?string $buktiPath,
+        ?string $catatan,
+        ?string $noresi = null
+    ): void
     {
-        DB::transaction(function () use ($order, $penjualId, $buktiPath, $catatan) {
+        DB::transaction(function () use ($order, $penjualId, $buktiPath, $catatan, $noresi) {
             $locked = Order::where('id_order', $order->id_order)->lockForUpdate()->firstOrFail();
 
             if ($locked->penjual_id !== $penjualId) {
@@ -286,6 +293,26 @@ class EscrowService
             }
             if ($locked->status_transaksi !== 'Dibayar') {
                 throw new RuntimeException('Serah terima hanya dapat dilakukan pada pesanan berstatus Dibayar.');
+            }
+
+            $shipping = Shipping::where('id_order', $locked->id_order)->lockForUpdate()->first();
+            if (!$shipping) {
+                throw new RuntimeException('Informasi pengiriman pesanan tidak ditemukan.');
+            }
+
+            $isPickup = $shipping->isPickup();
+            if (!$isPickup && trim((string) $noresi) === '' && trim((string) $shipping->noresi) === '') {
+                throw new RuntimeException('Nomor resi wajib diisi untuk pengiriman ke alamat.');
+            }
+
+            if (trim((string) $noresi) !== '') {
+                $shipping->noresi = trim($noresi);
+            }
+            if (!$isPickup) {
+                $shipping->status = 'sedang dikirim';
+                $shipping->save();
+            } elseif (trim((string) $noresi) !== '') {
+                $shipping->save();
             }
 
             $locked->update([
@@ -399,6 +426,7 @@ class EscrowService
                         'status_transaksi' => 'Selesai',
                         'dikonfirmasi_at' => now(),
                     ]);
+                    Shipping::where('id_order', $locked->id_order)->update(['status' => 'sampai']);
 
                     foreach ($locked->orderItems as $item) {
                         $produk = Produk::where('id_produk', $item->id_produk)->lockForUpdate()->first();
@@ -476,6 +504,9 @@ class EscrowService
             }
 
             $locked->update($updateData);
+            if ($keputusanAdmin === null) {
+                Shipping::where('id_order', $locked->id_order)->update(['status' => 'sampai']);
+            }
 
             foreach ($locked->orderItems as $item) {
                 if ($item->produk) {

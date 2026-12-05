@@ -19,7 +19,9 @@ use App\Services\EscrowService;
 use App\Services\MidtransRefundGateway;
 use App\Services\TopsisService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
 use LogicException;
 use Mockery;
@@ -199,7 +201,7 @@ class MarketplaceEndToEndTest extends TestCase
             ->assertStatus(403);
     }
 
-    public function test_admin_cannot_manually_change_order_status_but_can_update_tracking_number(): void
+    public function test_admin_cannot_update_order_status_or_tracking_number(): void
     {
         $admin = User::where('role', '0')->where('status', 1)->firstOrFail();
         [$seller] = $this->makeShowroomWithProfile();
@@ -234,27 +236,85 @@ class MarketplaceEndToEndTest extends TestCase
         ]);
 
         $detail = $this->actingAs($admin)->get(route('pesanan.detail', $orderId));
-        $detail->assertOk()->assertDontSee('name="status"', false);
+        $detail->assertOk()
+            ->assertDontSee('name="status"', false)
+            ->assertDontSee('name="noresi"', false)
+            ->assertSee('Belum diisi showroom');
 
         $this->actingAs($admin)
-            ->put(route('pesanan.update', $orderId), [
+            ->put('/backend/pesanan/update/' . $orderId, [
                 'status' => 'paid',
                 'noresi' => 'RESI-INVALID-UPDATE',
             ])
-            ->assertSessionHasErrors('status');
+            ->assertNotFound();
 
         $this->assertSame('pending', $order->fresh()->status);
         $this->assertSame('Menunggu Pembayaran', $order->fresh()->status_transaksi);
         $this->assertNull($order->fresh()->escrow_held_at);
         $this->assertNull($shipping->fresh()->noresi);
+    }
 
-        $this->actingAs($admin)
-            ->put(route('pesanan.update', $orderId), ['noresi' => 'SIMORA123'])
-            ->assertRedirect(route('backend.pesanan.index'));
+    public function test_showroom_enters_tracking_number_when_marking_delivery(): void
+    {
+        [$seller] = $this->makeShowroomWithProfile();
+        [$customer, $custRow] = $this->makeCustomerUser();
+        $unit = $this->makeProduk($seller);
+        $orderId = 'TR' . random_int(1000, 9999);
+        $order = Order::create([
+            'id_order' => $orderId,
+            'id_customer' => $custRow->id_customer,
+            'id_user' => $customer->id_user,
+            'penjual_id' => $seller->id_user,
+            'subtotal' => $unit->harga,
+            'total' => $unit->harga,
+            'status' => 'paid',
+            'status_transaksi' => 'Dibayar',
+            'expired_at' => now()->addDay(),
+        ]);
+        OrderItem::create([
+            'id_order' => $orderId,
+            'id_produk' => $unit->id_produk,
+            'quantity' => 1,
+            'harga' => $unit->harga,
+        ]);
+        $shipping = Shipping::create([
+            'id_order' => $orderId,
+            'nama_penerima' => 'Customer Test',
+            'no_hp' => '081234567890',
+            'alamat' => 'Jl. Menteng No. 1',
+            'provinsi' => 'DKI Jakarta',
+            'kota' => 'Jakarta Pusat',
+            'kode_pos' => '10310',
+            'kurir' => 'JNE',
+            'layanan' => 'REG',
+            'ongkir' => 0,
+            'estimasi' => '1-2 hari',
+            'status' => 'belum dikirim',
+        ]);
 
-        $this->assertSame('SIMORA123', $shipping->fresh()->noresi);
-        $this->assertSame('pending', $order->fresh()->status);
-        $this->assertNull($order->fresh()->payment);
+        $this->actingAs($seller)
+            ->get(route('penjual.pesanan.index'))
+            ->assertOk()
+            ->assertSee('name="noresi"', false)
+            ->assertSee('Simpan Resi & Tandai Dikirim');
+
+        try {
+            $this->actingAs($seller)
+                ->post(route('penjual.pesanan.serah_terima', $orderId), [
+                    'noresi' => 'JNE123456',
+                    'bukti_serah_terima' => UploadedFile::fake()->image('bukti.png'),
+                ])
+                ->assertSessionHas('success', 'Serah terima berhasil dicatat. Menunggu konfirmasi dari pembeli.');
+
+            $this->assertSame('Serah Terima', $order->fresh()->status_transaksi);
+            $this->assertSame('JNE123456', $shipping->fresh()->noresi);
+            $this->assertSame('sedang dikirim', $shipping->fresh()->status);
+        } finally {
+            $handoverFile = $order->fresh()->bukti_serah_terima;
+            if ($handoverFile) {
+                File::delete(public_path('storage/bukti-transaksi/' . $handoverFile));
+            }
+        }
     }
 
     public function test_admin_chat_audit_requires_related_report_and_logs_access(): void
@@ -321,6 +381,20 @@ class MarketplaceEndToEndTest extends TestCase
             'quantity' => 1,
             'harga' => 15000000,
         ]);
+        Shipping::create([
+            'id_order' => $orderId,
+            'nama_penerima' => 'Customer Test',
+            'no_hp' => '081234567890',
+            'alamat' => 'Jl. Menteng No. 1',
+            'provinsi' => 'DKI Jakarta',
+            'kota' => 'Jakarta Pusat',
+            'kode_pos' => '10310',
+            'kurir' => 'JNE',
+            'layanan' => 'REG',
+            'ongkir' => 0,
+            'estimasi' => '1-2 hari',
+            'status' => 'belum dikirim',
+        ]);
         $invoice = $orderId . '-' . time();
         Payment::create([
             'id_order' => $orderId,
@@ -374,8 +448,10 @@ class MarketplaceEndToEndTest extends TestCase
         $this->assertTrue($prematureCompletionBlocked);
         $this->assertNull($order->fresh()->escrow_released_at);
 
-        $escrow->markHandover($order, $seller->id_user, 'bukti_serah.jpg', 'Diserahkan lengkap');
+        $escrow->markHandover($order, $seller->id_user, 'bukti_serah.jpg', 'Diserahkan lengkap', 'SIMORA123');
         $this->assertEquals('Serah Terima', $order->fresh()->status_transaksi);
+        $this->assertSame('SIMORA123', $order->fresh()->shipping->noresi);
+        $this->assertSame('sedang dikirim', $order->fresh()->shipping->status);
         $this->actingAs($customer)
             ->get(route('order.detail', $order->id_order))
             ->assertOk()
@@ -385,6 +461,7 @@ class MarketplaceEndToEndTest extends TestCase
         $profile->refresh();
         $order->refresh();
         $this->assertEquals('Selesai', $order->status_transaksi);
+        $this->assertSame('sampai', $order->fresh()->shipping->status);
         $this->assertEquals('Terjual', $unit->fresh()->status_iklan);
         $this->assertEquals(0.0, (float) $profile->saldo_ditahan);
         $this->assertEquals(15000000.0, (float) $profile->saldo_tersedia);
@@ -748,11 +825,14 @@ class MarketplaceEndToEndTest extends TestCase
             );
         }
         $escrow->markHandover($order, $seller->id_user, 'bukti_serah.jpg', null);
+        $this->assertSame('Serah Terima', $order->fresh()->status_transaksi);
+        $this->assertSame('belum dikirim', $order->fresh()->shipping->status);
         $this->actingAs($customer)
             ->post(route('order.konfirmasi_selesai', $order->id_order))
             ->assertSessionHas('success', 'Terima kasih! Pesanan selesai. Pembayaran langsung telah diterima showroom.');
 
         $this->assertSame('Selesai', $order->fresh()->status_transaksi);
+        $this->assertSame('sampai', $order->fresh()->shipping->status);
         $this->assertNull($order->fresh()->escrow_released_at);
         $this->assertSame(0.0, (float) $profile->fresh()->saldo_tersedia);
         $this->assertSame(0, SaldoLedger::where('id_order', $order->id_order)->count());

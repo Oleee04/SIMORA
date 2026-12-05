@@ -62,4 +62,14 @@ class Shipping extends Model
     {
         return $this->belongsTo(Order::class, 'id_order', 'id_order');
     }
+
+    public function isPickup(): bool
+    {
+        $shippingDetails = strtolower(trim(($this->kurir ?? '') . ' ' . ($this->layanan ?? '')));
+
+        return str_contains($shippingDetails, 'pickup')
+            || str_contains($shippingDetails, 'ambil')
+            || str_contains($shippingDetails, 'showroom')
+            || trim((string) $this->alamat) === '';
+    }
 }

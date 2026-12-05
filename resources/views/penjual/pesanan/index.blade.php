@@ -14,12 +14,15 @@
                     <th>Unit Motor</th>
                     <th>Total / Dana Bersih</th>
                     <th>Status Transaksi</th>
-                    <th>Aksi Serah Terima</th>
+                    <th>Aksi Pengiriman / Serah Terima</th>
                 </tr>
             </thead>
             <tbody>
                 @forelse ($orders as $o)
-                    @php $st = $o->status_transaksi ?? ucfirst($o->status); @endphp
+                    @php
+                        $st = $o->status_transaksi ?? ucfirst($o->status);
+                        $isPickup = optional($o->shipping)->isPickup() ?? false;
+                    @endphp
                     <tr>
                         <td style="font-weight:800;">
                             {{ $o->id_order }}
@@ -65,10 +68,15 @@
                             @elseif ($st === 'Dibayar')
                                 <form action="{{ route('penjual.pesanan.serah_terima', $o->id_order) }}" method="POST" enctype="multipart/form-data" style="display:flex;flex-direction:column;gap:6px;min-width:210px;">
                                     @csrf
+                                    @unless ($isPickup)
+                                        <input type="text" name="noresi" value="{{ optional($o->shipping)->noresi }}" maxlength="30" required
+                                            class="form-control" style="padding:5px 8px;font-size:12px;" placeholder="Nomor resi pengiriman">
+                                    @endunless
                                     <input type="file" name="bukti_serah_terima" accept=".jpg,.jpeg,.png,.webp" class="form-control" style="padding:5px;font-size:12px;" required>
                                     <input type="text" name="catatan_serah_terima" class="form-control" style="padding:5px 8px;font-size:12px;" placeholder="Catatan serah terima (opsional)">
                                     <button type="submit" class="btn-red" style="padding:6px 10px;font-size:12px;justify-content:center;">
-                                        <i class="fa-solid fa-handshake"></i> Catat Serah Terima
+                                        <i class="fa-solid {{ $isPickup ? 'fa-handshake' : 'fa-truck' }}"></i>
+                                        {{ $isPickup ? 'Catat Serah Terima' : 'Simpan Resi & Tandai Dikirim' }}
                                     </button>
                                 </form>
                             @elseif ($st === 'Serah Terima')

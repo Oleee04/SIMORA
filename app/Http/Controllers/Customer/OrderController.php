@@ -153,31 +153,6 @@ class OrderController extends Controller
         ]);
     }
 
-    public function statusUpdate(Request $request, string $id)
-    {
-        $order = Order::findOrFail($id);
-        $shipping = $order->shipping;
-
-        $validatedData = $request->validate([
-            'status' => 'prohibited',
-            'noresi' => 'nullable|string|max:30',
-        ], [
-            'status.prohibited' => 'Status pesanan berubah otomatis melalui alur pembayaran dan escrow.',
-        ]);
-
-        if (array_key_exists('noresi', $validatedData)) {
-            if (!$shipping) {
-                return back()->withErrors([
-                    'noresi' => 'Data pengiriman untuk pesanan ini tidak ditemukan.',
-                ])->withInput();
-            }
-
-            $shipping->update(['noresi' => $validatedData['noresi']]);
-        }
-
-        return redirect()->route('backend.pesanan.index')
-            ->with('success', 'Nomor resi berhasil diperbarui.');
-    }
     public function addToCart(string $id)
     {
         $produk = Produk::tayang()

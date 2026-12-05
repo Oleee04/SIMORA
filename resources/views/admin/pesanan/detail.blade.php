@@ -478,14 +478,10 @@
 
             <div class="page-title">
                 <h4>{{ $subJudul ?? 'Detail Pesanan' }}</h4>
-                <p>Status pesanan diperbarui otomatis melalui pembayaran dan proses escrow.</p>
+                <p>Status transaksi diperbarui melalui pembayaran dan proses serah terima. Nomor resi dikelola showroom.</p>
             </div>
         </div>
     </div>
-
-    <form action="{{ route('pesanan.update', $order->id_order) }}" method="post">
-        @method('put')
-        @csrf
 
         <div class="admin-panel">
 
@@ -679,8 +675,8 @@
                 <div class="update-panel">
                     <div class="update-header">
                         <h6 class="section-title">
-                            <i class="fas fa-pen-to-square"></i>
-                            Update Informasi Pengiriman
+                            <i class="fas fa-truck"></i>
+                            Informasi Pengiriman
                         </h6>
                     </div>
 
@@ -688,20 +684,13 @@
                         <div class="form-grid">
                             <div class="form-group">
                                 <label>No. Resi</label>
-                                <input type="text"
-                                       name="noresi"
-                                       value="{{ old('noresi', optional($order->shipping)->noresi) }}"
-                                       class="form-control @error('noresi') is-invalid @enderror"
-                                       maxlength="30"
-                                       placeholder="Masukkan nomor resi">
-
-                                @error('noresi')
-                                    <span class="invalid-feedback alert-danger">{{ $message }}</span>
-                                @enderror
+                                <div class="summary-meta" style="font-size:13px;font-weight:700;">
+                                    {{ optional($order->shipping)->noresi ?: 'Belum diisi showroom' }}
+                                </div>
                             </div>
                         </div>
                         <small class="form-text text-muted">
-                            Status berubah otomatis setelah pembayaran terverifikasi, serah terima, atau konfirmasi pembeli.
+                            Showroom mengisi nomor resi dan mencatat pengiriman dari menu Pesanan setelah pembayaran terverifikasi.
                         </small>
 
                         <div class="action-footer">
@@ -709,19 +698,12 @@
                                 <i class="fas fa-arrow-left"></i>
                                 Kembali
                             </a>
-
-                            <button type="submit" class="btn-action btn-save">
-                                <i class="fas fa-save"></i>
-                                Simpan Perubahan
-                            </button>
                         </div>
                     </div>
                 </div>
 
             </div>
         </div>
-    </form>
-
 </div>
 
 @endsection

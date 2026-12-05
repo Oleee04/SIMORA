@@ -690,7 +690,7 @@ class PenjualController extends Controller
     public function pesananIndex()
     {
         $uid = Auth::user()->id_user;
-        $orders = Order::with(['customer.user', 'payment', 'orderItems.produk'])
+        $orders = Order::with(['customer.user', 'payment', 'shipping', 'orderItems.produk'])
             ->whereHas('orderItems.produk', fn ($q) => $q->where('id_user', $uid))
             ->orderByDesc('created_at')
             ->paginate(12);

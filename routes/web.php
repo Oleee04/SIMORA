@@ -95,9 +95,6 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::get('backend/pesanan/detail/{id}', [OrderController::class, 'statusDetail'])
         ->name('pesanan.detail');
 
-    Route::put('backend/pesanan/update/{id}', [OrderController::class, 'statusUpdate'])
-        ->name('pesanan.update');
-
     Route::get('backend/pesanan/invoice/{id}', [OrderController::class, 'invoiceBackend'])
         ->name('pesanan.invoice');
 
