@@ -386,6 +386,30 @@ body,
     color: var(--adm-text) !important;
 }
 
+@media screen {
+    html:not([data-theme="light"]) .content-panel .receipt-header {
+        background: linear-gradient(135deg, #1d1d25, var(--adm-card)) !important;
+        color: var(--adm-text) !important;
+        border-bottom: 2px solid rgba(225, 29, 46, .55) !important;
+    }
+
+    html:not([data-theme="light"]) .content-panel .receipt-header .receipt-brand h2,
+    html:not([data-theme="light"]) .content-panel .receipt-header .receipt-id strong {
+        color: var(--adm-text) !important;
+    }
+
+    html:not([data-theme="light"]) .content-panel .receipt-header .receipt-brand p,
+    html:not([data-theme="light"]) .content-panel .receipt-header .receipt-id span {
+        color: var(--adm-muted) !important;
+    }
+
+    html:not([data-theme="light"]) .content-panel .receipt-header .store-icon {
+        background: rgba(225, 29, 46, .14) !important;
+        border-color: rgba(225, 29, 46, .28) !important;
+        color: #ff6b78 !important;
+    }
+}
+
 .content-panel .info-item,
 .content-panel .address-box,
 .content-panel .detail-header,
