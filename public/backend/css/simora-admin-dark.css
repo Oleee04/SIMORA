@@ -408,6 +408,41 @@ body,
         border-color: rgba(225, 29, 46, .28) !important;
         color: #ff6b78 !important;
     }
+
+    html:not([data-theme="light"]) .content-panel .receipt-total .total-label,
+    html:not([data-theme="light"]) .content-panel .motor-desc,
+    html:not([data-theme="light"]) .content-panel .motor-price-label,
+    html:not([data-theme="light"]) .content-panel .delivery-desc,
+    html:not([data-theme="light"]) .content-panel .delivery-cost-label,
+    html:not([data-theme="light"]) .content-panel .delivery-info-item label,
+    html:not([data-theme="light"]) .content-panel .delivery-total-row span,
+    html:not([data-theme="light"]) .content-panel .receipt-note,
+    html:not([data-theme="light"]) .content-panel .receipt-footer {
+        color: var(--adm-muted) !important;
+    }
+
+    html:not([data-theme="light"]) .content-panel .motor-delivery-card,
+    html:not([data-theme="light"]) .content-panel .motor-card-row {
+        background: var(--adm-card) !important;
+        border-color: var(--adm-border) !important;
+    }
+
+    html:not([data-theme="light"]) .content-panel .motor-title,
+    html:not([data-theme="light"]) .content-panel .motor-price-value,
+    html:not([data-theme="light"]) .content-panel .delivery-title,
+    html:not([data-theme="light"]) .content-panel .delivery-cost-value,
+    html:not([data-theme="light"]) .content-panel .delivery-info-item p {
+        color: var(--adm-text) !important;
+    }
+
+    html:not([data-theme="light"]) .content-panel .delivery-top,
+    html:not([data-theme="light"]) .content-panel .delivery-total-row {
+        border-color: var(--adm-border) !important;
+    }
+
+    html:not([data-theme="light"]) .content-panel .delivery-total-row strong {
+        color: #ff4d5a !important;
+    }
 }
 
 .content-panel .info-item,
