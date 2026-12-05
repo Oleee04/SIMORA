@@ -6,25 +6,14 @@ use App\Http\Controllers\Controller;
 
 use Illuminate\Http\Request;
 use App\Models\Customer;
-use App\Models\JanjiCek;
-use App\Models\Laporan;
 use App\Models\Notifikasi;
-use App\Models\Order;
-use App\Models\OrderItem;
-use App\Models\FotoProduk;
-use App\Models\Percakapan;
-use App\Models\PencairanDana;
 use App\Models\Produk;
-use App\Models\SaldoLedger;
 use App\Models\ShowroomProfile;
-use App\Models\Ulasan;
-use App\Models\UlasanPenjual;
 use App\Models\User;
 use App\Services\AccountDeletionService;
 use Illuminate\Support\Facades\Hash; 
 use Illuminate\Support\Facades\DB;
 use App\Helpers\ImageHelper; 
-use Illuminate\Support\Facades\Storage;
 
 class UserController extends Controller
 {
@@ -47,19 +36,16 @@ class UserController extends Controller
         ]); 
     } 
 
-    public function showrooms(Request $request)
+    public function showrooms()
     {
-        $showroomsArchived = $request->boolean('arsip');
         $showrooms = User::with('showroomProfile')
             ->where('role', '4')
-            ->where('status', $showroomsArchived ? 0 : 1)
             ->orderBy('updated_at', 'desc')
             ->get();
 
         return view('admin.user.index', [
-            'judul' => $showroomsArchived ? 'Arsip Showroom' : 'Data Showroom',
+            'judul' => 'Data Showroom',
             'listType' => 'showrooms',
-            'showroomsArchived' => $showroomsArchived,
             'index' => $showrooms,
         ]);
     }
@@ -337,21 +323,12 @@ class UserController extends Controller
 
         if ($user->isPenjual()) {
             $namaShowroom = optional($user->showroomProfile)->nama_showroom ?: $user->nama;
-            $removal = $this->deletionService->removeShowroom($user, $force);
+            $removal = $this->deletionService->removeShowroom($user);
 
-            if ($force) {
-                $routeParams = $request->boolean('from_arsip') ? ['arsip' => 1] : [];
-                return redirect()->route($redirectRoute, $routeParams)->with(
-                    'success',
-                    'Akun showroom "' . $namaShowroom . '", ' . $removal['deletedProductCount'] . ' produk, dan seluruh data terkait berhasil dihapus permanen.'
-                );
-            }
-
-            $message = $removal['accountHasHistory']
-                ? 'Showroom dipindahkan ke arsip. ' . $removal['deletedProductCount'] . ' produk tanpa riwayat dihapus; ' . $removal['archivedProductCount'] . ' produk ber-riwayat disimpan.'
-                : 'Showroom dan ' . $removal['deletedProductCount'] . ' produk tanpa riwayat berhasil dihapus.';
-
-            return redirect()->route($redirectRoute)->with('success', $message);
+            return redirect()->route($redirectRoute)->with(
+                'success',
+                'Akun showroom "' . $namaShowroom . '", ' . $removal['deletedProductCount'] . ' produk, dan seluruh data terkait berhasil dihapus permanen.'
+            );
         }
 
         if (!$force && $user->produk()->exists()) {
@@ -368,20 +345,6 @@ class UserController extends Controller
         $this->deletionService->deleteUser($user);
 
         return redirect()->route($redirectRoute)->with('success', 'Data berhasil dihapus');
-    }
-
-    /**
-     * Pulihkan akun showroom yang berada di Arsip Showroom agar kembali aktif.
-     */
-    public function restoreShowroom(string $id)
-    {
-        $user = User::where('id_user', $id)->where('role', '4')->firstOrFail();
-        $user->update(['status' => 1]);
-
-        $namaShowroom = optional($user->showroomProfile)->nama_showroom ?: $user->nama;
-
-        return redirect()->route('backend.showroom.index', ['arsip' => 1])
-            ->with('success', 'Showroom "' . $namaShowroom . '" berhasil dipulihkan ke daftar showroom aktif.');
     }
 
     /**

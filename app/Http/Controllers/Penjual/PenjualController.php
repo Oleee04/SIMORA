@@ -236,13 +236,10 @@ class PenjualController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        $removal = $this->deletionService->removeShowroom($user, false);
+        $this->deletionService->removeShowroom($user);
 
-        $message = $removal['accountHasHistory']
-            ? 'Akun showroom Anda telah dinonaktifkan/diarsipkan dan seluruh produk non-transaksi dihapus.'
-            : 'Akun showroom dan seluruh produk Anda berhasil dihapus permanen.';
-
-        return redirect()->route('beranda')->with('success', $message);
+        return redirect()->route('beranda')
+            ->with('success', 'Akun showroom dan seluruh produk Anda berhasil dihapus permanen.');
     }
 
     /**

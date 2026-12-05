@@ -63,7 +63,7 @@
 <div class="card-clean" style="max-width:820px;margin-top:20px;border-color:rgba(220,38,38,0.35);">
     <h3 style="margin:0 0 6px;font-size:18px;font-weight:800;color:#ef4444;">Hapus Akun Showroom</h3>
     <p style="margin:0 0 16px;font-size:13.5px;color:var(--muted);">
-        Menghapus akun akan menonaktifkan showroom dari marketplace dan menghapus seluruh produk tanpa riwayat transaksi. Produk atau pesanan yang sudah memiliki riwayat tetap diarsipkan untuk keperluan audit.
+        Menghapus akun akan menghapus permanen akun showroom, profil, seluruh produk, foto, dokumen, chat, dan riwayat terkait. Pastikan tidak ada pesanan aktif, pengajuan pencairan, atau saldo tersisa sebelum melanjutkan.
     </p>
 
     <form action="{{ route('penjual.showroom.akun.destroy') }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus akun showroom Anda? Tindakan ini tidak dapat dibatalkan.');">

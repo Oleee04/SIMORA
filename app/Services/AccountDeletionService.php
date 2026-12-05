@@ -135,167 +135,65 @@ class AccountDeletionService
     }
 
     /**
-     * Archive or permanently delete a showroom account (role 4) and its products/data.
+     * Permanently delete a showroom account (role 4) and all its products, files, and related data.
      *
-     * @return array{
-     *   mode: 'archived'|'deleted',
-     *   accountHasHistory: bool,
-     *   archivedProductCount: int,
-     *   deletedProductCount: int
-     * }
+     * @return array{deletedProductCount: int}
      */
-    public function removeShowroom(User $user, bool $force = false): array
+    public function removeShowroom(User $user): array
     {
-        $removal = DB::transaction(function () use ($user, $force) {
+        $removal = DB::transaction(function () use ($user) {
             $user = User::where('id_user', $user->id_user)->lockForUpdate()->firstOrFail();
             $products = $user->produk()->lockForUpdate()->get();
-            $productIds = $products->pluck('id_produk');
             $profile = $user->showroomProfile;
             $customerIds = Customer::where('id_user', $user->id_user)->pluck('id_customer');
 
-            if ($force) {
-                $publicFiles = [];
-                $localDocuments = [];
-
-                foreach ($products as $product) {
-                    $collected = $this->collectProductFiles($product);
-                    $publicFiles = array_merge($publicFiles, $collected['publicFiles']);
-                    $localDocuments = array_merge($localDocuments, $collected['localDocuments']);
-                }
-
-                $userFiles = $this->collectUserAndShowroomFiles($user, $profile);
-                $publicFiles = array_merge($publicFiles, $userFiles);
-
-                $orders = Order::where(function ($query) use ($user, $customerIds) {
-                    $query->where('id_user', $user->id_user)
-                        ->orWhere('penjual_id', $user->id_user);
-                    if ($customerIds->isNotEmpty()) {
-                        $query->orWhereIn('id_customer', $customerIds);
-                    }
-                })->get();
-
-                foreach ($orders as $order) {
-                    foreach (['bukti_serah_terima', 'sengketa_bukti', 'refund_bukti'] as $col) {
-                        $file = basename((string) ($order->{$col} ?? ''));
-                        if ($file !== '') {
-                            $publicFiles[] = public_path('storage/bukti-transaksi/' . $file);
-                        }
-                    }
-                }
-
-                $payouts = PencairanDana::where('id_user', $user->id_user)->get();
-                foreach ($payouts as $payout) {
-                    $file = basename((string) ($payout->bukti_transfer ?? ''));
-                    if ($file !== '') {
-                        $publicFiles[] = public_path('storage/bukti-transaksi/' . $file);
-                    }
-                }
-
-                $this->purgeProductsFromDatabase($products, true);
-                $this->purgeUserRelationsFromDatabase($user, $customerIds, $orders->pluck('id_order'));
-
-                if ($profile) {
-                    $profile->delete();
-                }
-                Customer::where('id_user', $user->id_user)->delete();
-                $user->delete();
-
-                return [
-                    'mode' => 'deleted',
-                    'accountHasHistory' => false,
-                    'archivedProductCount' => 0,
-                    'deletedProductCount' => $products->count(),
-                    'publicFiles' => array_values(array_unique($publicFiles)),
-                    'localDocuments' => array_values(array_unique($localDocuments)),
-                ];
-            }
-
-            $historicalProductIds = collect()
-                ->merge(OrderItem::whereIn('id_produk', $productIds)->pluck('id_produk'))
-                ->merge($products->filter(function (Produk $product) {
-                    return $product->status === 'Terjual'
-                        || in_array($product->status_iklan, ['Dipesan', 'Terjual'], true);
-                })->pluck('id_produk'))
-                ->merge(Percakapan::whereIn('id_produk', $productIds)->pluck('id_produk'))
-                ->merge(JanjiCek::whereIn('id_produk', $productIds)->pluck('id_produk'))
-                ->merge(UlasanPenjual::whereIn('id_produk', $productIds)->pluck('id_produk'))
-                ->merge(Laporan::where('target_tipe', 'iklan')->whereIn('target_id', $productIds)->pluck('target_id'))
-                ->filter()
-                ->unique()
-                ->values();
-
-            $productsToArchive = $products->whereIn('id_produk', $historicalProductIds);
-            $productsToDelete = $products->whereNotIn('id_produk', $historicalProductIds);
-
-            $accountHasHistory = $productsToArchive->isNotEmpty()
-                || Order::where(function ($query) use ($user, $customerIds) {
-                    $query->where('id_user', $user->id_user)
-                        ->orWhere('penjual_id', $user->id_user);
-                    if ($customerIds->isNotEmpty()) {
-                        $query->orWhereIn('id_customer', $customerIds);
-                    }
-                })->exists()
-                || SaldoLedger::where('id_user', $user->id_user)->exists()
-                || PencairanDana::where('id_user', $user->id_user)->exists()
-                || Ulasan::where('id_user', $user->id_user)->exists()
-                || UlasanPenjual::where(function ($query) use ($user) {
-                    $query->where('penjual_id', $user->id_user)
-                        ->orWhere('pembeli_id', $user->id_user);
-                })->exists()
-                || Percakapan::where(function ($query) use ($user) {
-                    $query->where('penjual_id', $user->id_user)
-                        ->orWhere('pembeli_id', $user->id_user);
-                })->exists()
-                || JanjiCek::where(function ($query) use ($user) {
-                    $query->where('penjual_id', $user->id_user)
-                        ->orWhere('pembeli_id', $user->id_user);
-                })->exists()
-                || Laporan::where(function ($query) use ($user) {
-                    $query->where('pelapor_id', $user->id_user)
-                        ->orWhere(function ($targetQuery) use ($user) {
-                            $targetQuery->where('target_tipe', 'penjual')
-                                ->where('target_id', $user->id_user);
-                        });
-                })->exists()
-                || ($profile && ((float) $profile->saldo_tersedia > 0 || (float) $profile->saldo_ditahan > 0));
-
             $publicFiles = [];
             $localDocuments = [];
-            foreach ($productsToDelete as $product) {
+
+            foreach ($products as $product) {
                 $collected = $this->collectProductFiles($product);
                 $publicFiles = array_merge($publicFiles, $collected['publicFiles']);
                 $localDocuments = array_merge($localDocuments, $collected['localDocuments']);
             }
 
-            $this->purgeProductsFromDatabase($productsToDelete, false);
+            $publicFiles = array_merge($publicFiles, $this->collectUserAndShowroomFiles($user, $profile));
 
-            if ($historicalProductIds->isNotEmpty()) {
-                $user->produk()
-                    ->whereIn('id_produk', $historicalProductIds)
-                    ->update(['status_iklan' => 'Ditolak']);
-            }
-
-            if ($accountHasHistory) {
-                $user->update([
-                    'status' => 0,
-                    'is_verified' => false,
-                ]);
-            } else {
-                $publicFiles = array_merge($publicFiles, $this->collectUserAndShowroomFiles($user, $profile));
-                $this->purgeUserRelationsFromDatabase($user, $customerIds, collect());
-
-                if ($profile) {
-                    $profile->delete();
+            $orders = Order::where(function ($query) use ($user, $customerIds) {
+                $query->where('id_user', $user->id_user)
+                    ->orWhere('penjual_id', $user->id_user);
+                if ($customerIds->isNotEmpty()) {
+                    $query->orWhereIn('id_customer', $customerIds);
                 }
-                Customer::where('id_user', $user->id_user)->delete();
-                $user->delete();
+            })->get();
+
+            foreach ($orders as $order) {
+                foreach (['bukti_serah_terima', 'sengketa_bukti', 'refund_bukti'] as $col) {
+                    $file = basename((string) ($order->{$col} ?? ''));
+                    if ($file !== '') {
+                        $publicFiles[] = public_path('storage/bukti-transaksi/' . $file);
+                    }
+                }
             }
+
+            $payouts = PencairanDana::where('id_user', $user->id_user)->get();
+            foreach ($payouts as $payout) {
+                $file = basename((string) ($payout->bukti_transfer ?? ''));
+                if ($file !== '') {
+                    $publicFiles[] = public_path('storage/bukti-transaksi/' . $file);
+                }
+            }
+
+            $this->purgeProductsFromDatabase($products, true);
+            $this->purgeUserRelationsFromDatabase($user, $customerIds, $orders->pluck('id_order'));
+
+            if ($profile) {
+                $profile->delete();
+            }
+            Customer::where('id_user', $user->id_user)->delete();
+            $user->delete();
 
             return [
-                'mode' => $accountHasHistory ? 'archived' : 'deleted',
-                'accountHasHistory' => $accountHasHistory,
-                'archivedProductCount' => $productsToArchive->count(),
-                'deletedProductCount' => $productsToDelete->count(),
+                'deletedProductCount' => $products->count(),
                 'publicFiles' => array_values(array_unique($publicFiles)),
                 'localDocuments' => array_values(array_unique($localDocuments)),
             ];
@@ -304,9 +202,6 @@ class AccountDeletionService
         $this->cleanupFiles($removal['publicFiles'], $removal['localDocuments']);
 
         return [
-            'mode' => $removal['mode'],
-            'accountHasHistory' => $removal['accountHasHistory'],
-            'archivedProductCount' => $removal['archivedProductCount'],
             'deletedProductCount' => $removal['deletedProductCount'],
         ];
     }
@@ -354,7 +249,7 @@ class AccountDeletionService
     public function deleteUser(User $user): void
     {
         if ($user->isPenjual()) {
-            $this->removeShowroom($user, true);
+            $this->removeShowroom($user);
             return;
         }
 

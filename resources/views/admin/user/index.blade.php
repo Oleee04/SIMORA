@@ -625,14 +625,12 @@
             <div class="user-card-title">
                 <h5>
                     {{ ($listType ?? 'admins') === 'showrooms'
-                        ? (($showroomsArchived ?? false) ? 'Arsip Showroom' : 'Daftar Showroom')
+                        ? 'Daftar Showroom'
                         : 'Daftar Admin & Pengelola' }}
                 </h5>
                 <p>
                     {{ ($listType ?? 'admins') === 'showrooms'
-                        ? (($showroomsArchived ?? false)
-                            ? 'Showroom yang dihapus dari daftar aktif dan catatan transaksi yang disimpan.'
-                            : 'Data showroom terpisah dari akun customer.')
+                        ? 'Data showroom terpisah dari akun customer.'
                         : 'Akun customer dan showroom tersedia pada menu masing-masing.' }}
                 </p>
             </div>
@@ -643,15 +641,7 @@
                     <span id="userCountText">{{ count($index) }} {{ ($listType ?? 'admins') === 'showrooms' ? 'Showroom' : 'Admin' }}</span>
                 </div>
 
-                @if (($listType ?? 'admins') === 'showrooms')
-                    <a
-                        href="{{ route('backend.showroom.index', ($showroomsArchived ?? false) ? [] : ['arsip' => 1]) }}"
-                        class="btn-add-user"
-                    >
-                        <i class="fas {{ ($showroomsArchived ?? false) ? 'fa-store' : 'fa-box-archive' }}"></i>
-                        {{ ($showroomsArchived ?? false) ? 'Showroom Aktif' : 'Arsip Showroom' }}
-                    </a>
-                @elseif (($listType ?? 'admins') === 'admins')
+                @if (($listType ?? 'admins') === 'admins')
                     <a href="{{ route('backend.user.create') }}" class="btn-add-user">
                         <i class="fas fa-plus"></i>
                         Tambah User
@@ -697,7 +687,6 @@
                                 $emailUser = $row->email ?? '-';
                                 $fotoUser = $row->foto ?? null;
                                 $isShowroomList = ($listType ?? 'admins') === 'showrooms';
-                                $isArchivedShowroomList = $isShowroomList && ($showroomsArchived ?? false);
                                 $namaTampil = $isShowroomList
                                     ? (optional($row->showroomProfile)->nama_showroom ?: $namaUser)
                                     : $namaUser;
@@ -799,9 +788,9 @@
                                     @else
                                         <span class="badge-status badge-status-nonactive">Tidak diketahui</span>
                                     @endif
-                                    @if ($isArchivedShowroomList)
+                                    @if ($isShowroomList && (int) $row->status === 0)
                                         <span class="badge-status badge-status-nonactive" style="margin-left:4px;">
-                                            Diarsipkan
+                                            Showroom Nonaktif
                                         </span>
                                     @elseif ($isShowroomList && $row->is_verified)
                                         <span class="badge-status badge-status-active" style="margin-left:4px;">
@@ -821,7 +810,7 @@
                                             <i class="far fa-eye"></i>
                                         </a>
 
-                                        @if ($isShowroomList && !$isArchivedShowroomList)
+                                        @if ($isShowroomList)
                                             <form
                                                 method="POST"
                                                 action="{{ route('backend.user.verify', $row->id_user) }}"
@@ -840,31 +829,11 @@
                                             </form>
                                         @endif
 
-                                        @if (!$isArchivedShowroomList)
-                                            <a href="{{ route('backend.user.edit', $row->id_user) }}" title="Ubah Data">
-                                                <button type="button" class="btn-action-edit">
-                                                    <i class="far fa-edit"></i>
-                                                </button>
-                                            </a>
-                                        @endif
-
-                                        @if ($isArchivedShowroomList)
-                                            <form
-                                                method="POST"
-                                                action="{{ route('backend.showroom.restore', $row->id_user) }}"
-                                                style="display: inline-block; margin: 0;"
-                                            >
-                                                @csrf
-                                                <button
-                                                    type="submit"
-                                                    class="btn-action-edit"
-                                                    title="Pulihkan Showroom ke Daftar Aktif"
-                                                    aria-label="Pulihkan showroom {{ $namaUser }}"
-                                                >
-                                                    <i class="fas fa-rotate-left"></i>
-                                                </button>
-                                            </form>
-                                        @endif
+                                        <a href="{{ route('backend.user.edit', $row->id_user) }}" title="Ubah Data">
+                                            <button type="button" class="btn-action-edit">
+                                                <i class="far fa-edit"></i>
+                                            </button>
+                                        </a>
 
                                         <form
                                             method="POST"
@@ -877,48 +846,21 @@
                                             <button
                                                 type="submit"
                                                 class="btn-action-delete show_confirm"
-                                                data-konf-delete="{{ $namaUser }}"
+                                                data-konf-delete="{{ $isShowroomList ? $namaTampil : $namaUser }}"
                                                 @if ($isShowroomList)
-                                                    data-confirm-title="{{ $isArchivedShowroomList ? 'Bersihkan arsip showroom?' : 'Hapus showroom dari daftar aktif?' }}"
-                                                    data-confirm-message="Produk tanpa riwayat transaksi akan dihapus. Showroom dan produk yang memiliki riwayat akan disimpan di arsip serta disembunyikan dari marketplace."
-                                                    data-confirm-button="{{ $isArchivedShowroomList ? 'Ya, bersihkan arsip' : 'Ya, hapus showroom' }}"
-                                                    title="{{ $isArchivedShowroomList ? 'Hapus produk tanpa riwayat dari arsip' : 'Arsipkan showroom / hapus jika tanpa riwayat' }}"
-                                                    aria-label="{{ $isArchivedShowroomList ? 'Bersihkan data showroom arsip ' : 'Hapus showroom ' }}{{ $namaUser }}"
+                                                    data-confirm-title="Hapus akun showroom?"
+                                                    data-confirm-message="Akun showroom {{ $namaTampil }}, seluruh produk, foto, dokumen, chat, janji cek, ulasan, dan riwayat terkait akan dihapus permanen!"
+                                                    data-confirm-button="Ya, hapus permanen"
+                                                    title="Hapus Akun Showroom & Produk"
+                                                    aria-label="Hapus permanen showroom {{ $namaTampil }}"
                                                 @else
                                                     title="Hapus Data"
                                                     aria-label="Hapus data {{ $namaUser }}"
                                                 @endif
                                             >
-                                                <i class="fas {{ $isShowroomList ? 'fa-box-archive' : 'fa-trash' }}"></i>
+                                                <i class="fas fa-trash"></i>
                                             </button>
                                         </form>
-
-                                        @if ($isShowroomList)
-                                            <form
-                                                method="POST"
-                                                action="{{ route('backend.user.destroy', $row->id_user) }}"
-                                                style="display: inline-block; margin: 0;"
-                                            >
-                                                @method('delete')
-                                                @csrf
-                                                <input type="hidden" name="force" value="1">
-                                                @if ($isArchivedShowroomList)
-                                                    <input type="hidden" name="from_arsip" value="1">
-                                                @endif
-                                                <button
-                                                    type="submit"
-                                                    class="btn-action-delete show_confirm"
-                                                    data-konf-delete="{{ $namaTampil }}"
-                                                    data-confirm-title="Hapus permanen akun showroom?"
-                                                    data-confirm-message="Akun showroom {{ $namaTampil }}, seluruh produk, foto, dokumen, chat, janji cek, ulasan, dan riwayat transaksi terkait akan dihapus permanen!"
-                                                    data-confirm-button="Ya, hapus permanen"
-                                                    title="Hapus Permanen Showroom & Seluruh Produk"
-                                                    aria-label="Hapus permanen showroom {{ $namaTampil }}"
-                                                >
-                                                    <i class="fas fa-trash"></i>
-                                                </button>
-                                            </form>
-                                        @endif
                                     </div>
                                 </td>
                             </tr>

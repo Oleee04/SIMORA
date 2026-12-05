@@ -241,7 +241,7 @@ class DeletionFeaturesTest extends TestCase
         ]);
 
         $this->actingAs($admin)
-            ->delete(route('backend.user.destroy', $showroom->id_user), ['force' => 1])
+            ->delete(route('backend.user.destroy', $showroom->id_user))
             ->assertRedirect(route('backend.showroom.index'))
             ->assertSessionHas('success');
 
@@ -261,19 +261,6 @@ class DeletionFeaturesTest extends TestCase
         $this->assertFileDoesNotExist($coverPath);
         $this->assertFileDoesNotExist($galleryPath);
         $this->assertFalse(Storage::disk('local')->exists($docPath));
-    }
-
-    public function test_admin_can_restore_archived_showroom(): void
-    {
-        $admin = $this->makeUser('0');
-        $showroom = $this->makeUser('4', 0, false);
-
-        $this->actingAs($admin)
-            ->post(route('backend.showroom.restore', $showroom->id_user))
-            ->assertRedirect(route('backend.showroom.index', ['arsip' => 1]))
-            ->assertSessionHas('success');
-
-        $this->assertSame(1, (int) $showroom->fresh()->status);
     }
 
     public function test_admin_delete_customer_removes_both_customer_and_user_account(): void
@@ -409,11 +396,11 @@ class DeletionFeaturesTest extends TestCase
             'slug' => 'showroom-render-' . strtolower($showroom->id_user),
             'kontak_wa' => '081234567890',
         ]);
-        $archivedShowroom = $this->makeUser('4', 0, false);
+        $inactiveShowroom = $this->makeUser('4', 0, false);
         ShowroomProfile::create([
-            'id_user' => $archivedShowroom->id_user,
-            'nama_showroom' => 'Showroom Arsip Render',
-            'slug' => 'showroom-arsip-' . strtolower($archivedShowroom->id_user),
+            'id_user' => $inactiveShowroom->id_user,
+            'nama_showroom' => 'Showroom Nonaktif Render',
+            'slug' => 'showroom-nonaktif-' . strtolower($inactiveShowroom->id_user),
             'kontak_wa' => '081234567891',
         ]);
         $buyer = $this->makeUser('2');
@@ -426,16 +413,14 @@ class DeletionFeaturesTest extends TestCase
 
         $this->actingAs($admin)->get(route('backend.showroom.index'))
             ->assertOk()
-            ->assertSee('Hapus Permanen Showroom', false);
-
-        $this->actingAs($admin)->get(route('backend.showroom.index', ['arsip' => 1]))
-            ->assertOk()
-            ->assertSee('Pulihkan Showroom', false)
-            ->assertSee('Hapus Permanen Showroom', false);
+            ->assertSee('Hapus Akun Showroom', false)
+            ->assertSee($inactiveShowroom->id_user)
+            ->assertSee('Showroom Nonaktif')
+            ->assertDontSee('Arsip Showroom');
 
         $this->actingAs($admin)->get(route('backend.user.show', $showroom->id_user))
             ->assertOk()
-            ->assertSee('Hapus Permanen');
+            ->assertSee('Hapus Showroom');
 
         $this->actingAs($admin)->get(route('backend.customer.show', $customer->id_customer))
             ->assertOk()

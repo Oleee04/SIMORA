@@ -57,8 +57,6 @@ Route::post('backend/logout', [LoginController::class, 'logout'])
 Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::get('backend/showroom', [UserController::class, 'showrooms'])
         ->name('backend.showroom.index');
-    Route::post('backend/showroom/{id}/restore', [UserController::class, 'restoreShowroom'])
-        ->name('backend.showroom.restore');
 
     Route::resource('backend/user', UserController::class, ['as' => 'backend']);
 

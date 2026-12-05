@@ -56,7 +56,7 @@ class AdminUserShowTest extends TestCase
             ->assertSee('Profil Showroom');
     }
 
-    public function test_admin_can_archive_showroom_with_order_history_and_delete_unordered_products(): void
+    public function test_admin_can_permanently_delete_showroom_with_order_history_and_products(): void
     {
         $admin = User::create([
             'nama' => 'Admin Delete Showroom',
@@ -139,27 +139,19 @@ class AdminUserShowTest extends TestCase
         $this->actingAs($admin)
             ->get(route('backend.showroom.index'))
             ->assertOk()
-            ->assertSee('data-confirm-title="Hapus showroom dari daftar aktif?"', false);
+            ->assertSee('data-confirm-title="Hapus akun showroom?"', false)
+            ->assertDontSee('Arsip Showroom');
 
         $this->actingAs($admin)
             ->delete(route('backend.user.destroy', $showroom->id_user))
             ->assertRedirect(route('backend.showroom.index'))
             ->assertSessionHas('success');
 
-        $this->assertDatabaseHas('user', [
-            'id_user' => $showroom->id_user,
-            'status' => 0,
-            'is_verified' => 0,
-        ]);
-        $this->assertDatabaseHas('showroom_profiles', ['id_user' => $showroom->id_user]);
-        $this->assertDatabaseHas('produk', ['id_produk' => $product->id_produk]);
+        $this->assertDatabaseMissing('user', ['id_user' => $showroom->id_user]);
+        $this->assertDatabaseMissing('showroom_profiles', ['id_user' => $showroom->id_user]);
+        $this->assertDatabaseMissing('produk', ['id_produk' => $product->id_produk]);
         $this->assertDatabaseMissing('produk', ['id_produk' => $unorderedProduct->id_produk]);
-        $this->assertSame('Ditolak', $product->fresh()->status_iklan);
-        $this->assertFalse($product->fresh()->isVisibleToPublic());
-        $this->assertDatabaseHas('order_item', [
-            'id_orderItem' => $orderItem->id_orderItem,
-            'id_produk' => $product->id_produk,
-        ]);
+        $this->assertDatabaseMissing('order_item', ['id_orderItem' => $orderItem->id_orderItem]);
         $this->get(route('penjual.profil', $showroom->id_user))->assertNotFound();
         $this->actingAs($buyer)
             ->get(route('produk.detail', $product->id_produk))
@@ -168,10 +160,6 @@ class AdminUserShowTest extends TestCase
             ->get(route('backend.showroom.index'))
             ->assertOk()
             ->assertDontSee($showroom->id_user);
-        $this->get(route('backend.showroom.index', ['arsip' => 1]))
-            ->assertOk()
-            ->assertSee($showroom->id_user)
-            ->assertSee('Diarsipkan');
     }
 
     public function test_admin_can_permanently_delete_showroom_without_history(): void
