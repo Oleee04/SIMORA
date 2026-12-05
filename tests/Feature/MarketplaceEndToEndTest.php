@@ -687,6 +687,11 @@ class MarketplaceEndToEndTest extends TestCase
         $this->assertSame('tunai', $order->payment->metode);
         $this->assertSame('', $order->payment->no_invoice);
 
+        $this->actingAs($seller)
+            ->get(route('penjual.pesanan.index'))
+            ->assertOk()
+            ->assertSee('Konfirmasi Pembayaran Diterima');
+
         $this->actingAs($customer)
             ->postJson(route('order.updatePaymentMethod', $order->id_order), ['metode' => 'TuNaI'])
             ->assertStatus(422);
@@ -741,6 +746,64 @@ class MarketplaceEndToEndTest extends TestCase
         $this->assertNull($order->fresh()->escrow_released_at);
         $this->assertSame(0.0, (float) $profile->fresh()->saldo_tersedia);
         $this->assertSame(0, SaldoLedger::where('id_order', $order->id_order)->count());
+    }
+
+    public function test_showroom_order_page_explains_pending_and_expired_orders(): void
+    {
+        [$seller] = $this->makeShowroomWithProfile();
+        [$customer, $custRow] = $this->makeCustomerUser();
+        $pendingUnit = $this->makeProduk($seller);
+        $expiredUnit = $this->makeProduk($seller);
+
+        foreach ([
+            [
+                'id' => 'PN' . random_int(1000, 9999),
+                'unit' => $pendingUnit,
+                'status' => 'Menunggu Pembayaran',
+                'order_status' => 'pending',
+                'payment_status' => 'pending',
+                'expired_at' => now()->addDay(),
+            ],
+            [
+                'id' => 'EX' . random_int(1000, 9999),
+                'unit' => $expiredUnit,
+                'status' => 'Kedaluwarsa',
+                'order_status' => 'canceled',
+                'payment_status' => 'expired',
+                'expired_at' => now()->subDay(),
+            ],
+        ] as $fixture) {
+            Order::create([
+                'id_order' => $fixture['id'],
+                'id_customer' => $custRow->id_customer,
+                'id_user' => $customer->id_user,
+                'penjual_id' => $seller->id_user,
+                'subtotal' => $fixture['unit']->harga,
+                'total' => $fixture['unit']->harga,
+                'status' => $fixture['order_status'],
+                'status_transaksi' => $fixture['status'],
+                'expired_at' => $fixture['expired_at'],
+            ]);
+            OrderItem::create([
+                'id_order' => $fixture['id'],
+                'id_produk' => $fixture['unit']->id_produk,
+                'quantity' => 1,
+                'harga' => $fixture['unit']->harga,
+            ]);
+            Payment::create([
+                'id_order' => $fixture['id'],
+                'metode' => 'midtrans',
+                'status' => $fixture['payment_status'],
+                'no_invoice' => $fixture['id'] . '-' . time(),
+                'snap_token' => 'dummy-token',
+            ]);
+        }
+
+        $this->actingAs($seller)
+            ->get(route('penjual.pesanan.index'))
+            ->assertOk()
+            ->assertSee('Menunggu pembayaran pelanggan. Aksi serah terima tersedia setelah pembayaran berhasil.')
+            ->assertSee('Pesanan kedaluwarsa dan tidak dapat diproses.');
     }
 
     public function test_topsis_service_formula_remains_intact(): void

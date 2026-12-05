@@ -73,6 +73,10 @@
                                 </form>
                             @elseif ($st === 'Serah Terima')
                                 <span style="font-size:12px;color:#b45309;font-weight:700;">Menunggu konfirmasi pembeli</span>
+                            @elseif ($st === 'Menunggu Pembayaran')
+                                <span style="font-size:12px;color:var(--muted);">Menunggu pembayaran pelanggan. Aksi serah terima tersedia setelah pembayaran berhasil.</span>
+                            @elseif ($st === 'Kedaluwarsa')
+                                <span style="font-size:12px;color:#b91c1c;font-weight:700;">Pesanan kedaluwarsa dan tidak dapat diproses.</span>
                             @else
                                 <span style="font-size:12px;color:var(--muted);">-</span>
                             @endif
