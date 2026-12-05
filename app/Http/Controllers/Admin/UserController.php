@@ -302,26 +302,47 @@ class UserController extends Controller
     public function destroy(string $id)
     {
         $user = User::findOrFail($id);
+        $redirectRoute = $user->isPenjual() ? 'backend.showroom.index' : 'backend.user.index';
 
         if ($user->id_user === auth()->user()->id_user) {
-            return redirect()->route('backend.user.index')
+            return redirect()->route($redirectRoute)
                 ->with('error', 'Anda tidak dapat menghapus akun Anda sendiri.');
         }
 
         // Proteksi Minimal 1 Admin Aktif
         if ($user->isAdmin() && User::activeAdminCount($user->id_user) < 1) {
-            return redirect()->route('backend.user.index')
+            return redirect()->route($redirectRoute)
                 ->with('error', 'Gagal menghapus: Platform wajib memiliki minimal 1 akun Admin yang aktif.');
         }
 
-        if (!empty($user->foto)) {
-            $oldImagePath = public_path('storage/img-user/') . $user->foto;
-            if (is_file($oldImagePath)) {
-                @unlink($oldImagePath);
+        if ($user->produk()->exists()) {
+            return redirect()->route($redirectRoute)
+                ->with('error', 'Akun tidak dapat dihapus karena masih memiliki produk. Hapus produk yang dapat dihapus terlebih dahulu; produk dengan riwayat transaksi harus tetap dipertahankan.');
+        }
+
+        $fotoPath = !empty($user->foto)
+            ? public_path('storage/img-user/') . $user->foto
+            : null;
+        $showroomProfile = $user->isPenjual() ? $user->showroomProfile : null;
+        $logoPath = $showroomProfile && !empty($showroomProfile->logo)
+            ? public_path('storage/img-showroom/') . $showroomProfile->logo
+            : null;
+
+        DB::transaction(function () use ($user, $showroomProfile) {
+            if ($showroomProfile) {
+                $showroomProfile->delete();
+            }
+
+            $user->delete();
+        });
+
+        foreach ([$fotoPath, $logoPath] as $path) {
+            if ($path !== null && is_file($path)) {
+                @unlink($path);
             }
         }
-        $user->delete();
-        return redirect()->route('backend.user.index')->with('success', 'Data berhasil dihapus');
+
+        return redirect()->route($redirectRoute)->with('success', 'Data berhasil dihapus');
     }
 
     /**
