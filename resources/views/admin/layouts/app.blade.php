@@ -1654,22 +1654,27 @@
             if (!form.length) return;
 
             var konfdelete = $(this).data('konf-delete') || 'data ini';
+            var confirmTitle = $(this).data('confirm-title') || 'Konfirmasi Hapus Data?';
+            var confirmMessage = $(this).data('confirm-message');
+            var confirmButton = $(this).data('confirm-button') || 'Ya, hapus';
 
             if (typeof Swal === 'undefined') {
-                if (window.confirm('Yakin ingin menghapus ' + konfdelete + '?')) {
+                if (window.confirm(confirmMessage || 'Yakin ingin menghapus ' + konfdelete + '?')) {
                     form[0].submit();
                 }
                 return;
             }
 
             Swal.fire({
-                title: 'Konfirmasi Hapus Data?',
-                html: 'Data yang dihapus <strong>' + $('<div>').text(konfdelete).html() + '</strong> tidak dapat dikembalikan!',
+                title: confirmTitle,
+                html: confirmMessage
+                    ? $('<div>').text(confirmMessage).html()
+                    : 'Data yang dihapus <strong>' + $('<div>').text(konfdelete).html() + '</strong> tidak dapat dikembalikan!',
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonColor: '#dc2626',
                 cancelButtonColor: '#6b7280',
-                confirmButtonText: 'Ya, hapus',
+                confirmButtonText: confirmButton,
                 cancelButtonText: 'Batal'
             }).then(function(result) {
                 if (result.isConfirmed || result.value) {

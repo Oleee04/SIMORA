@@ -93,7 +93,9 @@ class MarketplaceInteraksiController extends Controller
     // ---------- PROFIL PUBLIK PENJUAL & ULASAN ----------
     public function profilPenjual(string $id_user)
     {
-        $penjual = User::where('id_user', $id_user)->firstOrFail();
+        $penjual = User::where('id_user', $id_user)
+            ->where('status', 1)
+            ->firstOrFail();
 
         $iklanAktif = Produk::tayang()
             ->where('id_user', $penjual->id_user)

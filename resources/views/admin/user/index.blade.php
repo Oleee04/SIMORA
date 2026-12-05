@@ -784,7 +784,11 @@
                                     @else
                                         <span class="badge-status badge-status-nonactive">Tidak diketahui</span>
                                     @endif
-                                    @if ($isShowroomList && $row->is_verified)
+                                    @if ($isShowroomList && (int) $row->status === 0)
+                                        <span class="badge-status badge-status-nonactive" style="margin-left:4px;">
+                                            Showroom Nonaktif
+                                        </span>
+                                    @elseif ($isShowroomList && $row->is_verified)
                                         <span class="badge-status badge-status-active" style="margin-left:4px;">
                                             <i class="fas fa-check-circle"></i> Verified
                                         </span>
@@ -839,9 +843,18 @@
                                                 type="submit"
                                                 class="btn-action-delete show_confirm"
                                                 data-konf-delete="{{ $namaUser }}"
-                                                title="Hapus Data"
+                                                @if ($isShowroomList)
+                                                    data-confirm-title="Nonaktifkan showroom?"
+                                                    data-confirm-message="Akun akan diblokir dan semua produk disembunyikan. Data serta riwayat transaksi tetap disimpan."
+                                                    data-confirm-button="Ya, nonaktifkan"
+                                                    title="Blokir showroom dan sembunyikan produk"
+                                                    aria-label="Blokir showroom {{ $namaUser }} dan sembunyikan produknya"
+                                                @else
+                                                    title="Hapus Data"
+                                                    aria-label="Hapus data {{ $namaUser }}"
+                                                @endif
                                             >
-                                                <i class="fas fa-trash"></i>
+                                                <i class="fas {{ $isShowroomList ? 'fa-user-slash' : 'fa-trash' }}"></i>
                                             </button>
                                         </form>
                                     </div>

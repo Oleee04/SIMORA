@@ -315,6 +315,23 @@ class UserController extends Controller
                 ->with('error', 'Gagal menghapus: Platform wajib memiliki minimal 1 akun Admin yang aktif.');
         }
 
+        if ($user->isPenjual()) {
+            $produkCount = $user->produk()->count();
+
+            DB::transaction(function () use ($user) {
+                $user->produk()->update(['status_iklan' => 'Ditolak']);
+                $user->update([
+                    'status' => 0,
+                    'is_verified' => false,
+                ]);
+            });
+
+            return redirect()->route($redirectRoute)->with(
+                'success',
+                'Showroom dinonaktifkan. ' . $produkCount . ' produk disembunyikan; seluruh data dan riwayat transaksi tetap disimpan.'
+            );
+        }
+
         if ($user->produk()->exists()) {
             return redirect()->route($redirectRoute)
                 ->with('error', 'Akun tidak dapat dihapus karena masih memiliki produk. Hapus produk yang dapat dihapus terlebih dahulu; produk dengan riwayat transaksi harus tetap dipertahankan.');
@@ -323,23 +340,13 @@ class UserController extends Controller
         $fotoPath = !empty($user->foto)
             ? public_path('storage/img-user/') . $user->foto
             : null;
-        $showroomProfile = $user->isPenjual() ? $user->showroomProfile : null;
-        $logoPath = $showroomProfile && !empty($showroomProfile->logo)
-            ? public_path('storage/img-showroom/') . $showroomProfile->logo
-            : null;
 
-        DB::transaction(function () use ($user, $showroomProfile) {
-            if ($showroomProfile) {
-                $showroomProfile->delete();
-            }
-
+        DB::transaction(function () use ($user) {
             $user->delete();
         });
 
-        foreach ([$fotoPath, $logoPath] as $path) {
-            if ($path !== null && is_file($path)) {
-                @unlink($path);
-            }
+        if ($fotoPath !== null && is_file($fotoPath)) {
+            @unlink($fotoPath);
         }
 
         return redirect()->route($redirectRoute)->with('success', 'Data berhasil dihapus');

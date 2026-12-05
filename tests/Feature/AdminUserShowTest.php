@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\Customer;
+use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\Produk;
 use App\Models\ShowroomProfile;
 use App\Models\User;
@@ -53,7 +56,7 @@ class AdminUserShowTest extends TestCase
             ->assertSee('Profil Showroom');
     }
 
-    public function test_admin_cannot_delete_showroom_while_it_has_products(): void
+    public function test_admin_can_suspend_showroom_with_products_and_preserve_order_history(): void
     {
         $admin = User::create([
             'nama' => 'Admin Delete Showroom',
@@ -71,10 +74,30 @@ class AdminUserShowTest extends TestCase
             'password' => Hash::make('Password123!'),
             'hp' => '081234567891',
         ]);
+        ShowroomProfile::create([
+            'id_user' => $showroom->id_user,
+            'nama_showroom' => $showroom->nama,
+            'slug' => 'showroom-products-' . strtolower($showroom->id_user) . '-' . uniqid(),
+            'kontak_wa' => $showroom->hp,
+        ]);
+        $buyer = User::create([
+            'nama' => 'Buyer Order History',
+            'email' => 'buyer_order_history_' . uniqid() . '@simora.test',
+            'role' => '2',
+            'status' => 1,
+            'password' => Hash::make('Password123!'),
+            'hp' => '081234567892',
+        ]);
+        $customer = Customer::create([
+            'id_customer' => 'CS' . random_int(100, 999),
+            'id_user' => $buyer->id_user,
+            'alamat' => 'Alamat pembeli test',
+        ]);
         $product = Produk::create([
             'id_produk' => 'P' . random_int(10000, 99999),
             'id_user' => $showroom->id_user,
             'jenis_iklan' => 'Showroom',
+            'nama_penjual' => $showroom->nama,
             'nama_motor' => 'Honda Vario Test',
             'merk' => 'Honda',
             'tahun' => 2023,
@@ -82,18 +105,57 @@ class AdminUserShowTest extends TestCase
             'kondisi' => 'Baik',
             'harga' => 22000000,
             'status' => 'Tersedia',
+            'status_iklan' => 'Tayang',
         ]);
+        $order = Order::create([
+            'id_order' => 'O' . random_int(10000, 99999),
+            'id_customer' => $customer->id_customer,
+            'id_user' => $showroom->id_user,
+            'subtotal' => 22000000,
+            'total' => 22000000,
+            'status' => 'completed',
+        ]);
+        $orderItem = OrderItem::create([
+            'id_order' => $order->id_order,
+            'id_produk' => $product->id_produk,
+            'quantity' => 1,
+            'harga' => 22000000,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('backend.showroom.index'))
+            ->assertOk()
+            ->assertSee('data-confirm-title="Nonaktifkan showroom?"', false);
 
         $this->actingAs($admin)
             ->delete(route('backend.user.destroy', $showroom->id_user))
             ->assertRedirect(route('backend.showroom.index'))
-            ->assertSessionHas('error');
+            ->assertSessionHas('success');
 
-        $this->assertDatabaseHas('user', ['id_user' => $showroom->id_user]);
+        $this->assertDatabaseHas('user', [
+            'id_user' => $showroom->id_user,
+            'status' => 0,
+            'is_verified' => 0,
+        ]);
+        $this->assertDatabaseHas('showroom_profiles', ['id_user' => $showroom->id_user]);
+        $this->actingAs($admin)
+            ->get(route('backend.showroom.index'))
+            ->assertOk()
+            ->assertSee('Showroom Nonaktif');
         $this->assertDatabaseHas('produk', ['id_produk' => $product->id_produk]);
+        $this->assertSame('Ditolak', $product->fresh()->status_iklan);
+        $this->assertFalse($product->fresh()->isVisibleToPublic());
+        $this->assertDatabaseHas('order_item', [
+            'id_orderItem' => $orderItem->id_orderItem,
+            'id_produk' => $product->id_produk,
+        ]);
+        $this->get(route('penjual.profil', $showroom->id_user))->assertNotFound();
+        $this->actingAs($buyer)
+            ->get(route('produk.detail', $product->id_produk))
+            ->assertNotFound();
     }
 
-    public function test_admin_can_delete_empty_showroom_and_its_profile(): void
+    public function test_admin_can_suspend_empty_showroom_without_deleting_its_profile(): void
     {
         $admin = User::create([
             'nama' => 'Admin Delete Empty Showroom',
@@ -123,7 +185,11 @@ class AdminUserShowTest extends TestCase
             ->assertRedirect(route('backend.showroom.index'))
             ->assertSessionHas('success');
 
-        $this->assertDatabaseMissing('user', ['id_user' => $showroom->id_user]);
-        $this->assertDatabaseMissing('showroom_profiles', ['id_user' => $showroom->id_user]);
+        $this->assertDatabaseHas('user', [
+            'id_user' => $showroom->id_user,
+            'status' => 0,
+            'is_verified' => 0,
+        ]);
+        $this->assertDatabaseHas('showroom_profiles', ['id_user' => $showroom->id_user]);
     }
 }
