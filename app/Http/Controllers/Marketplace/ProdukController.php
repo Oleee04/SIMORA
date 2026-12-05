@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Helpers\ImageHelper;
 use App\Models\FotoProduk;
 use App\Exports\ProdukExport;
+use App\Services\AccountDeletionService;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -22,6 +23,9 @@ use Illuminate\Support\Facades\Log;
 
 class ProdukController extends Controller
 {
+    public function __construct(private readonly AccountDeletionService $deletionService)
+    {
+    }
     public function index(Request $request)
     {
         $q = trim((string) $request->query('q', ''));
@@ -565,49 +569,59 @@ class ProdukController extends Controller
             ->with('success', 'Data berhasil diperbaharui');
     }
 
-    public function destroy(string $id)
+    public function destroy(Request $request, string $id)
     {
         $produk = Produk::findOrFail($id);
-        if (OrderItem::where('id_produk', $id)->exists()) {
-            return redirect()->route('backend.produk.index')
-                ->with('error', 'Produk memiliki riwayat pesanan sehingga tidak dapat dihapus.');
+        $force = $request->boolean('force');
+        $redirectRoute = str_contains((string) url()->previous(), 'review-iklan')
+            ? 'backend.review.index'
+            : 'backend.produk.index';
+
+        $result = $this->deletionService->deleteProduct($produk, $force);
+        if (!$result['deleted']) {
+            return redirect()->route($redirectRoute)
+                ->with('error', $result['reason'] ?? 'Produk tidak dapat dihapus.');
         }
 
-        $dir = public_path('storage/img-produk/');
+        return redirect()->route($redirectRoute)
+            ->with('success', $force
+                ? 'Produk "' . $produk->nama_motor . '" dan seluruh riwayat terkait berhasil dihapus permanen.'
+                : 'Data berhasil dihapus');
+    }
 
-        if (!empty($produk->foto)) {
-            $oldFiles = [
-                $produk->foto,
-                'thumb_lg_' . $produk->foto,
-                'thumb_md_' . $produk->foto,
-                'thumb_sm_' . $produk->foto
-            ];
+    public function bulkDestroy(Request $request)
+    {
+        $validated = $request->validate([
+            'ids' => 'required|array|min:1',
+            'ids.*' => 'string',
+            'force' => 'nullable|boolean',
+        ], [
+            'ids.required' => 'Pilih minimal satu produk untuk dihapus.',
+            'ids.min' => 'Pilih minimal satu produk untuk dihapus.',
+        ]);
 
-            foreach ($oldFiles as $file) {
-                $path = $dir . $file;
+        $force = $request->boolean('force');
+        $deletedCount = 0;
+        $skippedCount = 0;
 
-                if (is_file($path)) {
-                    @unlink($path);
-                }
+        $products = Produk::whereIn('id_produk', $validated['ids'])->get();
+        foreach ($products as $produk) {
+            $res = $this->deletionService->deleteProduct($produk, $force);
+            if ($res['deleted']) {
+                $deletedCount++;
+            } else {
+                $skippedCount++;
             }
         }
 
-        FotoProduk::where('id_produk', $id)->each(function ($foto) use ($dir) {
-            if (!empty($foto->foto)) {
-                $fotoPath = $dir . $foto->foto;
+        $message = "{$deletedCount} produk berhasil dihapus.";
+        if ($skippedCount > 0) {
+            $message .= " {$skippedCount} produk dilewati karena memiliki riwayat pesanan.";
+        }
 
-                if (is_file($fotoPath)) {
-                    @unlink($fotoPath);
-                }
-            }
+        $type = $deletedCount > 0 ? 'success' : 'error';
 
-            $foto->delete();
-        });
-
-        $produk->delete();
-
-        return redirect()->route('backend.produk.index')
-            ->with('success', 'Data berhasil dihapus');
+        return redirect()->route('backend.produk.index')->with($type, $message);
     }
 
     public function storeFoto(Request $request)

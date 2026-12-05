@@ -699,6 +699,45 @@
         </div>
     </form>
 
+    <div class="account-card" style="margin-top:22px;border-color:var(--ap-red-border);">
+        <div class="form-section">
+            <div class="form-title-wrap" style="margin-bottom:16px;">
+                <h3 class="form-title" style="color:#e11d2e !important;">Hapus Akun Saya</h3>
+                <p class="form-desc">
+                    Menghapus akun akan menghapus permanen profil, daftar favorit, pencarian tersimpan, dan riwayat chat Anda. Pastikan tidak ada transaksi aktif sebelum melanjutkan.
+                </p>
+            </div>
+
+            <form action="{{ route('customer.akun.destroy', ['id_user' => $edit->user->id_user]) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus akun Anda secara permanen? Tindakan ini tidak dapat dibatalkan.');">
+                @csrf
+                @method('DELETE')
+
+                <div class="form-grid">
+                    <div class="form-group-modern full">
+                        <label class="form-label-modern">Ketik <strong>HAPUS</strong> untuk konfirmasi penghapusan akun</label>
+                        <input
+                            type="text"
+                            name="confirmation"
+                            class="form-control-modern"
+                            placeholder="HAPUS"
+                            required
+                        >
+                        @error('confirmation')
+                            <span class="invalid-feedback-account">{{ $message }}</span>
+                        @enderror
+                    </div>
+                </div>
+
+                <div class="form-actions" style="margin-top:18px;padding-top:16px;">
+                    <p class="form-note">Akun yang sudah dihapus tidak dapat dipulihkan kembali.</p>
+                    <button type="submit" class="btn-save-account" style="background:#991b1b;">
+                        Hapus Akun Permanen
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
 </div>
 
 <script>

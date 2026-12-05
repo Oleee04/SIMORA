@@ -10,22 +10,28 @@ use App\Models\JanjiCek;
 use App\Models\Merk;
 use App\Models\Notifikasi;
 use App\Models\Order;
+use App\Models\PencairanDana;
 use App\Models\Percakapan;
 use App\Models\Pesan;
 use App\Models\Produk;
 use App\Models\ShowroomProfile;
 use App\Models\Ulasan;
 use App\Models\UlasanPenjual;
+use App\Services\AccountDeletionService;
 use App\Services\FileSecurityService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class PenjualController extends Controller
 {
+    public function __construct(private readonly AccountDeletionService $deletionService)
+    {
+    }
     private function getOrCreateProfile(): ShowroomProfile
     {
         $user = Auth::user();
@@ -188,6 +194,55 @@ class PenjualController extends Controller
         ]);
 
         return redirect()->route('penjual.showroom.profil')->with('success', 'Profil showroom berhasil diperbarui.');
+    }
+
+    public function destroyAkun(Request $request)
+    {
+        $user = Auth::user();
+        $profile = $this->getOrCreateProfile();
+
+        $validated = $request->validate([
+            'password' => 'required|string',
+            'confirmation' => 'required|in:HAPUS',
+        ], [
+            'password.required' => 'Masukkan password akun showroom untuk konfirmasi.',
+            'confirmation.required' => 'Ketik HAPUS untuk mengonfirmasi penghapusan akun.',
+            'confirmation.in' => 'Ketik HAPUS dengan huruf kapital untuk mengonfirmasi penghapusan akun.',
+        ]);
+
+        if (!Hash::check($validated['password'], $user->password)) {
+            return redirect()->back()
+                ->withErrors(['password' => 'Password yang Anda masukkan tidak sesuai.']);
+        }
+
+        $hasActiveEscrow = Order::where(function ($q) use ($user) {
+            $q->where('penjual_id', $user->id_user)
+                ->orWhereHas('orderItems.produk', fn ($pq) => $pq->where('id_user', $user->id_user));
+        })->where(function ($q) {
+            $q->whereIn('status', ['paid', 'shipped'])
+                ->orWhereIn('status_transaksi', ['Dibayar', 'Serah Terima', 'Sengketa']);
+        })->exists();
+
+        $hasPendingPayout = PencairanDana::where('id_user', $user->id_user)
+            ->where('status', 'menunggu')
+            ->exists();
+
+        if ($hasActiveEscrow || $hasPendingPayout || (float) $profile->saldo_ditahan > 0 || (float) $profile->saldo_tersedia > 0) {
+            return redirect()->back()
+                ->with('error', 'Akun showroom belum dapat dihapus karena masih memiliki pesanan aktif, sengketa, pengajuan pencairan menunggu, atau saldo tersisa.');
+        }
+
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        $removal = $this->deletionService->removeShowroom($user, false);
+
+        $message = $removal['accountHasHistory']
+            ? 'Akun showroom Anda telah dinonaktifkan/diarsipkan dan seluruh produk non-transaksi dihapus.'
+            : 'Akun showroom dan seluruh produk Anda berhasil dihapus permanen.';
+
+        return redirect()->route('beranda')->with('success', $message);
     }
 
     /**
@@ -620,40 +675,13 @@ class PenjualController extends Controller
                 ->with('error', 'Unit berstatus Dipesan atau Terjual tidak dapat dihapus.');
         }
 
-        if (\App\Models\OrderItem::where('id_produk', $produk->id_produk)->exists()) {
+        $namaMotor = $produk->nama_motor;
+        $result = $this->deletionService->deleteProduct($produk, false);
+
+        if (!$result['deleted']) {
             return redirect()->route('penjual.produk.index')
                 ->with('error', 'Unit motor ini sudah memiliki riwayat pesanan sehingga tidak dapat dihapus.');
         }
-
-        $dir = public_path('storage/img-produk/');
-        if (!empty($produk->foto)) {
-            foreach ([$produk->foto, 'thumb_lg_' . $produk->foto, 'thumb_md_' . $produk->foto, 'thumb_sm_' . $produk->foto] as $f) {
-                if (is_file($dir . $f)) {
-                    @unlink($dir . $f);
-                }
-            }
-        }
-
-        FotoProduk::where('id_produk', $produk->id_produk)->each(function ($foto) use ($dir) {
-            if (!empty($foto->foto) && is_file($dir . $foto->foto)) {
-                @unlink($dir . $foto->foto);
-            }
-            $foto->delete();
-        });
-
-        if (!empty($produk->dokumen_surat)) {
-            \Illuminate\Support\Facades\Storage::disk('local')->delete($produk->dokumen_surat);
-        }
-
-        if (!empty($produk->model_3d) && str_starts_with($produk->model_3d, 'uploads/')) {
-            $modelPath = public_path('models/' . $produk->model_3d);
-            if (is_file($modelPath)) {
-                @unlink($modelPath);
-            }
-        }
-
-        $namaMotor = $produk->nama_motor;
-        $produk->delete();
 
         return redirect()->route('penjual.produk.index')
             ->with('success', 'Unit motor "' . $namaMotor . '" berhasil dihapus.');

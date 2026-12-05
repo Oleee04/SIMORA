@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 
 use Illuminate\Http\Request;
 use App\Models\Customer;
+use App\Models\Order;
 use App\Models\User;
+use App\Services\AccountDeletionService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Laravel\Socialite\Facades\Socialite;
@@ -15,6 +17,9 @@ use App\Helpers\ImageHelper;
 
 class CustomerController extends Controller
 {
+    public function __construct(private readonly AccountDeletionService $deletionService)
+    {
+    }
     public function index()
     {
         $customer = Customer::with('user')
@@ -238,16 +243,55 @@ class CustomerController extends Controller
     
     public function destroy(string $id_customer)
     {
-        $customer = Customer::where('id_customer', $id_customer)->first();
+        $customer = Customer::with('user')->where('id_customer', $id_customer)->first();
 
         if (!$customer) {
             return redirect()->back()->with('error', 'Customer tidak ditemukan.');
         }
 
-        $customer->delete();
+        $this->deletionService->deleteCustomer($customer);
 
         return redirect()->route('backend.customer.index')
-                        ->with('success', 'Pelanggan berhasil dihapus.');
+                        ->with('success', 'Akun pelanggan dan seluruh data terkait berhasil dihapus.');
+    }
+
+    public function destroyOwnAccount(Request $request, string $id_user)
+    {
+        $authUser = Auth::user();
+        if (!$authUser || $id_user !== $authUser->id_user) {
+            abort(403, 'Anda tidak berhak menghapus akun ini.');
+        }
+
+        $request->validate([
+            'confirmation' => 'required|in:HAPUS',
+        ], [
+            'confirmation.required' => 'Ketik HAPUS untuk mengonfirmasi penghapusan akun.',
+            'confirmation.in' => 'Ketik HAPUS dengan huruf kapital untuk mengonfirmasi penghapusan akun.',
+        ]);
+
+        $customer = Customer::where('id_user', $authUser->id_user)->firstOrFail();
+
+        $hasActiveOrder = Order::where(function ($q) use ($authUser, $customer) {
+            $q->where('id_user', $authUser->id_user)
+                ->orWhere('id_customer', $customer->id_customer);
+        })->where(function ($q) {
+            $q->whereIn('status', ['paid', 'shipped'])
+                ->orWhereIn('status_transaksi', ['Dibayar', 'Serah Terima', 'Sengketa']);
+        })->exists();
+
+        if ($hasActiveOrder) {
+            return redirect()->back()
+                ->with('msgError', 'Akun tidak dapat dihapus karena masih memiliki transaksi aktif/sengketa yang belum selesai.');
+        }
+
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        $this->deletionService->deleteCustomer($customer);
+
+        return redirect()->route('beranda')
+            ->with('success', 'Akun customer Anda berhasil dihapus permanen.');
     }
     public function show(string $id)
     {

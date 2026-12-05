@@ -57,6 +57,8 @@ Route::post('backend/logout', [LoginController::class, 'logout'])
 Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::get('backend/showroom', [UserController::class, 'showrooms'])
         ->name('backend.showroom.index');
+    Route::post('backend/showroom/{id}/restore', [UserController::class, 'restoreShowroom'])
+        ->name('backend.showroom.restore');
 
     Route::resource('backend/user', UserController::class, ['as' => 'backend']);
 
@@ -165,6 +167,9 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::post('backend/produk/foto-showroom-tidak-tersedia', [ProdukController::class, 'destroyShowroomProductsWithoutPhotos'])
         ->name('backend.produk.delete_missing_photos');
 
+    Route::post('backend/produk/bulk-delete', [ProdukController::class, 'bulkDestroy'])
+        ->name('backend.produk.bulk_destroy');
+
     Route::resource('backend/produk', ProdukController::class, ['as' => 'backend']);
 
     // Route untuk Kelola Merk Motor (Admin)
@@ -253,6 +258,7 @@ Route::middleware(['auth', 'role:penjual'])->prefix('penjual')->name('penjual.')
     Route::get('/', [PenjualController::class, 'dashboard'])->name('dashboard');
     Route::get('/profil', [PenjualController::class, 'profil'])->name('showroom.profil');
     Route::put('/profil', [PenjualController::class, 'updateProfil'])->name('showroom.profil.update');
+    Route::delete('/profil', [PenjualController::class, 'destroyAkun'])->name('showroom.akun.destroy');
     Route::get('/rekening', [PenjualController::class, 'rekening'])->name('rekening');
     Route::put('/rekening', [PenjualController::class, 'updateRekening'])->name('rekening.update');
 
@@ -378,7 +384,10 @@ Route::middleware('is.customer')->group(function () {
     ->name('customer.akun'); 
 
     Route::put('/customer/updateakun/{id_user}', [CustomerController::class, 'updateAkun']) 
-        ->name('customer.updateakun'); 
+        ->name('customer.updateakun');
+
+    Route::delete('/customer/akun/{id_user}', [CustomerController::class, 'destroyOwnAccount'])
+        ->name('customer.akun.destroy');
  
     // Route keranjang belanja 
     Route::post('add-to-cart/{id}', [OrderController::class, 'addToCart'])

@@ -141,6 +141,19 @@
                             <a href="{{ route('backend.produk.show', $row->id_produk) }}" class="btn btn-sm btn-dark" title="Detail Unit">
                                 <i class="far fa-eye"></i>
                             </a>
+
+                            <form method="POST" action="{{ route('backend.produk.destroy', $row->id_produk) }}" class="d-inline">
+                                @csrf
+                                @method('DELETE')
+                                <button
+                                    type="submit"
+                                    class="btn btn-sm btn-danger show_confirm"
+                                    data-konf-delete="{{ $row->nama_motor }}"
+                                    title="Hapus Iklan / Unit Motor"
+                                >
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </form>
                         </td>
                     </tr>
                 @empty

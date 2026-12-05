@@ -95,9 +95,40 @@
             <a href="{{ route($backRoute) }}" class="btn btn-outline-secondary">
                 <i class="fas fa-arrow-left"></i> Kembali
             </a>
-            <a href="{{ route('backend.user.edit', $targetUser->id_user) }}" class="btn btn-danger">
-                <i class="fas fa-pen"></i> Ubah Data
-            </a>
+            @if (!$targetUser->isPenjual() || (int) $targetUser->status !== 0)
+                <a href="{{ route('backend.user.edit', $targetUser->id_user) }}" class="btn btn-danger">
+                    <i class="fas fa-pen"></i> Ubah Data
+                </a>
+            @endif
+            @if ($targetUser->isPenjual() && (int) $targetUser->status === 0)
+                <form method="POST" action="{{ route('backend.showroom.restore', $targetUser->id_user) }}" class="m-0">
+                    @csrf
+                    <button type="submit" class="btn btn-success">
+                        <i class="fas fa-rotate-left"></i> Pulihkan Showroom
+                    </button>
+                </form>
+            @endif
+            @if ($targetUser->id_user !== auth()->user()->id_user)
+                <form method="POST" action="{{ route('backend.user.destroy', $targetUser->id_user) }}" class="m-0">
+                    @csrf
+                    @method('DELETE')
+                    @if ($targetUser->isPenjual())
+                        <input type="hidden" name="force" value="1">
+                    @endif
+                    <button
+                        type="submit"
+                        class="btn btn-outline-danger show_confirm"
+                        data-konf-delete="{{ $targetUser->nama }}"
+                        @if ($targetUser->isPenjual())
+                            data-confirm-title="Hapus permanen akun showroom?"
+                            data-confirm-message="Akun showroom {{ $profile->nama_showroom ?? $targetUser->nama }}, seluruh produk, foto, dokumen, chat, dan riwayat terkait akan dihapus permanen!"
+                            data-confirm-button="Ya, hapus permanen"
+                        @endif
+                    >
+                        <i class="fas fa-trash"></i> {{ $targetUser->isPenjual() ? 'Hapus Permanen' : 'Hapus Akun' }}
+                    </button>
+                </form>
+            @endif
         </div>
     </div>
 

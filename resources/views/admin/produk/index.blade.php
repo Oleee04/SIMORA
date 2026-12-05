@@ -898,10 +898,39 @@
                 </form>
             </div>
 
+            <form id="bulkDeleteProdukForm" method="POST" action="{{ route('backend.produk.bulk_destroy') }}" style="display:none;padding:12px 20px;border-bottom:1px solid #e5e7eb;background:#fff5f5;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                @csrf
+                <div id="bulkDeleteHiddenInputs"></div>
+                <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+                    <strong style="font-size:13px;color:#b91c1c;"><span id="bulkSelectedCount">0</span> produk dipilih</strong>
+                    <label style="display:inline-flex;align-items:center;gap:6px;margin:0;font-size:12.5px;font-weight:600;color:#7f1d1d;cursor:pointer;">
+                        <input type="checkbox" name="force" value="1">
+                        Paksa hapus permanen (termasuk yang memiliki riwayat pesanan)
+                    </label>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <button type="button" id="cancelBulkSelectBtn" class="btn-outline-dark" style="min-height:36px;padding:6px 12px;font-size:12.5px;">Batal</button>
+                    <button
+                        type="submit"
+                        class="btn-primary-red show_confirm"
+                        style="min-height:36px;padding:6px 14px;font-size:12.5px;"
+                        data-konf-delete="produk terpilih"
+                        data-confirm-title="Hapus produk terpilih?"
+                        data-confirm-message="Produk yang dipilih beserta foto dan dokumen terkait akan dihapus."
+                        data-confirm-button="Ya, hapus terpilih"
+                    >
+                        <i class="fas fa-trash"></i> Hapus Terpilih
+                    </button>
+                </div>
+            </form>
+
             <div class="table-responsive">
                 <table id="produkTable" class="table produk-table">
                     <thead>
                         <tr>
+                            <th width="36" class="text-center">
+                                <input type="checkbox" id="selectAllProduk" title="Pilih semua di halaman ini" aria-label="Pilih semua produk">
+                            </th>
                             <th width="5%" class="text-center">No</th>
                             <th width="8%" class="text-center">Foto</th>
                             <th>Nama Motor</th>
@@ -920,6 +949,9 @@
                                 data-status="{{ $row->status }}"
                                 data-search="{{ strtolower($row->nama_motor . ' ' . $row->merk . ' ' . $row->tipe . ' ' . $row->tahun . ' ' . $row->kapasitas_mesin) }}"
                             >
+                                <td class="text-center">
+                                    <input type="checkbox" class="produk-select-checkbox" value="{{ $row->id_produk }}" aria-label="Pilih {{ $row->nama_motor }}">
+                                </td>
                                 <td class="text-center fw-700">
                                     {{ ($index->firstItem() ?? 1) + $loop->index }}
                                 </td>
@@ -1103,12 +1135,36 @@
                                                 <i class="fas fa-trash"></i>
                                             </button>
                                         </form>
+
+                                        @if (in_array($statusIklan, ['Dipesan', 'Terjual'], true) || $row->status === 'Terjual')
+                                            <form
+                                                method="POST"
+                                                action="{{ route('backend.produk.destroy', $row->id_produk) }}"
+                                                style="display:inline-block; margin:0;"
+                                            >
+                                                @csrf
+                                                @method('delete')
+                                                <input type="hidden" name="force" value="1">
+                                                <button
+                                                    type="submit"
+                                                    class="btn-action btn-delete show_confirm"
+                                                    style="background:#7f1d1d;color:#ffffff;border-color:#7f1d1d;"
+                                                    data-konf-delete="{{ $row->nama_motor }}"
+                                                    data-confirm-title="Hapus permanen produk?"
+                                                    data-confirm-message="Produk {{ $row->nama_motor }} beserta foto, dokumen, chat, dan riwayat pesanan terkait akan dihapus permanen!"
+                                                    data-confirm-button="Ya, hapus permanen"
+                                                    title="Hapus Permanen (Termasuk Riwayat)"
+                                                >
+                                                    <i class="fas fa-trash-can"></i>
+                                                </button>
+                                            </form>
+                                        @endif
                                     </div>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="9" class="text-center empty-row">
+                                <td colspan="10" class="text-center empty-row">
                                     <i class="fas fa-box-open d-block"></i>
                                     Belum ada data produk.
                                 </td>
@@ -1314,6 +1370,51 @@
         if (rejectModal) {
             rejectModal.addEventListener('click', function (e) {
                 if (e.target === rejectModal) hideReject();
+            });
+        }
+
+        // Bulk delete produk checkboxes
+        const selectAllProduk = document.getElementById('selectAllProduk');
+        const bulkForm = document.getElementById('bulkDeleteProdukForm');
+        const bulkInputs = document.getElementById('bulkDeleteHiddenInputs');
+        const bulkCount = document.getElementById('bulkSelectedCount');
+        const cancelBulkBtn = document.getElementById('cancelBulkSelectBtn');
+        const rowCheckboxes = Array.from(document.querySelectorAll('.produk-select-checkbox'));
+
+        function syncBulkBar() {
+            const selected = rowCheckboxes.filter(cb => cb.checked);
+            if (!bulkForm || !bulkInputs || !bulkCount) return;
+
+            bulkInputs.innerHTML = '';
+            selected.forEach(cb => {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'ids[]';
+                input.value = cb.value;
+                bulkInputs.appendChild(input);
+            });
+
+            bulkCount.textContent = selected.length;
+            bulkForm.style.display = selected.length > 0 ? 'flex' : 'none';
+
+            if (selectAllProduk) {
+                selectAllProduk.checked = rowCheckboxes.length > 0 && selected.length === rowCheckboxes.length;
+            }
+        }
+
+        if (selectAllProduk) {
+            selectAllProduk.addEventListener('change', function () {
+                rowCheckboxes.forEach(cb => { cb.checked = selectAllProduk.checked; });
+                syncBulkBar();
+            });
+        }
+
+        rowCheckboxes.forEach(cb => cb.addEventListener('change', syncBulkBar));
+
+        if (cancelBulkBtn) {
+            cancelBulkBtn.addEventListener('click', function () {
+                rowCheckboxes.forEach(cb => { cb.checked = false; });
+                syncBulkBar();
             });
         }
     });

@@ -59,4 +59,31 @@
         </button>
     </form>
 </div>
+
+<div class="card-clean" style="max-width:820px;margin-top:20px;border-color:rgba(220,38,38,0.35);">
+    <h3 style="margin:0 0 6px;font-size:18px;font-weight:800;color:#ef4444;">Hapus Akun Showroom</h3>
+    <p style="margin:0 0 16px;font-size:13.5px;color:var(--muted);">
+        Menghapus akun akan menonaktifkan showroom dari marketplace dan menghapus seluruh produk tanpa riwayat transaksi. Produk atau pesanan yang sudah memiliki riwayat tetap diarsipkan untuk keperluan audit.
+    </p>
+
+    <form action="{{ route('penjual.showroom.akun.destroy') }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus akun showroom Anda? Tindakan ini tidak dapat dibatalkan.');">
+        @csrf
+        @method('DELETE')
+
+        <div class="form-grid">
+            <div class="form-group">
+                <label>Password Akun *</label>
+                <input type="password" name="password" class="form-control" placeholder="Masukkan password akun showroom" required>
+            </div>
+            <div class="form-group">
+                <label>Konfirmasi (ketik <strong>HAPUS</strong>) *</label>
+                <input type="text" name="confirmation" class="form-control" placeholder="HAPUS" required>
+            </div>
+        </div>
+
+        <button type="submit" class="btn-red" style="background:#991b1b;">
+            <i class="fa-solid fa-trash"></i> Hapus Akun Showroom
+        </button>
+    </form>
+</div>
 @endsection

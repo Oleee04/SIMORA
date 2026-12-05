@@ -552,6 +552,23 @@
                     <i class="fas fa-arrow-left"></i>
                     Kembali ke Daftar Customer
                 </a>
+
+                <form method="POST" action="{{ route('backend.customer.destroy', $customer->id_customer) }}" class="m-0">
+                    @csrf
+                    @method('DELETE')
+                    <button
+                        type="submit"
+                        class="btn-action show_confirm"
+                        style="background:#fff1f1;color:#d71920;border-color:#ffd6d6;"
+                        data-konf-delete="{{ $namaCustomer }}"
+                        data-confirm-title="Hapus akun customer?"
+                        data-confirm-message="Akun customer {{ $namaCustomer }} beserta data profil dan riwayat terkait akan dihapus permanen."
+                        data-confirm-button="Ya, hapus permanen"
+                    >
+                        <i class="fas fa-trash"></i>
+                        Hapus Akun Customer
+                    </button>
+                </form>
             </div>
         </div>
     </div>

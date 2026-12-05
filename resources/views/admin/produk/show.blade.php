@@ -669,6 +669,22 @@
             <a href="{{ route('backend.produk.edit', $show->id_produk) }}" class="btn btn-brand">
                 Edit Produk
             </a>
+
+            <form method="POST" action="{{ route('backend.produk.destroy', $show->id_produk) }}" class="m-0 d-inline">
+                @csrf
+                @method('DELETE')
+                <input type="hidden" name="force" value="1">
+                <button
+                    type="submit"
+                    class="btn btn-outline-danger show_confirm"
+                    data-konf-delete="{{ $show->nama_motor }}"
+                    data-confirm-title="Hapus permanen produk?"
+                    data-confirm-message="Produk {{ $show->nama_motor }}, seluruh foto, dokumen, chat, dan riwayat terkait akan dihapus permanen!"
+                    data-confirm-button="Ya, hapus permanen"
+                >
+                    <i class="fas fa-trash mr-1"></i> Hapus Permanen
+                </button>
+            </form>
         </div>
 
     </div>
