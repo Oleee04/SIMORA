@@ -843,7 +843,7 @@
                 <div class="checkout-card">
                     <div class="checkout-card-head">
                         <h3>Metode Pembayaran</h3>
-                        <p>Pembayaran non-tunai aman melalui SIMORA (dana ditahan hingga Anda konfirmasi terima unit).</p>
+                        <p>Pilih pembayaran Midtrans melalui SIMORA atau bayar langsung saat mengambil unit di showroom. Pembayaran langsung hanya tersedia untuk pengambilan di showroom.</p>
                     </div>
 
                     <div class="checkout-card-body">
@@ -851,6 +851,20 @@
 
                             <label class="payment-option" id="tunaiOptionLabel" style="display:none;">
                                 <input type="radio" name="metode_pembayaran" value="tunai" id="tunaiPayment" disabled>
+                                <div class="payment-box">
+                                    <div class="payment-icon">
+                                        <i class="fa fa-money"></i>
+                                    </div>
+
+                                    <div class="payment-info">
+                                        <strong>Bayar Langsung di Showroom</strong>
+                                        <span>Showroom akan mengonfirmasi pembayaran setelah menerima uang.</span>
+                                    </div>
+
+                                    <div class="payment-check">
+                                        <i class="fa fa-check"></i>
+                                    </div>
+                                </div>
                             </label>
 
                             <label class="payment-option">
@@ -1126,25 +1140,30 @@
                 paymentButton.innerHTML = 'Buat Pesanan Tunai <i class="fa fa-arrow-right"></i>';
                 paymentSummaryText.textContent = 'Tunai di Showroom';
                 paymentSummaryIcon.className = 'fa fa-money';
-                summaryNote.innerHTML = '<i class="fa fa-shield"></i> Pesanan akan langsung tercatat lunas karena pembayaran dilakukan tunai di showroom.';
+                summaryNote.innerHTML = '<i class="fa fa-info-circle"></i> Pesanan menunggu konfirmasi showroom setelah Anda membayar. Pembayaran langsung tidak ditahan di escrow SIMORA.';
+                paymentNote.innerHTML = '<i class="fa fa-exclamation-circle"></i> Bayar langsung kepada showroom saat mengambil unit. SIMORA tidak menahan atau memproses pengembalian dana untuk pembayaran ini.';
             } else {
                 paymentButton.innerHTML = 'Bayar Sekarang <i class="fa fa-arrow-right"></i>';
                 paymentSummaryText.textContent = 'Pembayaran Non-Tunai SIMORA';
                 paymentSummaryIcon.className = 'fa fa-credit-card';
                 summaryNote.innerHTML = '<i class="fa fa-shield"></i> Setelah klik tombol bayar, jendela pembayaran non-tunai akan muncul di halaman ini.';
+                paymentNote.innerHTML = '<i class="fa fa-shield"></i> Pembayaran Midtrans diverifikasi otomatis dan dana ditahan di escrow hingga Anda mengonfirmasi unit diterima.';
             }
         }
 
         function enableTunaiPayment() {
-            disableTunaiPayment();
+            tunaiPayment.disabled = false;
+            tunaiOptionLabel.style.display = '';
+            tunaiOptionLabel.classList.remove('disabled');
+            updatePaymentButton();
         }
 
         function disableTunaiPayment() {
             tunaiPayment.checked = false;
             tunaiPayment.disabled = true;
+            tunaiOptionLabel.style.display = 'none';
             midtransPayment.checked = true;
             tunaiOptionLabel.classList.add('disabled');
-            paymentNote.innerHTML = '<i class="fa fa-shield"></i> Semua transaksi menggunakan pembayaran non-tunai resmi SIMORA dengan perlindungan dana escrow.';
             updatePaymentButton();
         }
 

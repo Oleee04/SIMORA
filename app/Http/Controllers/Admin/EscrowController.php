@@ -48,6 +48,21 @@ class EscrowController extends Controller
     }
 
     /**
+     * PENJUAL: Mengonfirmasi pembayaran yang diterima langsung di showroom.
+     */
+    public function penjualKonfirmasiPembayaran(string $idOrder)
+    {
+        $order = Order::findOrFail($idOrder);
+
+        try {
+            $this->escrow->confirmShowroomPayment($order, Auth::user()->id_user);
+            return redirect()->back()->with('success', 'Pembayaran langsung berhasil dikonfirmasi oleh showroom.');
+        } catch (Throwable $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
+    }
+
+    /**
      * PENJUAL: Mengajukan pencairan dana dari saldo tersedia.
      */
     public function penjualAjukanPencairan(Request $request)
@@ -72,6 +87,7 @@ class EscrowController extends Controller
     {
         $order = Order::findOrFail($idOrder);
         $user = Auth::user();
+        $order->loadMissing('payment');
 
         if ($order->id_user !== $user->id_user) {
             abort(403, 'Anda tidak berhak mengonfirmasi pesanan ini.');
@@ -80,7 +96,9 @@ class EscrowController extends Controller
         try {
             $this->escrow->confirmAndReleaseEscrow($order, $user->id_user);
             return redirect()->route('order.detail', $order->id_order)
-                ->with('success', 'Terima kasih! Pesanan selesai dan dana telah diteruskan ke showroom.');
+                ->with('success', $order->payment && $order->payment->metode === 'tunai'
+                    ? 'Terima kasih! Pesanan selesai. Pembayaran langsung telah diterima showroom.'
+                    : 'Terima kasih! Pesanan selesai dan dana telah diteruskan ke showroom.');
         } catch (Throwable $e) {
             return redirect()->back()->with('error', $e->getMessage());
         }

@@ -446,6 +446,13 @@
         font-weight: 900;
     }
 
+    .history-foot-note {
+        display: inline-block;
+        margin-left: 4px;
+        color: var(--hp-text-sub);
+        font-weight: 700;
+    }
+
     .order-actions {
         display: flex;
         align-items: center;
@@ -579,7 +586,7 @@
         <div class="history-label">History</div>
         <h2 class="history-title">History <span>Pesanan</span></h2>
         <p class="history-subtitle">
-            Pantau pesanan motor berdasarkan status pengiriman, mulai dari dibuat, dikirim, sampai selesai.
+            Pantau status pembayaran, konfirmasi showroom, dan proses pengiriman pesanan motor Anda.
         </p>
     </div>
 
@@ -669,6 +676,7 @@
                     $shippingStatus = strtolower(optional($shipping)->status ?? 'belum dikirim');
                     $paymentStatus = strtolower(optional($payment)->status ?? 'pending');
                     $paymentMethod = strtolower(optional($payment)->metode ?? '-');
+                    $isDirectPayment = in_array($paymentMethod, ['tunai', 'cash'], true);
 
                     $paymentMethodText = match($paymentMethod) {
                         'cash' => 'Tunai di Showroom',
@@ -708,7 +716,9 @@
                     }
 
                     $paymentBadgeClass = $paymentStatus === 'paid' ? 'badge-paid' : 'badge-pending';
-                    $paymentText = $paymentStatus === 'paid' ? 'Lunas' : 'Menunggu';
+                    $paymentText = $isDirectPayment
+                        ? ($paymentStatus === 'paid' ? 'Dikonfirmasi showroom' : 'Menunggu konfirmasi showroom')
+                        : ($paymentStatus === 'paid' ? 'Lunas' : 'Menunggu pembayaran');
 
                     $shippingBadgeClass = match($shippingStatus) {
                         'belum dikirim' => 'badge-not-sent',
@@ -831,10 +841,12 @@
                             Metode Pembayaran:
                             <strong>{{ $paymentMethodText }}</strong>
 
-                            @if($isPickup)
-                                <span style="color:#999;"> • Ambil di Showroom</span>
+                            @if($isDirectPayment)
+                                <span class="history-foot-note">• Pembayaran langsung; tidak melalui escrow SIMORA</span>
+                            @elseif($isPickup)
+                                <span class="history-foot-note">• Ambil di Showroom</span>
                             @else
-                                <span style="color:#999;"> • Dikirim ke Alamat</span>
+                                <span class="history-foot-note">• Dikirim ke Alamat</span>
                             @endif
                         </div>
 

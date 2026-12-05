@@ -16,7 +16,7 @@
                 <span>HARGA TERJANGKAU</span>
             </h1>
             <p class="auto-hero-sub">
-                {{ number_format($motorTersedia, 0, ',', '.') }} unit terverifikasi dari {{ number_format($totalShowroom, 0, ',', '.') }} showroom resmi. Cek fisik langsung &amp; bayar aman non-tunai lewat SIMORA.
+                {{ number_format($motorTersedia, 0, ',', '.') }} unit terverifikasi dari {{ number_format($totalShowroom, 0, ',', '.') }} showroom resmi. Bayar via Midtrans untuk perlindungan escrow, atau bayar langsung saat mengambil unit di showroom.
             </p>
             <div class="auto-hero-actions">
                 <a href="{{ route('produk.all') }}" class="auto-btn-red">

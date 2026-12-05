@@ -508,10 +508,19 @@ class OrderController extends Controller
             'ongkir' => 'required|numeric|min:0',
             'estimasi' => 'required',
             'metode_pengiriman' => 'required|in:pickup,ekspedisi',
-            'metode_pembayaran' => 'required|in:midtrans',
+            'metode_pembayaran' => 'required|in:midtrans,tunai',
         ], [
-            'metode_pembayaran.in' => 'Semua pembayaran di Marketplace SIMORA dilakukan secara non-tunai melalui Midtrans SIMORA demi keamanan escrow.',
+            'metode_pembayaran.in' => 'Pilih pembayaran melalui Midtrans atau pembayaran langsung di showroom.',
         ]);
+
+        if ($request->metode_pembayaran === 'tunai' && $request->metode_pengiriman !== 'pickup') {
+            $message = 'Pembayaran langsung hanya tersedia untuk pesanan yang diambil di showroom.';
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $message], 422);
+            }
+
+            return back()->withErrors(['metode_pembayaran' => $message])->withInput();
+        }
 
         app(EscrowService::class)->releaseExpiredOrders();
 
@@ -585,6 +594,17 @@ class OrderController extends Controller
                     'expired_at' => now()->addHours(24),
                 ]);
 
+                if ($request->metode_pembayaran === 'tunai') {
+                    Payment::create([
+                        'id_order' => $id_order,
+                        'metode' => 'tunai',
+                        'status' => 'pending',
+                        'no_invoice' => '',
+                        'snap_token' => null,
+                        'paid_at' => null,
+                    ]);
+                }
+
                 Shipping::create([
                     'id_order' => $id_order,
                     'nama_penerima' => $request->nama_penerima,
@@ -631,6 +651,22 @@ class OrderController extends Controller
         $id_order = $order->id_order;
         $total = $order->total;
         $order->load(['customer.user', 'shipping', 'orderItems.produk']);
+
+        if ($request->metode_pembayaran === 'tunai') {
+            $this->clearCheckoutSession($cart);
+            $message = 'Pesanan dibuat. Silakan bayar langsung di showroom; status lunas akan dikonfirmasi oleh showroom.';
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'payment_type' => 'tunai',
+                    'id_order' => $id_order,
+                    'redirect_url' => route('order.history'),
+                    'message' => $message,
+                ]);
+            }
+
+            return redirect()->route('order.history')->with('success', $message);
+        }
 
         Config::$serverKey = config('midtrans.server_key');
         Config::$isProduction = false;
@@ -726,8 +762,11 @@ class OrderController extends Controller
         $order = Order::findOrFail($id);
         $this->ensureOrderOwner($order);
 
-        $request->validate([
-            'metode' => 'required|string|max:50',
+        $request->merge([
+            'metode' => strtolower(trim((string) $request->input('metode'))),
+        ]);
+        $validated = $request->validate([
+            'metode' => 'required|string|max:50|not_in:tunai,cash',
         ]);
 
         $payment = Payment::where('id_order', $id)->first();
@@ -738,7 +777,13 @@ class OrderController extends Controller
             ], 404);
         }
 
-        $payment->metode = strtolower($request->metode);
+        if (in_array(strtolower($payment->metode), ['tunai', 'cash'], true)) {
+            return response()->json([
+                'message' => 'Metode pembayaran langsung tidak dapat diubah setelah pesanan dibuat.'
+            ], 409);
+        }
+
+        $payment->metode = $validated['metode'];
         $payment->save();
 
         return response()->json([

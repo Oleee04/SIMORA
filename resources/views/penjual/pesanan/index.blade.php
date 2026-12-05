@@ -41,6 +41,11 @@
                             <span class="badge-pill {{ $st === 'Selesai' ? 'badge-green' : (in_array($st, ['Sengketa', 'Refund', 'Dibatalkan', 'Kedaluwarsa']) ? 'badge-red' : 'badge-yellow') }}">
                                 {{ $st }}
                             </span>
+                            @if (optional($o->payment)->metode === 'tunai')
+                                <div style="margin-top:5px;font-size:11.5px;color:{{ optional($o->payment)->status === 'paid' ? '#15803d' : '#b45309' }};font-weight:700;">
+                                    {{ optional($o->payment)->status === 'paid' ? 'Dikonfirmasi showroom' : 'Menunggu konfirmasi showroom' }}
+                                </div>
+                            @endif
                             @if ($o->bukti_serah_terima)
                                 <div style="margin-top:4px;">
                                     <a href="{{ asset('storage/bukti-transaksi/' . $o->bukti_serah_terima) }}" target="_blank" style="font-size:12px;color:var(--red);font-weight:700;">Lihat Bukti Serah Terima</a>
@@ -48,7 +53,16 @@
                             @endif
                         </td>
                         <td>
-                            @if ($st === 'Dibayar')
+                            @if ($st === 'Menunggu Pembayaran' && optional($o->payment)->metode === 'tunai')
+                                <form action="{{ route('penjual.pesanan.konfirmasi_pembayaran', $o->id_order) }}" method="POST" style="display:flex;flex-direction:column;gap:6px;min-width:210px;">
+                                    @csrf
+                                    <button type="submit" class="btn-red" style="padding:6px 10px;font-size:12px;justify-content:center;"
+                                        onclick="return confirm('Pastikan pembayaran sudah benar-benar diterima showroom sebelum dikonfirmasi.')">
+                                        <i class="fa-solid fa-money-bill"></i> Konfirmasi Pembayaran Diterima
+                                    </button>
+                                    <span style="font-size:11px;color:var(--muted);">Pastikan pembayaran sudah diterima langsung.</span>
+                                </form>
+                            @elseif ($st === 'Dibayar')
                                 <form action="{{ route('penjual.pesanan.serah_terima', $o->id_order) }}" method="POST" enctype="multipart/form-data" style="display:flex;flex-direction:column;gap:6px;min-width:210px;">
                                     @csrf
                                     <input type="file" name="bukti_serah_terima" accept=".jpg,.jpeg,.png,.webp" class="form-control" style="padding:5px;font-size:12px;" required>

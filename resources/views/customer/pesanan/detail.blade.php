@@ -44,7 +44,7 @@
     .page-title p {
         margin: 7px 0 0;
         font-size: 14px;
-        color: #777777;
+        color: #5f6368;
         font-weight: 500;
         line-height: 1.5;
     }
@@ -117,7 +117,7 @@
         font-size: 12px;
         text-transform: uppercase;
         letter-spacing: .5px;
-        color: #9b9b9b;
+        color: #64748b;
         font-weight: 800;
         margin-bottom: 7px;
     }
@@ -133,7 +133,7 @@
     .order-date {
         margin-top: 8px;
         font-size: 14px;
-        color: #777777;
+        color: #5f6368;
         font-weight: 500;
         line-height: 1.5;
     }
@@ -176,6 +176,12 @@
         background: #f3f3f3;
         color: #666666;
         border-color: #e2e2e2;
+    }
+
+    .status-paid {
+        background: #ecfdf3;
+        color: #137a3a;
+        border-color: #9fdfb7;
     }
 
     .detail-body {
@@ -312,7 +318,7 @@
     .track-desc {
         margin: 5px 0 0;
         font-size: 12.5px;
-        color: #7a7a7a;
+        color: #5f6368;
         font-weight: 500;
         line-height: 1.45;
     }
@@ -376,8 +382,31 @@
 
     .info-row span,
     .shipping-row span {
-        color: #777777;
+        color: #5f6368;
         font-weight: 650;
+    }
+
+    .payment-confirmation {
+        margin-top: 12px;
+        padding: 14px 16px;
+        border-radius: 12px;
+        border: 1px solid #f2d18a;
+        background: #fffbeb;
+        color: #713f12;
+        font-size: 13px;
+        line-height: 1.6;
+    }
+
+    .payment-confirmation.is-paid {
+        border-color: #a7e0b9;
+        background: #f0fdf4;
+        color: #14532d;
+    }
+
+    .payment-confirmation strong {
+        display: block;
+        margin-bottom: 4px;
+        font-size: 13.5px;
     }
 
     .info-row strong,
@@ -677,6 +706,8 @@
     $payment = $order->payment;
 
     $paymentMethod = strtolower(optional($payment)->metode ?? '-');
+    $paymentStatus = strtolower(optional($payment)->status ?? 'pending');
+    $isDirectPayment = in_array($paymentMethod, ['tunai', 'cash'], true);
     $shippingStatus = strtolower(optional($shipping)->status ?? 'belum dikirim');
 
     $paymentMethodText = match($paymentMethod) {
@@ -740,20 +771,31 @@
     $shippingCost = optional($shipping)->ongkir ?? 0;
     $totalPayment = $order->total ?? ($subtotal + $shippingCost);
 
-    $isCanceled = in_array($order->status, ['canceled', 'cancelled']) || $shippingStatus === 'dibatalkan';
+    $transactionStatus = $order->status_transaksi ?? ucfirst($order->status);
+    $isCanceled = in_array($order->status, ['canceled', 'cancelled'])
+        || in_array($transactionStatus, ['Dibatalkan', 'Kedaluwarsa', 'Refund'], true)
+        || $shippingStatus === 'dibatalkan';
 
     if ($isCanceled) {
-        $statusText = 'Dibatalkan';
+        $statusText = $transactionStatus === 'Refund' ? 'Refund' : ($transactionStatus === 'Kedaluwarsa' ? 'Kedaluwarsa' : 'Dibatalkan');
         $statusClass = 'status-canceled';
         $progressLevel = 0;
-    } elseif ($order->status === 'completed' || $shippingStatus === 'sampai') {
+    } elseif ($transactionStatus === 'Selesai' || $order->status === 'completed' || $shippingStatus === 'sampai') {
         $statusText = 'Selesai';
         $statusClass = 'status-completed';
         $progressLevel = 3;
-    } elseif ($order->status === 'shipped' || $shippingStatus === 'sedang dikirim') {
+    } elseif ($transactionStatus === 'Serah Terima' || $order->status === 'shipped' || $shippingStatus === 'sedang dikirim') {
         $statusText = $isPickup ? 'Siap Diambil' : 'Dikirim';
         $statusClass = 'status-shipped';
         $progressLevel = 2;
+    } elseif ($transactionStatus === 'Dibayar') {
+        $statusText = $isDirectPayment ? 'Dikonfirmasi Showroom' : 'Pembayaran Terkonfirmasi';
+        $statusClass = 'status-paid';
+        $progressLevel = 1;
+    } elseif ($transactionStatus === 'Menunggu Pembayaran') {
+        $statusText = $isDirectPayment ? 'Menunggu Konfirmasi Showroom' : 'Menunggu Pembayaran';
+        $statusClass = 'status-created';
+        $progressLevel = 1;
     } else {
         $statusText = 'Pesanan Dibuat';
         $statusClass = 'status-created';
@@ -1034,11 +1076,33 @@
                                     <span>Rp {{ number_format($totalPayment, 0, ',', '.') }}</span>
                                 </div>
 
-                                @php $stTrx = $order->status_transaksi ?? ucfirst($order->status); @endphp
-                                <div style="margin-top:16px;padding:14px;border-radius:12px;background:#f8fafc;border:1.5px solid #e2e8f0;">
-                                    <div style="font-size:13px;font-weight:800;color:#111;margin-bottom:6px;">
-                                        Status Transaksi Escrow: <span style="color:#dc2626;">{{ $stTrx }}</span>
+                                @php $stTrx = $transactionStatus; @endphp
+                                <div style="margin-top:16px;padding:16px;border-radius:12px;background:#f8fafc;border:1.5px solid #d6dde7;">
+                                    <div style="font-size:14px;font-weight:800;color:#111;margin-bottom:8px;">
+                                        Status Transaksi: <span style="color:{{ $stTrx === 'Dibayar' || $stTrx === 'Selesai' ? '#15803d' : '#b91c1c' }};">{{ $stTrx }}</span>
                                     </div>
+                                    @if ($isDirectPayment)
+                                        <div class="payment-confirmation {{ $paymentStatus === 'paid' ? 'is-paid' : '' }}">
+                                            <strong>
+                                                <i class="fa {{ $paymentStatus === 'paid' ? 'fa-check-circle' : 'fa-clock-o' }}"></i>
+                                                {{ $paymentStatus === 'paid' ? 'Pembayaran dikonfirmasi showroom' : 'Menunggu konfirmasi pembayaran showroom' }}
+                                            </strong>
+                                            Pembayaran dilakukan langsung kepada showroom dan tidak ditahan di escrow SIMORA. Pastikan Anda membayar ke showroom saat mengambil unit.
+                                            @if ($paymentStatus === 'paid' && optional($payment)->paid_at)
+                                                <div style="margin-top:4px;">Dikonfirmasi pada {{ \Illuminate\Support\Carbon::parse($payment->paid_at)->format('d M Y, H:i') }} WIB.</div>
+                                            @endif
+                                        </div>
+                                    @else
+                                        <div style="font-size:12.5px;color:#334155;line-height:1.6;margin-bottom:8px;">
+                                            @if ($order->escrow_held_at && !$order->escrow_released_at)
+                                                Pembayaran terverifikasi dan dana ditahan di escrow SIMORA sampai unit diterima.
+                                            @elseif ($order->escrow_released_at)
+                                                Dana escrow telah diteruskan ke saldo showroom setelah transaksi selesai.
+                                            @else
+                                                Pembayaran akan diverifikasi otomatis melalui Midtrans.
+                                            @endif
+                                        </div>
+                                    @endif
                                     @if ($order->bukti_serah_terima)
                                         <div style="font-size:12.5px;margin-bottom:8px;">
                                             <a href="{{ asset('storage/bukti-transaksi/' . $order->bukti_serah_terima) }}" target="_blank" style="color:#dc2626;font-weight:700;text-decoration:underline;">
@@ -1053,7 +1117,7 @@
                                     @endif
                                     @if ($order->keputusan_admin)
                                         <div style="font-size:12.5px;color:#111;font-weight:700;margin-bottom:8px;">
-                                            Keputusan Admin: {{ $order->keputusan_admin }}
+                                            Keputusan Admin untuk sengketa/refund: {{ $order->keputusan_admin }}
                                         </div>
                                     @endif
 
@@ -1069,6 +1133,7 @@
                                                 </form>
                                             @endif
 
+                                            @if (!$isDirectPayment)
                                             <details style="background:#fff;border:1px solid #fecaca;border-radius:10px;padding:10px;">
                                                 <summary style="font-size:12.5px;font-weight:800;color:#dc2626;cursor:pointer;">
                                                     <i class="fa fa-exclamation-triangle"></i> Ada kendala? Ajukan Sengketa ke Admin
@@ -1082,6 +1147,11 @@
                                                     </button>
                                                 </form>
                                             </details>
+                                            @else
+                                                <div style="font-size:12px;color:#713f12;background:#fffbeb;border:1px solid #f2d18a;border-radius:9px;padding:9px;">
+                                                    Untuk masalah pembayaran langsung, hubungi showroom. Pembayaran ini tidak ditahan oleh escrow SIMORA.
+                                                </div>
+                                            @endif
                                         </div>
                                     @endif
                                 </div>

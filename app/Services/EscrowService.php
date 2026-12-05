@@ -297,11 +297,65 @@ class EscrowService
             ]);
 
             if ($locked->id_user) {
+                $isDirectPayment = Payment::where('id_order', $locked->id_order)
+                    ->where('metode', 'tunai')
+                    ->exists();
                 Notifikasi::kirim(
                     $locked->id_user,
                     'pesanan',
                     'Unit Diserahterimakan — Order #' . $locked->id_order,
-                    'Showroom telah mencatat serah terima unit. Silakan cek unit dan klik Konfirmasi Terima Unit agar transaksi selesai.',
+                    $isDirectPayment
+                        ? 'Showroom telah mencatat serah terima unit. Silakan cek unit dan konfirmasi pesanan setelah diterima.'
+                        : 'Showroom telah mencatat serah terima unit. Silakan cek unit dan klik Konfirmasi Terima Unit agar transaksi selesai.',
+                    route('order.detail', $locked->id_order)
+                );
+            }
+        });
+    }
+
+    /**
+     * Showroom confirms that it received an in-person payment from the buyer.
+     */
+    public function confirmShowroomPayment(Order $order, string $penjualId): void
+    {
+        DB::transaction(function () use ($order, $penjualId) {
+            $locked = Order::where('id_order', $order->id_order)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($locked->penjual_id !== $penjualId) {
+                throw new RuntimeException('Anda tidak berhak memproses pesanan milik showroom lain.');
+            }
+            if (
+                $locked->status_transaksi !== 'Menunggu Pembayaran'
+                || ($locked->expired_at !== null && $locked->expired_at->lte(now()))
+            ) {
+                throw new RuntimeException('Pesanan tidak lagi menunggu pembayaran atau sudah kedaluwarsa.');
+            }
+
+            $payment = Payment::where('id_order', $locked->id_order)
+                ->lockForUpdate()
+                ->first();
+            if (!$payment || $payment->metode !== 'tunai' || $payment->status !== 'pending') {
+                throw new RuntimeException('Konfirmasi showroom hanya tersedia untuk pembayaran langsung yang masih menunggu.');
+            }
+
+            $payment->update([
+                'status' => 'paid',
+                'paid_at' => now(),
+            ]);
+            $locked->update([
+                'status' => 'paid',
+                'status_transaksi' => 'Dibayar',
+                'dibayar_at' => now(),
+            ]);
+
+            if ($locked->id_user) {
+                Notifikasi::kirim(
+                    $locked->id_user,
+                    'pesanan',
+                    'Pembayaran Dikonfirmasi Showroom — Order #' . $locked->id_order,
+                    'Showroom telah mengonfirmasi pembayaran langsung Anda. Silakan lanjutkan proses serah terima unit.',
                     route('order.detail', $locked->id_order)
                 );
             }
@@ -319,12 +373,56 @@ class EscrowService
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            if ($locked->status_transaksi === 'Selesai') {
+                return false;
+            }
+
             $idemKey = 'escrow_release_' . $locked->id_order;
             if ($locked->escrow_released_at !== null || SaldoLedger::where('idempotency_key', $idemKey)->exists()) {
                 return false;
             }
 
             if ($locked->escrow_held_at === null) {
+                $payment = Payment::where('id_order', $locked->id_order)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (
+                    $keputusanAdmin === null
+                    && $locked->status_transaksi === 'Serah Terima'
+                    && $payment
+                    && $payment->metode === 'tunai'
+                    && $payment->status === 'paid'
+                ) {
+                    $locked->update([
+                        'status' => 'completed',
+                        'status_transaksi' => 'Selesai',
+                        'dikonfirmasi_at' => now(),
+                    ]);
+
+                    foreach ($locked->orderItems as $item) {
+                        $produk = Produk::where('id_produk', $item->id_produk)->lockForUpdate()->first();
+                        if ($produk) {
+                            $produk->update([
+                                'status' => (int) $produk->stok > 0 ? 'Tersedia' : 'Terjual',
+                                'status_iklan' => (int) $produk->stok > 0 ? 'Tayang' : 'Terjual',
+                            ]);
+                        }
+                    }
+
+                    if ($locked->penjual_id) {
+                        Notifikasi::kirim(
+                            $locked->penjual_id,
+                            'pesanan',
+                            'Pesanan Selesai — Order #' . $locked->id_order,
+                            'Pembeli telah mengonfirmasi penerimaan unit. Pembayaran langsung sebelumnya telah dikonfirmasi showroom.',
+                            route('penjual.pesanan.index')
+                        );
+                    }
+
+                    return true;
+                }
+
                 throw new RuntimeException('Order belum memiliki dana yang ditahan di escrow.');
             }
 
@@ -412,9 +510,13 @@ class EscrowService
     {
         DB::transaction(function () use ($order, $actorId, $alasan, $buktiPath) {
             $locked = Order::where('id_order', $order->id_order)->lockForUpdate()->firstOrFail();
+            $payment = Payment::where('id_order', $locked->id_order)->first();
 
             if ($locked->escrow_released_at !== null) {
                 throw new RuntimeException('Sengketa tidak dapat dibuka karena transaksi sudah selesai dan dana sudah cair.');
+            }
+            if ($payment && $payment->metode === 'tunai') {
+                throw new RuntimeException('Pembayaran langsung tidak ditahan oleh escrow SIMORA. Hubungi showroom untuk penyelesaian kendala.');
             }
             if (!in_array($locked->status_transaksi, ['Dibayar', 'Serah Terima'], true)) {
                 throw new RuntimeException('Sengketa hanya dapat dibuka pada pesanan berstatus Dibayar atau Serah Terima.');

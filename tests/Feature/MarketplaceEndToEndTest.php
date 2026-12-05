@@ -647,6 +647,102 @@ class MarketplaceEndToEndTest extends TestCase
             ->assertStatus(409);
     }
 
+    public function test_showroom_confirms_direct_pickup_payment_without_using_escrow(): void
+    {
+        [$seller, $profile] = $this->makeShowroomWithProfile(true, 0);
+        [$otherSeller] = $this->makeShowroomWithProfile(true, 0);
+        [$customer, $custRow] = $this->makeCustomerUser();
+        $unit = $this->makeProduk($seller, ['harga' => 13500000]);
+
+        $checkout = [
+            'nama_penerima' => 'Pembeli Test',
+            'no_hp' => '081234567890',
+            'alamat' => 'Alamat showroom',
+            'provinsi' => 'DKI Jakarta',
+            'kota' => 'Jakarta Selatan',
+            'kode_pos' => '12620',
+            'kurir' => 'Ambil di Showroom',
+            'layanan' => 'Pengambilan Unit',
+            'ongkir' => 0,
+            'estimasi' => 'Sesuai jadwal showroom',
+            'metode_pengiriman' => 'pickup',
+            'metode_pembayaran' => 'tunai',
+        ];
+
+        $this->actingAs($customer)
+            ->withSession(['checkout_cart' => [$unit->id_produk => 1]])
+            ->postJson(route('order.setshipping'), array_merge($checkout, ['metode_pengiriman' => 'ekspedisi']))
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'Pembayaran langsung hanya tersedia untuk pesanan yang diambil di showroom.');
+
+        $this->actingAs($customer)
+            ->withSession(['checkout_cart' => [$unit->id_produk => 1]])
+            ->postJson(route('order.setshipping'), $checkout)
+            ->assertOk()
+            ->assertJsonPath('payment_type', 'tunai');
+
+        $order = Order::where('id_user', $customer->id_user)->latest('created_at')->firstOrFail();
+        $this->assertSame('Menunggu Pembayaran', $order->status_transaksi);
+        $this->assertSame('pending', $order->payment->status);
+        $this->assertSame('tunai', $order->payment->metode);
+        $this->assertSame('', $order->payment->no_invoice);
+
+        $this->actingAs($customer)
+            ->postJson(route('order.updatePaymentMethod', $order->id_order), ['metode' => 'TuNaI'])
+            ->assertStatus(422);
+        $this->assertSame('tunai', $order->fresh()->payment->metode);
+
+        $this->actingAs($otherSeller)
+            ->post(route('penjual.pesanan.konfirmasi_pembayaran', $order->id_order));
+        $this->assertSame('Menunggu Pembayaran', $order->fresh()->status_transaksi);
+        $this->assertSame('pending', $order->fresh()->payment->status);
+
+        $this->actingAs($seller)
+            ->post(route('penjual.pesanan.konfirmasi_pembayaran', $order->id_order))
+            ->assertSessionHas('success', 'Pembayaran langsung berhasil dikonfirmasi oleh showroom.');
+
+        $order->refresh();
+        $this->assertSame('Dibayar', $order->status_transaksi);
+        $this->assertSame('paid', $order->payment->status);
+        $this->assertNull($order->escrow_held_at);
+        $this->assertSame(0, SaldoLedger::where('id_order', $order->id_order)->count());
+
+        $this->actingAs($seller)
+            ->get(route('penjual.pesanan.index'))
+            ->assertOk()
+            ->assertSee('Dikonfirmasi showroom');
+        $this->actingAs($customer)
+            ->get(route('order.detail', $order->id_order))
+            ->assertOk()
+            ->assertSee('Pembayaran dikonfirmasi showroom')
+            ->assertSee('tidak ditahan di escrow SIMORA');
+        $this->actingAs($customer)
+            ->get(route('order.history'))
+            ->assertOk()
+            ->assertSee('Dikonfirmasi showroom')
+            ->assertSee('tidak melalui escrow SIMORA');
+
+        $escrow = app(EscrowService::class);
+        try {
+            $escrow->openDispute($order, $customer->id_user, 'Pembayaran dilakukan langsung', null);
+            $this->fail('Pembayaran langsung tidak boleh masuk ke antrean sengketa escrow.');
+        } catch (RuntimeException $e) {
+            $this->assertSame(
+                'Pembayaran langsung tidak ditahan oleh escrow SIMORA. Hubungi showroom untuk penyelesaian kendala.',
+                $e->getMessage()
+            );
+        }
+        $escrow->markHandover($order, $seller->id_user, 'bukti_serah.jpg', null);
+        $this->actingAs($customer)
+            ->post(route('order.konfirmasi_selesai', $order->id_order))
+            ->assertSessionHas('success', 'Terima kasih! Pesanan selesai. Pembayaran langsung telah diterima showroom.');
+
+        $this->assertSame('Selesai', $order->fresh()->status_transaksi);
+        $this->assertNull($order->fresh()->escrow_released_at);
+        $this->assertSame(0.0, (float) $profile->fresh()->saldo_tersedia);
+        $this->assertSame(0, SaldoLedger::where('id_order', $order->id_order)->count());
+    }
+
     public function test_topsis_service_formula_remains_intact(): void
     {
         $svc = app(TopsisService::class);
