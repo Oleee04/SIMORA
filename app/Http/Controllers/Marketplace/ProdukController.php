@@ -270,17 +270,20 @@ class ProdukController extends Controller
     }
 
     /**
-     * Halaman khusus Review Iklan (Menunggu Review, Ditolak, Tayang, Draft, Dipesan, Terjual, Kedaluwarsa).
+     * Halaman review iklan; status stok/transaksi dikelola di halaman data produk.
      */
     public function reviewIndex(Request $request)
     {
+        $reviewStatuses = ['Draft', 'Menunggu Review', 'Tayang', 'Ditolak'];
         $statusAktif = trim((string) $request->query('status', 'Menunggu Review'));
-        if ($statusAktif !== 'semua' && !in_array($statusAktif, Produk::STATUS_IKLAN_LIST, true)) {
+        if ($statusAktif !== 'semua' && !in_array($statusAktif, $reviewStatuses, true)) {
             $statusAktif = 'Menunggu Review';
         }
         $q = trim((string) $request->query('q', ''));
 
-        $query = Produk::with('user')->orderBy('updated_at', 'desc');
+        $query = Produk::with('user')
+            ->whereIn('status_iklan', $reviewStatuses)
+            ->orderBy('updated_at', 'desc');
 
         if ($statusAktif !== 'semua') {
             $query->where('status_iklan', $statusAktif);
@@ -296,7 +299,8 @@ class ProdukController extends Controller
             });
         }
 
-        $counts = Produk::selectRaw('status_iklan, COUNT(*) as total')
+        $counts = Produk::whereIn('status_iklan', $reviewStatuses)
+            ->selectRaw('status_iklan, COUNT(*) as total')
             ->groupBy('status_iklan')
             ->pluck('total', 'status_iklan')
             ->all();
@@ -305,6 +309,7 @@ class ProdukController extends Controller
             'judul' => 'Review Iklan',
             'items' => $query->paginate(15)->withQueryString(),
             'statusAktif' => $statusAktif,
+            'reviewStatuses' => $reviewStatuses,
             'counts' => $counts,
             'totalSemua' => array_sum($counts),
             'q' => $q,
@@ -711,6 +716,11 @@ class ProdukController extends Controller
     public function approve(string $id)
     {
         $produk = Produk::findOrFail($id);
+        if ($produk->status_iklan !== 'Menunggu Review') {
+            return redirect()->back()
+                ->with('error', 'Hanya iklan berstatus Menunggu Review yang dapat disetujui Admin.');
+        }
+
         $produk->update([
             'status' => 'Tersedia',
             'status_iklan' => 'Tayang',
@@ -801,6 +811,11 @@ class ProdukController extends Controller
         ]);
 
         $produk = Produk::findOrFail($id);
+        if ($produk->status_iklan !== 'Menunggu Review') {
+            return redirect()->back()
+                ->with('error', 'Admin hanya dapat menolak iklan yang sedang menunggu review.');
+        }
+
         $alasan = trim($validated['alasan_tolak']);
         $produk->update([
             'status_iklan' => 'Ditolak',

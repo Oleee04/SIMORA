@@ -5,7 +5,7 @@
     <div>
         <h3 class="adm-title">Review Iklan Motor</h3>
         <p class="adm-subtitle">
-            Periksa kelayakan data motor, warna, foto asli, dan dokumen surat privat sebelum menayangkan iklan ke marketplace. Admin tidak mengubah harga atau isi iklan.
+            Admin hanya meninjau iklan berstatus Menunggu Review. Pesanan tidak memerlukan persetujuan Admin: Midtrans memverifikasi pembayaran digital secara otomatis, sedangkan pembayaran langsung dikonfirmasi showroom. Proses serah terima juga ditangani showroom. Status stok seperti Dipesan atau Terjual tidak masuk antrean review.
         </p>
     </div>
     <a href="{{ route('backend.produk.index') }}" class="btn btn-dark fw-bold">
@@ -15,7 +15,7 @@
 
 {{-- Tab Filter Status Iklan --}}
 <div class="adm-tabs">
-    @foreach (\App\Models\Produk::STATUS_IKLAN_LIST as $st)
+    @foreach ($reviewStatuses as $st)
         @php $cnt = $counts[$st] ?? 0; @endphp
         <a href="{{ route('backend.review.index', ['status' => $st, 'q' => $q]) }}"
            class="adm-tab {{ $statusAktif === $st ? 'active' : '' }}">
@@ -120,7 +120,7 @@
                             <span class="adm-pill {{ $pillClass }}">{{ $row->status_iklan }}</span>
                         </td>
                         <td class="text-center pe-3" style="white-space:nowrap;">
-                            @if (in_array($row->status_iklan, ['Menunggu Review', 'Ditolak', 'Draft'], true))
+                            @if ($row->status_iklan === 'Menunggu Review')
                                 <form method="POST" action="{{ route('backend.produk.approve', $row->id_produk) }}" class="d-inline">
                                     @csrf
                                     <button type="submit" class="btn btn-sm btn-success fw-bold">
@@ -129,7 +129,7 @@
                                 </form>
                             @endif
 
-                            @if (in_array($row->status_iklan, ['Menunggu Review', 'Tayang'], true))
+                            @if ($row->status_iklan === 'Menunggu Review')
                                 <button type="button"
                                         class="btn btn-sm btn-outline-danger fw-bold btn-review-reject"
                                         data-action="{{ route('backend.produk.reject', $row->id_produk) }}"

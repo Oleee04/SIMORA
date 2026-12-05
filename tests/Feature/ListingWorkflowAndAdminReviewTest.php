@@ -86,7 +86,15 @@ class ListingWorkflowAndAdminReviewTest extends TestCase
         $this->actingAs($seller)->get(route('backend.produk.dokumen', $produk->id_produk))->assertStatus(403);
         $this->actingAs($admin)->get(route('backend.produk.dokumen', $produk->id_produk))->assertStatus(200);
 
-        // Setelah admin setujui, nomor rangka tetap tidak boleh tampil di halaman publik
+        $this->actingAs($admin)
+            ->post(route('backend.produk.approve', $produk->id_produk))
+            ->assertSessionHas('error', 'Hanya iklan berstatus Menunggu Review yang dapat disetujui Admin.');
+        $this->assertSame('Draft', $produk->fresh()->status_iklan);
+
+        $produk->update(['status_iklan' => 'Menunggu Review']);
+        $this->assertSame('Menunggu Review', $produk->fresh()->status_iklan);
+
+        // Setelah showroom mengirim iklan dan admin menyetujui, nomor rangka tetap privat.
         $this->actingAs($admin)->post(route('backend.produk.approve', $produk->id_produk))
             ->assertRedirect(route('backend.produk.index'));
 
@@ -166,5 +174,63 @@ class ListingWorkflowAndAdminReviewTest extends TestCase
 
         $this->assertSame('Menunggu Review', $u1->fresh()->status_iklan);
         $this->assertSame('Menunggu Review', $u2->fresh()->status_iklan);
+    }
+
+    public function test_admin_review_queue_excludes_reserved_stock_and_cannot_change_its_status()
+    {
+        $seller = User::where('email', 'customer@gmail.com')->firstOrFail();
+        $admin = User::where('email', 'admin@gmail.com')->firstOrFail();
+        $reservedId = 'RV' . random_int(1000, 9999);
+        $pendingId = 'RQ' . random_int(1000, 9999);
+
+        $reserved = Produk::create([
+            'id_produk' => $reservedId,
+            'id_user' => $seller->id_user,
+            'jenis_iklan' => 'Showroom',
+            'nama_motor' => 'Unit Dipesan Bukan Antrean Review',
+            'merk' => 'Honda',
+            'tipe' => 'Matic',
+            'tahun' => 2023,
+            'kapasitas_mesin' => 150,
+            'kondisi' => 'Baik',
+            'harga' => 15000000,
+            'status' => 'Dipesan',
+            'status_iklan' => 'Dipesan',
+        ]);
+        $pending = Produk::create([
+            'id_produk' => $pendingId,
+            'id_user' => $seller->id_user,
+            'jenis_iklan' => 'Showroom',
+            'nama_motor' => 'Unit Baru Menunggu Review',
+            'merk' => 'Honda',
+            'tipe' => 'Matic',
+            'tahun' => 2023,
+            'kapasitas_mesin' => 150,
+            'kondisi' => 'Baik',
+            'harga' => 15000000,
+            'status' => 'Tersedia',
+            'status_iklan' => 'Menunggu Review',
+        ]);
+        $this->createdProdukIds[] = $reserved->id_produk;
+        $this->createdProdukIds[] = $pending->id_produk;
+
+        $this->actingAs($admin)
+            ->get(route('backend.review.index', ['status' => 'Dipesan']))
+            ->assertOk()
+            ->assertSee('Unit Baru Menunggu Review')
+            ->assertDontSee($reserved->id_produk)
+            ->assertSee('Pesanan tidak memerlukan persetujuan Admin');
+
+        $this->actingAs($admin)
+            ->post(route('backend.produk.approve', $reserved->id_produk))
+            ->assertSessionHas('error', 'Hanya iklan berstatus Menunggu Review yang dapat disetujui Admin.');
+        $this->assertSame('Dipesan', $reserved->fresh()->status_iklan);
+
+        $this->actingAs($admin)
+            ->post(route('backend.produk.reject', $reserved->id_produk), [
+                'alasan_tolak' => 'Pesanan ini bukan iklan yang menunggu review.',
+            ])
+            ->assertSessionHas('error', 'Admin hanya dapat menolak iklan yang sedang menunggu review.');
+        $this->assertSame('Dipesan', $reserved->fresh()->status_iklan);
     }
 }
