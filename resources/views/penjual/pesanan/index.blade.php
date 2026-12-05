@@ -4,6 +4,186 @@
 @section('page_title', 'Pesanan Masuk & Serah Terima Unit')
 
 @section('content')
+<style>
+    .shipping-form {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        min-width: 340px;
+        max-width: 390px;
+        padding: 12px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: rgba(255, 255, 255, .025);
+    }
+
+    .shipping-form-heading {
+        grid-column: 1 / -1;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding-bottom: 9px;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .shipping-form-icon {
+        display: grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        flex: 0 0 32px;
+        border-radius: 9px;
+        color: #fca5a5;
+        background: rgba(225, 29, 46, .14);
+    }
+
+    .shipping-form-heading strong,
+    .shipping-form-heading span,
+    .shipping-upload-copy strong,
+    .shipping-upload-copy small {
+        display: block;
+    }
+
+    .shipping-form-heading strong {
+        color: var(--white);
+        font-size: 12.5px;
+    }
+
+    .shipping-form-heading span,
+    .shipping-upload-copy small {
+        margin-top: 2px;
+        color: var(--muted);
+        font-size: 10.5px;
+        line-height: 1.4;
+    }
+
+    .shipping-field {
+        display: grid;
+        gap: 5px;
+    }
+
+    .shipping-note-field {
+        grid-column: 1 / -1;
+    }
+
+    .shipping-field-label {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        color: #cbd5e1;
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    .shipping-field-label span {
+        color: var(--muted);
+        font-size: 10px;
+        font-weight: 500;
+    }
+
+    .shipping-control {
+        width: 100%;
+        min-height: 38px;
+        padding: 8px 10px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        outline: none;
+        color: var(--white);
+        background: var(--input);
+        font: inherit;
+        font-size: 11.5px;
+        transition: border-color .16s ease, box-shadow .16s ease;
+    }
+
+    .shipping-control:focus,
+    .shipping-upload-input:focus + .shipping-upload-label {
+        border-color: var(--red);
+        box-shadow: 0 0 0 3px rgba(225, 29, 46, .12);
+    }
+
+    .shipping-upload {
+        position: relative;
+    }
+
+    .shipping-upload-input {
+        position: absolute;
+        z-index: 1;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        opacity: 0;
+        cursor: pointer;
+    }
+
+    .shipping-upload-label {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 48px;
+        padding: 7px 10px;
+        border: 1px dashed rgba(156, 163, 175, .38);
+        border-radius: 8px;
+        background: var(--input);
+        cursor: pointer;
+        transition: border-color .16s ease, background .16s ease;
+    }
+
+    .shipping-upload-label > i:first-child {
+        color: var(--red);
+        font-size: 16px;
+    }
+
+    .shipping-upload-copy {
+        min-width: 0;
+        flex: 1;
+    }
+
+    .shipping-upload-copy strong {
+        overflow: hidden;
+        color: var(--white);
+        font-size: 11px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .shipping-form .btn-red {
+        grid-column: 1 / -1;
+        width: 100%;
+        min-height: 38px;
+        justify-content: center;
+        border-radius: 8px;
+        font-size: 11.5px;
+    }
+
+    html[data-theme="light"] .shipping-form {
+        background: #fff;
+        box-shadow: 0 8px 22px rgba(15, 23, 42, .05);
+    }
+
+    html[data-theme="light"] .shipping-form-heading strong,
+    html[data-theme="light"] .shipping-upload-copy strong {
+        color: #0f172a;
+    }
+
+    html[data-theme="light"] .shipping-field-label {
+        color: #334155;
+    }
+
+    html[data-theme="light"] .shipping-control,
+    html[data-theme="light"] .shipping-upload-label {
+        color: #0f172a;
+        background: #f8fafc;
+        border-color: rgba(15, 23, 42, .14);
+    }
+
+    @media (max-width: 760px) {
+        .shipping-form {
+            min-width: 320px;
+        }
+    }
+</style>
+
 <div class="card-clean">
     <div style="overflow-x:auto;">
         <table class="clean-table">
@@ -66,15 +246,52 @@
                                     <span style="font-size:11px;color:var(--muted);">Pastikan pembayaran sudah diterima langsung.</span>
                                 </form>
                             @elseif ($st === 'Dibayar')
-                                <form action="{{ route('penjual.pesanan.serah_terima', $o->id_order) }}" method="POST" enctype="multipart/form-data" style="display:flex;flex-direction:column;gap:6px;min-width:210px;">
+                                <form action="{{ route('penjual.pesanan.serah_terima', $o->id_order) }}" method="POST" enctype="multipart/form-data" class="shipping-form">
                                     @csrf
+                                    <div class="shipping-form-heading">
+                                        <span class="shipping-form-icon">
+                                            <i class="fa-solid {{ $isPickup ? 'fa-handshake' : 'fa-truck-fast' }}"></i>
+                                        </span>
+                                        <div>
+                                            <strong>{{ $isPickup ? 'Siap serah terima' : 'Siap dikirim' }}</strong>
+                                            <span>{{ $isPickup ? 'Unggah bukti serah terima unit' : 'Isi resi dan unggah bukti pengiriman' }}</span>
+                                        </div>
+                                    </div>
                                     @unless ($isPickup)
-                                        <input type="text" name="noresi" value="{{ optional($o->shipping)->noresi }}" maxlength="30" required
-                                            class="form-control" style="padding:5px 8px;font-size:12px;" placeholder="Nomor resi pengiriman">
+                                        <div class="shipping-field">
+                                            <label class="shipping-field-label" for="shipping-resi-{{ $o->id_order }}">
+                                                Nomor resi <span>Wajib</span>
+                                            </label>
+                                            <input id="shipping-resi-{{ $o->id_order }}" type="text" name="noresi"
+                                                value="{{ optional($o->shipping)->noresi }}" maxlength="30" required
+                                                class="shipping-control" placeholder="Contoh: JNE123456789">
+                                        </div>
                                     @endunless
-                                    <input type="file" name="bukti_serah_terima" accept=".jpg,.jpeg,.png,.webp" class="form-control" style="padding:5px;font-size:12px;" required>
-                                    <input type="text" name="catatan_serah_terima" class="form-control" style="padding:5px 8px;font-size:12px;" placeholder="Catatan serah terima (opsional)">
-                                    <button type="submit" class="btn-red" style="padding:6px 10px;font-size:12px;justify-content:center;">
+                                    <div class="shipping-field shipping-note-field">
+                                        <label class="shipping-field-label" for="shipping-proof-{{ $o->id_order }}">
+                                            Bukti {{ $isPickup ? 'serah terima' : 'pengiriman' }} <span>Wajib</span>
+                                        </label>
+                                        <div class="shipping-upload">
+                                            <input id="shipping-proof-{{ $o->id_order }}" type="file" name="bukti_serah_terima"
+                                                accept=".jpg,.jpeg,.png,.webp" class="shipping-upload-input" required>
+                                            <label for="shipping-proof-{{ $o->id_order }}" class="shipping-upload-label">
+                                                <i class="fa-solid fa-cloud-arrow-up"></i>
+                                                <span class="shipping-upload-copy">
+                                                    <strong class="shipping-upload-name">Pilih foto bukti</strong>
+                                                    <small>JPG, PNG, atau WEBP</small>
+                                                </span>
+                                                <i class="fa-solid fa-chevron-right" style="color:var(--muted);font-size:10px;"></i>
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <div class="shipping-field">
+                                        <label class="shipping-field-label" for="shipping-note-{{ $o->id_order }}">
+                                            Catatan <span>Opsional</span>
+                                        </label>
+                                        <input id="shipping-note-{{ $o->id_order }}" type="text" name="catatan_serah_terima"
+                                            class="shipping-control" placeholder="Tambahkan catatan bila perlu">
+                                    </div>
+                                    <button type="submit" class="btn-red">
                                         <i class="fa-solid {{ $isPickup ? 'fa-handshake' : 'fa-truck' }}"></i>
                                         {{ $isPickup ? 'Catat Serah Terima' : 'Simpan Resi & Tandai Dikirim' }}
                                     </button>
@@ -98,4 +315,16 @@
     </div>
     <div style="margin-top:16px;">{{ $orders->links() }}</div>
 </div>
+<script>
+    document.querySelectorAll('.shipping-upload-input').forEach(function (input) {
+        input.addEventListener('change', function () {
+            var fileName = this.files && this.files.length ? this.files[0].name : 'Pilih foto bukti';
+            var nameTarget = this.parentElement.querySelector('.shipping-upload-name');
+
+            if (nameTarget) {
+                nameTarget.textContent = fileName;
+            }
+        });
+    });
+</script>
 @endsection
