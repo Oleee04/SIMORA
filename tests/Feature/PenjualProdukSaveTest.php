@@ -84,6 +84,31 @@ class PenjualProdukSaveTest extends TestCase
         return new UploadedFile($tmp, $downloadName, $mime, null, true);
     }
 
+    private function makeShowroomProduct(User $seller, string $name, ?string $foto, string $status = 'Draft', int $km = 0): Produk
+    {
+        do {
+            $idProduk = 'T' . random_int(10000, 99999);
+        } while (Produk::where('id_produk', $idProduk)->exists());
+
+        return Produk::create([
+            'id_produk' => $idProduk,
+            'id_user' => $seller->id_user,
+            'jenis_iklan' => 'Showroom',
+            'nama_motor' => $name,
+            'merk' => 'Vespa',
+            'model_motor' => 'Sprint 150',
+            'tahun' => 2023,
+            'kapasitas_mesin' => 150,
+            'km' => $km,
+            'kondisi' => 'Sangat Baik',
+            'harga' => 58000000,
+            'stok' => 1,
+            'status' => 'Tersedia',
+            'status_iklan' => $status,
+            'foto' => $foto,
+        ]);
+    }
+
     public function test_seller_can_store_product_with_high_price_and_omitted_optional_fields(): void
     {
         $seller = $this->makeVerifiedSeller();
@@ -180,5 +205,60 @@ class PenjualProdukSaveTest extends TestCase
         $this->assertSame('Menunggu Review', $produk->status_iklan);
         $this->assertFileExists(public_path('storage/img-produk/' . $produk->foto));
         $this->createdFiles[] = public_path('storage/img-produk/' . $produk->foto);
+    }
+
+    public function test_seller_can_quick_update_km_and_live_listing_returns_to_review(): void
+    {
+        $seller = $this->makeVerifiedSeller();
+        $produk = $this->makeShowroomProduct($seller, 'Vespa KM Quick Edit ' . uniqid(), 'km-quick-edit.jpg', 'Tayang', 1000);
+
+        $response = $this->actingAs($seller)->patch(
+            route('penjual.produk.update_km', $produk->id_produk),
+            ['km' => 12345]
+        );
+
+        $response->assertRedirect(route('penjual.produk.index'));
+        $response->assertSessionHas('success', 'Kilometer diperbarui. Unit dialihkan ke Menunggu Review Admin.');
+        $this->assertDatabaseHas('produk', [
+            'id_produk' => $produk->id_produk,
+            'km' => 12345,
+            'status_iklan' => 'Menunggu Review',
+        ]);
+    }
+
+    public function test_seller_can_filter_and_delete_products_with_missing_cover_photos(): void
+    {
+        $seller = $this->makeVerifiedSeller();
+        $missingPhotoProduct = $this->makeShowroomProduct(
+            $seller,
+            'Vespa Without Cover ' . uniqid(),
+            'missing-cover-' . uniqid() . '.jpg'
+        );
+        $validPhotoName = 'existing-cover-' . uniqid() . '.jpg';
+        $validPhotoPath = public_path('storage/img-produk/' . $validPhotoName);
+        if (!is_dir(dirname($validPhotoPath))) {
+            mkdir(dirname($validPhotoPath), 0755, true);
+        }
+        file_put_contents($validPhotoPath, 'test image placeholder');
+        $this->createdFiles[] = $validPhotoPath;
+        $validPhotoProduct = $this->makeShowroomProduct(
+            $seller,
+            'Vespa With Cover ' . uniqid(),
+            $validPhotoName
+        );
+
+        $response = $this->actingAs($seller)->get(route('penjual.produk.index', ['tanpa_gambar' => 1]));
+
+        $response->assertOk()
+            ->assertSee($missingPhotoProduct->nama_motor)
+            ->assertDontSee($validPhotoProduct->nama_motor)
+            ->assertSee(route('penjual.produk.destroy', $missingPhotoProduct->id_produk), false);
+
+        $deleteResponse = $this->actingAs($seller)->delete(
+            route('penjual.produk.destroy', $missingPhotoProduct->id_produk)
+        );
+
+        $deleteResponse->assertRedirect(route('penjual.produk.index'));
+        $this->assertDatabaseMissing('produk', ['id_produk' => $missingPhotoProduct->id_produk]);
     }
 }

@@ -229,6 +229,7 @@ class PenjualController extends Controller
         $uid = Auth::user()->id_user;
         $statusFilter = trim((string) $request->query('status', ''));
         $q = trim((string) $request->query('q', ''));
+        $imageFilter = $request->boolean('tanpa_gambar');
 
         $baseQuery = Produk::where('id_user', $uid);
         $counts = (clone $baseQuery)
@@ -248,10 +249,52 @@ class PenjualController extends Controller
                     ->orWhere('warna', 'like', "%{$q}%");
             });
         }
+        if ($imageFilter) {
+            $missingPhotoIds = (clone $query)->get(['id_produk', 'foto'])
+                ->filter(function (Produk $produk) {
+                    return empty($produk->foto)
+                        || !is_file(public_path('storage/img-produk/' . $produk->foto));
+                })
+                ->pluck('id_produk');
+
+            $query->whereIn('id_produk', $missingPhotoIds);
+        }
 
         $produks = $query->orderByDesc('updated_at')->paginate(10)->appends($request->query());
 
-        return view('penjual.produk.index', compact('produks', 'counts', 'statusFilter', 'q'));
+        return view('penjual.produk.index', compact('produks', 'counts', 'statusFilter', 'q', 'imageFilter'));
+    }
+
+    public function produkUpdateKm(Request $request, string $id)
+    {
+        $produk = Produk::findOrFail($id);
+        $this->ensureOwned($produk);
+
+        if (in_array($produk->status_iklan, ['Dipesan', 'Terjual'], true)) {
+            return redirect()->route('penjual.produk.index')
+                ->with('error', 'Unit berstatus Dipesan atau Terjual tidak dapat diubah.');
+        }
+
+        $validated = $request->validate([
+            'km' => 'required|integer|min:0|max:9999999',
+        ]);
+
+        if ((int) $produk->km === (int) $validated['km']) {
+            return redirect()->route('penjual.produk.index')->with('success', 'Kilometer unit tidak berubah.');
+        }
+
+        $needsReview = $produk->status_iklan === 'Tayang';
+        $produk->update([
+            'km' => $validated['km'],
+            'status_iklan' => $needsReview ? 'Menunggu Review' : $produk->status_iklan,
+        ]);
+
+        return redirect()->route('penjual.produk.index')->with(
+            'success',
+            $needsReview
+                ? 'Kilometer diperbarui. Unit dialihkan ke Menunggu Review Admin.'
+                : 'Kilometer unit berhasil diperbarui.'
+        );
     }
 
     public function produkCreate()

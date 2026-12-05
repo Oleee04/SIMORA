@@ -35,6 +35,22 @@
         border-color: #dc2626;
         color: #fff;
     }
+    .km-inline-form {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        margin: 0;
+    }
+    .km-inline-input {
+        width: 82px;
+        height: 32px;
+        padding: 4px 7px;
+    }
+    .btn-km-save {
+        padding: 6px 9px;
+        font-size: 12px;
+        white-space: nowrap;
+    }
 </style>
 
 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
@@ -59,9 +75,27 @@
 <div class="card-clean">
     <form method="GET" action="{{ route('penjual.produk.index') }}" style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;">
         <input type="hidden" name="status" value="{{ $statusFilter }}">
+        @if ($imageFilter)
+            <input type="hidden" name="tanpa_gambar" value="1">
+        @endif
         <input type="text" name="q" value="{{ $q }}" class="form-control" style="max-width:300px;" placeholder="Cari nama, merk, model, warna...">
         <button type="submit" class="btn-dark">Cari</button>
+        @if ($imageFilter)
+            <a href="{{ route('penjual.produk.index', array_filter(['status' => $statusFilter, 'q' => $q], fn ($value) => $value !== '')) }}" class="btn-outline" style="padding:8px 12px;">
+                Tampilkan Semua Produk
+            </a>
+        @else
+            <button type="submit" name="tanpa_gambar" value="1" class="btn-outline" style="padding:8px 12px;">
+                <i class="fa-solid fa-image"></i> Produk Tanpa Foto
+            </button>
+        @endif
     </form>
+
+    @if ($imageFilter)
+        <p style="margin:-6px 0 14px;color:var(--muted);font-size:13px;">
+            Menampilkan produk yang foto utamanya kosong atau file fotonya tidak ditemukan. Hapus unit satu per satu dari kolom Aksi.
+        </p>
+    @endif
 
     <div style="overflow-x:auto;">
         <table class="clean-table">
@@ -121,6 +155,18 @@
                         <td style="white-space:nowrap;">
                             @if (auth()->user()->is_verified && !in_array($p->status_iklan, ['Dipesan', 'Terjual'], true))
                                 <div class="aksi-wrap">
+                                    <form action="{{ route('penjual.produk.update_km', $p->id_produk) }}" method="POST" class="km-inline-form">
+                                        @csrf
+                                        @method('PATCH')
+                                        <label for="km-{{ $p->id_produk }}" style="font-size:12px;font-weight:700;">KM</label>
+                                        <input type="number" id="km-{{ $p->id_produk }}" name="km" class="form-control km-inline-input"
+                                               min="0" max="9999999" step="1" value="{{ $p->km ?? 0 }}" required
+                                               aria-label="Kilometer {{ $p->nama_motor }}">
+                                        <button type="submit" class="btn-dark btn-km-save" title="Simpan kilometer">
+                                            Simpan KM
+                                        </button>
+                                    </form>
+
                                     <a href="{{ route('penjual.produk.edit', $p->id_produk) }}" class="btn-outline" style="padding:6px 10px;font-size:12px;">
                                         <i class="fa-solid fa-pen"></i> Edit
                                     </a>
