@@ -11,11 +11,16 @@ use App\Models\Percakapan;
 use App\Models\Produk;
 use App\Models\UlasanPenjual;
 use App\Models\User;
+use App\Services\TopsisService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class MarketplaceInteraksiController extends Controller
 {
+    public function __construct(private readonly TopsisService $topsis)
+    {
+    }
+
     // ---------- FAVORIT ----------
     public function favoritIndex()
     {
@@ -55,10 +60,36 @@ class MarketplaceInteraksiController extends Controller
         $motors = empty($ids)
             ? collect()
             : Produk::with('user')->whereIn('id_produk', $ids)->get();
+        $comparison = null;
+
+        if ($motors->count() >= 2) {
+            $decisionMatrix = $motors->values()->map(function (Produk $motor, int $index): array {
+                return [
+                    'id_produk' => $motor->id_produk,
+                    'kode_alternatif' => 'A' . ($index + 1),
+                    'nama_motor' => $motor->nama_motor,
+                    'C1' => $this->topsis->nilaiTahun((int) $motor->tahun),
+                    'C2' => $this->topsis->nilaiKondisi((string) $motor->kondisi),
+                    'C3' => $this->topsis->nilaiHarga((float) $motor->harga),
+                    'C4' => $this->topsis->nilaiKapasitas((int) $motor->kapasitas_mesin),
+                ];
+            })->all();
+
+            $comparison = $this->topsis->hitung($decisionMatrix, 'bandingkan');
+            $bestScore = (float) $comparison['ranking'][0]['nilai_preferensi'];
+            $comparison['best_ids'] = array_values(array_map(
+                static fn (array $result) => $result['id_produk'],
+                array_filter(
+                    $comparison['ranking'],
+                    static fn (array $result): bool => abs((float) $result['nilai_preferensi'] - $bestScore) < 1e-10
+                )
+            ));
+        }
 
         return view('katalog.bandingkan', [
             'judul' => 'Bandingkan Motor',
             'motors' => $motors,
+            'comparison' => $comparison,
         ]);
     }
 

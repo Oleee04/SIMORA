@@ -160,7 +160,10 @@ class MarketplaceInteractionsTest extends TestCase
 
         // Bandingkan motor
         $this->actingAs($buyer)->post(route('bandingkan.toggle', $produk->id_produk))->assertRedirect();
-        $this->actingAs($buyer)->get(route('bandingkan.index'))->assertStatus(200)->assertSee($produk->nama_motor);
+        $this->actingAs($buyer)->get(route('bandingkan.index'))
+            ->assertStatus(200)
+            ->assertSee($produk->nama_motor)
+            ->assertSee('Pilih setidaknya satu motor lagi');
 
         // Profil publik penjual & ulasan
         $this->actingAs($buyer)->post(route('penjual.ulasan.store', $seller->id_user), [
@@ -198,6 +201,50 @@ class MarketplaceInteractionsTest extends TestCase
             'catatan_admin' => 'Sudah ditindaklanjuti.',
         ])->assertRedirect(route('backend.laporan_pengguna.index'));
         $this->assertSame('selesai', $lap->fresh()->status);
+    }
+
+    public function test_compare_page_ranks_selected_motors_with_topsis()
+    {
+        $seller = User::where('email', 'customer@gmail.com')->firstOrFail();
+        $buyer = User::where('email', 'costumer321@gmail.com')->firstOrFail();
+
+        $recommended = $this->createLiveListing($seller->id_user);
+        $recommended->update([
+            'nama_motor' => 'Honda Pilihan Terbaik Uji',
+            'tahun' => 2024,
+            'kapasitas_mesin' => 155,
+            'kondisi' => 'sangat baik',
+            'harga' => 8500000,
+        ]);
+
+        $other = $this->createLiveListing($seller->id_user);
+        $other->update([
+            'nama_motor' => 'Yamaha Pilihan Kedua Uji',
+            'tahun' => 2017,
+            'kapasitas_mesin' => 110,
+            'kondisi' => 'perlu perhatian',
+            'harga' => 25000000,
+        ]);
+
+        $this->actingAs($buyer)->post(route('bandingkan.toggle', $recommended->id_produk))->assertRedirect();
+        $this->actingAs($buyer)->post(route('bandingkan.toggle', $other->id_produk))->assertRedirect();
+
+        $response = $this->actingAs($buyer)->get(route('bandingkan.index'));
+
+        $response->assertOk()
+            ->assertSee('Hasil Analisis TOPSIS')
+            ->assertSee('Rekomendasi utama: Honda Pilihan Terbaik Uji')
+            ->assertSee('skor relatif')
+            ->assertSee('Tahun')
+            ->assertSee('Kondisi')
+            ->assertSee('Harga')
+            ->assertSee('Kapasitas');
+
+        $content = $response->getContent();
+        $this->assertLessThan(
+            strpos($content, 'Yamaha Pilihan Kedua Uji'),
+            strpos($content, 'Rekomendasi utama: Honda Pilihan Terbaik Uji')
+        );
     }
 
     public function test_seller_chat_badges_unread_messages_until_conversation_is_opened()
