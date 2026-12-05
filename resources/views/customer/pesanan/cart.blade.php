@@ -76,11 +76,51 @@
 
     .cart-alert {
         border-radius: 12px;
-        border: none;
+        border: 1px solid transparent;
         padding: 13px 15px;
         font-size: 14px;
         font-weight: 700;
         margin-bottom: 16px;
+    }
+
+    .cart-alert.alert-success {
+        background: rgba(22, 163, 74, .14);
+        border-color: rgba(74, 222, 128, .32);
+        color: #86efac;
+    }
+
+    .cart-alert.alert-danger {
+        background: rgba(225, 29, 46, .14);
+        border-color: rgba(255, 91, 105, .32);
+        color: #ff9aa3;
+    }
+
+    .cart-alert strong {
+        color: inherit;
+    }
+
+    .cart-alert .close {
+        color: inherit;
+        opacity: .8;
+        text-shadow: none;
+    }
+
+    .cart-alert .close:hover,
+    .cart-alert .close:focus {
+        color: inherit;
+        opacity: 1;
+    }
+
+    html[data-theme="light"] .cart-alert.alert-success {
+        background: #ecfdf5;
+        border-color: #a7f3d0;
+        color: #166534;
+    }
+
+    html[data-theme="light"] .cart-alert.alert-danger {
+        background: #fef2f2;
+        border-color: #fecaca;
+        color: #b91c1c;
     }
 
     .cart-box {
