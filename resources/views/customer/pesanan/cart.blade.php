@@ -84,19 +84,23 @@
     }
 
     .cart-alert.alert-success {
-        background: rgba(22, 163, 74, .14);
-        border-color: rgba(74, 222, 128, .32);
-        color: #86efac;
+        background: #14532d !important;
+        border-color: #22c55e !important;
+        color: #f0fdf4 !important;
     }
 
     .cart-alert.alert-danger {
-        background: rgba(225, 29, 46, .14);
-        border-color: rgba(255, 91, 105, .32);
-        color: #ff9aa3;
+        background: #7f1d1d !important;
+        border-color: #f87171 !important;
+        color: #fef2f2 !important;
     }
 
-    .cart-alert strong {
-        color: inherit;
+    .cart-page .cart-alert.alert-success strong {
+        color: #f0fdf4 !important;
+    }
+
+    .cart-page .cart-alert.alert-danger strong {
+        color: #fef2f2 !important;
     }
 
     .cart-alert .close {
@@ -112,15 +116,23 @@
     }
 
     html[data-theme="light"] .cart-alert.alert-success {
-        background: #ecfdf5;
-        border-color: #a7f3d0;
-        color: #166534;
+        background: #ecfdf5 !important;
+        border-color: #a7f3d0 !important;
+        color: #166534 !important;
     }
 
     html[data-theme="light"] .cart-alert.alert-danger {
-        background: #fef2f2;
-        border-color: #fecaca;
-        color: #b91c1c;
+        background: #fef2f2 !important;
+        border-color: #fecaca !important;
+        color: #b91c1c !important;
+    }
+
+    html[data-theme="light"] .cart-page .cart-alert.alert-success strong {
+        color: #166534 !important;
+    }
+
+    html[data-theme="light"] .cart-page .cart-alert.alert-danger strong {
+        color: #b91c1c !important;
     }
 
     .cart-box {
