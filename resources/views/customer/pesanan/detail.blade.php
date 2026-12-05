@@ -3,19 +3,57 @@
 @section('content')
 
 <style>
-    body,
-    .content-wrapper,
-    .main-wrapper,
-    .page-wrapper {
-        background: #ffffff !important;
-    }
-
     .order-detail-page {
-        background: #ffffff;
+        --od-surface: #141418;
+        --od-surface-raised: #1b1b22;
+        --od-surface-hover: #22222b;
+        --od-border: rgba(255, 255, 255, .09);
+        --od-border-strong: rgba(255, 255, 255, .16);
+        --od-text: #f8fafc;
+        --od-text-sub: #cbd5e1;
+        --od-muted: #94a3b8;
+        --od-shadow: 0 14px 32px rgba(0, 0, 0, .35);
+        --od-line: rgba(255, 255, 255, .16);
+        --od-neutral-bg: rgba(148, 163, 184, .14);
+        --od-neutral-text: #cbd5e1;
+        --od-danger-bg: rgba(225, 29, 46, .14);
+        --od-danger-text: #ff5b69;
+        --od-danger-border: rgba(225, 29, 46, .32);
+        --od-paid-bg: rgba(22, 163, 74, .16);
+        --od-paid-text: #4ade80;
+        --od-paid-border: rgba(22, 163, 74, .32);
+        --od-warn-bg: rgba(245, 158, 11, .16);
+        --od-warn-text: #fbbf24;
+        --od-warn-border: rgba(245, 158, 11, .32);
+        background: transparent;
         min-height: 100vh;
         padding: 34px 0 56px;
         font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
-        color: #151515;
+        color: var(--od-text);
+    }
+
+    html[data-theme="light"] .order-detail-page {
+        --od-surface: #ffffff;
+        --od-surface-raised: #f8fafc;
+        --od-surface-hover: #f1f5f9;
+        --od-border: #e5e7eb;
+        --od-border-strong: #d1d5db;
+        --od-text: #0f172a;
+        --od-text-sub: #334155;
+        --od-muted: #64748b;
+        --od-shadow: 0 10px 24px rgba(15, 23, 42, .05);
+        --od-line: #d7d7d7;
+        --od-neutral-bg: #f1f5f9;
+        --od-neutral-text: #475569;
+        --od-danger-bg: #fff1f2;
+        --od-danger-text: #e11d2e;
+        --od-danger-border: rgba(225, 29, 46, .2);
+        --od-paid-bg: #ecfff3;
+        --od-paid-text: #159447;
+        --od-paid-border: rgba(22, 163, 74, .28);
+        --od-warn-bg: #fff8e6;
+        --od-warn-text: #b77900;
+        --od-warn-border: rgba(245, 158, 11, .3);
     }
 
     .order-detail-wrapper {
@@ -37,14 +75,14 @@
         margin: 0;
         font-size: 26px;
         font-weight: 850;
-        color: #111111;
+        color: var(--od-text);
         line-height: 1.25;
     }
 
     .page-title p {
         margin: 7px 0 0;
         font-size: 14px;
-        color: #5f6368;
+        color: var(--od-muted);
         font-weight: 500;
         line-height: 1.5;
     }
@@ -72,14 +110,14 @@
     }
 
     .btn-back {
-        background: #ffffff;
-        color: #222222 !important;
-        border-color: #dddddd;
+        background: var(--od-surface-raised);
+        color: var(--od-text) !important;
+        border-color: var(--od-border);
     }
 
     .btn-back:hover {
-        background: #f5f5f5;
-        color: #111111 !important;
+        background: var(--od-surface-hover);
+        color: var(--od-text) !important;
     }
 
     .btn-invoice {
@@ -95,29 +133,29 @@
     }
 
     .detail-card {
-        background: #ffffff;
+        background: var(--od-surface);
         border-radius: 22px;
-        border: 1px solid #e7e7e7;
-        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.04);
+        border: 1px solid var(--od-border);
+        box-shadow: var(--od-shadow);
         overflow: hidden;
     }
 
     .detail-top {
         padding: 30px 32px;
-        border-bottom: 1px solid #eeeeee;
+        border-bottom: 1px solid var(--od-border);
         display: flex;
         justify-content: space-between;
         align-items: center;
         gap: 18px;
         flex-wrap: wrap;
-        background: #ffffff;
+        background: var(--od-surface);
     }
 
     .order-label {
         font-size: 12px;
         text-transform: uppercase;
         letter-spacing: .5px;
-        color: #64748b;
+        color: var(--od-muted);
         font-weight: 800;
         margin-bottom: 7px;
     }
@@ -126,14 +164,14 @@
         margin: 0;
         font-size: 29px;
         font-weight: 900;
-        color: #000000;
+        color: var(--od-text);
         line-height: 1.2;
     }
 
     .order-date {
         margin-top: 8px;
         font-size: 14px;
-        color: #5f6368;
+        color: var(--od-muted);
         font-weight: 500;
         line-height: 1.5;
     }
@@ -155,43 +193,43 @@
     }
 
     .status-created {
-        background: #f5f5f5;
-        color: #555555;
-        border-color: #e2e2e2;
+        background: var(--od-neutral-bg);
+        color: var(--od-neutral-text);
+        border-color: var(--od-border);
     }
 
     .status-shipped {
-        background: #fff1f1;
-        color: #d71920;
-        border-color: #ffd6d6;
+        background: var(--od-danger-bg);
+        color: var(--od-danger-text);
+        border-color: var(--od-danger-border);
     }
 
     .status-completed {
-        background: #fff1f1;
-        color: #d71920;
-        border-color: #ffd6d6;
+        background: var(--od-paid-bg);
+        color: var(--od-paid-text);
+        border-color: var(--od-paid-border);
     }
 
     .status-canceled {
-        background: #f3f3f3;
-        color: #666666;
-        border-color: #e2e2e2;
+        background: var(--od-neutral-bg);
+        color: var(--od-neutral-text);
+        border-color: var(--od-border);
     }
 
     .status-paid {
-        background: #ecfdf3;
-        color: #137a3a;
-        border-color: #9fdfb7;
+        background: var(--od-paid-bg);
+        color: var(--od-paid-text);
+        border-color: var(--od-paid-border);
     }
 
     .detail-body {
         padding: 30px 32px 34px;
-        background: #ffffff;
+        background: var(--od-surface);
     }
 
     .section {
         padding: 32px 0;
-        border-bottom: 1px solid #eeeeee;
+        border-bottom: 1px solid var(--od-border);
     }
 
     .section:first-child {
@@ -210,7 +248,7 @@
         border-bottom: none !important;
         font-size: 17px;
         font-weight: 850;
-        color: #111111;
+        color: var(--od-text);
         display: flex;
         align-items: center;
         gap: 10px;
@@ -237,15 +275,15 @@
     }
 
     .tracking-card {
-        background: #ffffff;
-        border: none;
-        border-radius: 0;
-        padding: 4px 0 6px;
+        background: var(--od-surface-raised);
+        border: 1px solid var(--od-border);
+        border-radius: 16px;
+        padding: 18px 20px;
     }
 
     .tracking-progress {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(4, 1fr);
         position: relative;
         gap: 18px;
         padding: 8px 0 0;
@@ -255,10 +293,10 @@
         content: "";
         position: absolute;
         top: 24px;
-        left: 12%;
-        right: 12%;
+        left: 12.5%;
+        right: 12.5%;
         height: 2px;
-        background: #d9d9d9;
+        background: var(--od-line);
         border-radius: 999px;
         z-index: 0;
     }
@@ -267,10 +305,10 @@
         content: "";
         position: absolute;
         top: 24px;
-        left: 12%;
+        left: 12.5%;
         width: var(--progress-width);
         height: 2px;
-        background: #555555;
+        background: var(--od-muted);
         border-radius: 999px;
         z-index: 1;
     }
@@ -286,9 +324,9 @@
         height: 36px;
         margin: 0 auto 12px;
         border-radius: 50%;
-        background: #ffffff;
-        border: 2px solid #d9d9d9;
-        color: #9a9a9a;
+        background: var(--od-surface);
+        border: 2px solid var(--od-border-strong);
+        color: var(--od-muted);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -296,21 +334,21 @@
     }
 
     .track-item.done .track-icon {
-        border-color: #555555;
-        color: #555555;
-        background: #ffffff;
+        border-color: var(--od-muted);
+        color: var(--od-muted);
+        background: var(--od-surface);
     }
 
     .track-item.active .track-icon {
         border-color: #d71920;
         color: #d71920;
-        background: #ffffff;
+        background: var(--od-surface);
     }
 
     .track-title {
         margin: 0;
         font-size: 14px;
-        color: #111111;
+        color: var(--od-text);
         font-weight: 800;
         line-height: 1.4;
     }
@@ -318,18 +356,18 @@
     .track-desc {
         margin: 5px 0 0;
         font-size: 12.5px;
-        color: #5f6368;
+        color: var(--od-muted);
         font-weight: 500;
         line-height: 1.45;
     }
 
     .summary-clean {
-        border-top: 1px solid #eeeeee;
+        border-top: 1px solid var(--od-border);
     }
 
     .summary-item {
         padding: 26px 0;
-        border-bottom: 1px solid #eeeeee;
+        border-bottom: 1px solid var(--od-border);
     }
 
     .summary-item:last-child {
@@ -342,7 +380,7 @@
         align-items: center;
         gap: 10px;
         margin-bottom: 18px;
-        color: #111111;
+        color: var(--od-text);
         font-size: 17px;
         font-weight: 850;
         line-height: 1.4;
@@ -382,7 +420,7 @@
 
     .info-row span,
     .shipping-row span {
-        color: #5f6368;
+        color: var(--od-muted);
         font-weight: 650;
     }
 
@@ -390,17 +428,17 @@
         margin-top: 12px;
         padding: 14px 16px;
         border-radius: 12px;
-        border: 1px solid #f2d18a;
-        background: #fffbeb;
-        color: #713f12;
+        border: 1px solid var(--od-warn-border);
+        background: var(--od-warn-bg);
+        color: var(--od-warn-text);
         font-size: 13px;
         line-height: 1.6;
     }
 
     .payment-confirmation.is-paid {
-        border-color: #a7e0b9;
-        background: #f0fdf4;
-        color: #14532d;
+        border-color: var(--od-paid-border);
+        background: var(--od-paid-bg);
+        color: var(--od-paid-text);
     }
 
     .payment-confirmation strong {
@@ -409,17 +447,110 @@
         font-size: 13.5px;
     }
 
+    .transaction-panel {
+        margin-top: 16px;
+        padding: 16px;
+        border: 1px solid var(--od-border);
+        border-radius: 12px;
+        background: var(--od-surface-raised);
+        color: var(--od-text-sub);
+    }
+
+    .transaction-panel-title {
+        margin-bottom: 8px;
+        color: var(--od-text);
+        font-size: 14px;
+        font-weight: 800;
+    }
+
+    .transaction-status {
+        font-weight: 850;
+    }
+
+    .transaction-status.is-paid {
+        color: var(--od-paid-text);
+    }
+
+    .transaction-status.is-pending {
+        color: var(--od-warn-text);
+    }
+
+    .transaction-note {
+        margin-bottom: 8px;
+        color: var(--od-muted);
+        font-size: 12.5px;
+        line-height: 1.6;
+    }
+
+    .transaction-alert {
+        margin-bottom: 8px;
+        color: var(--od-danger-text);
+        font-size: 12.5px;
+        font-weight: 700;
+    }
+
+    .transaction-decision {
+        margin-bottom: 8px;
+        color: var(--od-text-sub);
+        font-size: 12.5px;
+        font-weight: 700;
+    }
+
+    .transaction-dispute {
+        border: 1px solid var(--od-danger-border);
+        border-radius: 10px;
+        padding: 10px;
+        background: var(--od-surface);
+    }
+
+    .transaction-dispute summary {
+        color: var(--od-danger-text);
+        font-size: 12.5px;
+        font-weight: 800;
+        cursor: pointer;
+    }
+
+    .transaction-dispute textarea {
+        width: 100%;
+        padding: 8px;
+        border: 1px solid var(--od-border-strong);
+        border-radius: 8px;
+        background: var(--od-surface-raised);
+        color: var(--od-text);
+        font-size: 12.5px;
+    }
+
+    .transaction-help {
+        padding: 9px;
+        border: 1px solid var(--od-warn-border);
+        border-radius: 9px;
+        background: var(--od-warn-bg);
+        color: var(--od-warn-text);
+        font-size: 12px;
+    }
+
+    .transaction-link {
+        color: #ff6573;
+        font-size: 12.5px;
+        font-weight: 700;
+        text-decoration: underline;
+    }
+
+    html[data-theme="light"] .transaction-link {
+        color: #dc2626;
+    }
+
     .info-row strong,
     .shipping-row p {
         margin: 0;
-        color: #151515;
+        color: var(--od-text);
         font-weight: 650;
         line-height: 1.7;
         word-break: break-word;
     }
 
     .shipping-price-row strong {
-        color: #111111;
+        color: var(--od-text);
         font-size: 16px;
         font-weight: 850;
         text-align: right;
@@ -433,7 +564,7 @@
         gap: 17px;
         align-items: center;
         padding: 16px 0;
-        border-bottom: 1px dashed #dddddd;
+        border-bottom: 1px dashed var(--od-border-strong);
     }
 
     .product-item:first-child {
@@ -449,8 +580,8 @@
         width: 96px;
         height: 74px;
         border-radius: 14px;
-        border: 1px solid #eeeeee;
-        background: #fafafa;
+        border: 1px solid var(--od-border);
+        background: var(--od-surface-raised);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -468,14 +599,14 @@
         margin: 0 0 6px;
         font-size: 17px;
         font-weight: 850;
-        color: #111111;
+        color: var(--od-text);
         line-height: 1.35;
     }
 
     .product-meta {
         margin: 0;
         font-size: 14px;
-        color: #747474;
+        color: var(--od-muted);
         font-weight: 500;
         line-height: 1.6;
     }
@@ -492,7 +623,7 @@
         text-align: right;
         font-size: 16px;
         font-weight: 850;
-        color: #111111;
+        color: var(--od-text);
         white-space: nowrap;
     }
 
@@ -525,9 +656,9 @@
     }
 
     .btn-review-done {
-        background: #f5f5f5;
-        color: #777777 !important;
-        border-color: #dddddd;
+        background: var(--od-neutral-bg);
+        color: var(--od-muted) !important;
+        border-color: var(--od-border);
         cursor: default;
     }
 
@@ -546,12 +677,12 @@
     }
 
     .payment-row span:first-child {
-        color: #777777;
+        color: var(--od-muted);
         font-weight: 650;
     }
 
     .payment-row span:last-child {
-        color: #111111;
+        color: var(--od-text);
         font-weight: 850;
         text-align: left;
         white-space: nowrap;
@@ -564,11 +695,11 @@
         gap: 18px;
         padding-top: 24px;
         margin-top: 8px;
-        border-top: 1px solid #eeeeee;
+        border-top: 1px solid var(--od-border);
     }
 
     .grand-total span:first-child {
-        color: #111111;
+        color: var(--od-text);
         font-size: 17px;
         font-weight: 900;
     }
@@ -783,19 +914,19 @@
     } elseif ($transactionStatus === 'Selesai' || $order->status === 'completed' || $shippingStatus === 'sampai') {
         $statusText = 'Selesai';
         $statusClass = 'status-completed';
-        $progressLevel = 3;
+        $progressLevel = 4;
     } elseif ($transactionStatus === 'Serah Terima' || $order->status === 'shipped' || $shippingStatus === 'sedang dikirim') {
         $statusText = $isPickup ? 'Siap Diambil' : 'Dikirim';
         $statusClass = 'status-shipped';
-        $progressLevel = 2;
+        $progressLevel = 3;
     } elseif ($transactionStatus === 'Dibayar') {
         $statusText = $isDirectPayment ? 'Dikonfirmasi Showroom' : 'Pembayaran Terkonfirmasi';
         $statusClass = 'status-paid';
-        $progressLevel = 1;
+        $progressLevel = 3;
     } elseif ($transactionStatus === 'Menunggu Pembayaran') {
         $statusText = $isDirectPayment ? 'Menunggu Konfirmasi Showroom' : 'Menunggu Pembayaran';
         $statusClass = 'status-created';
-        $progressLevel = 1;
+        $progressLevel = 2;
     } else {
         $statusText = 'Pesanan Dibuat';
         $statusClass = 'status-created';
@@ -803,9 +934,9 @@
     }
 
     $trackingWidth = match($progressLevel) {
-        1 => '0%',
-        2 => '38%',
-        3 => '76%',
+        2 => '25%',
+        3 => '50%',
+        4 => '75%',
         default => '0%',
     };
 @endphp
@@ -874,15 +1005,43 @@
 
                             <div class="track-item {{ $progressLevel > 2 ? 'done' : ($progressLevel == 2 ? 'active' : '') }}">
                                 <div class="track-icon">
-                                    <i class="fa fa-truck"></i>
+                                    <i class="fa fa-credit-card"></i>
                                 </div>
                                 <div>
-                                    <p class="track-title">{{ $isPickup ? 'Siap Diambil' : 'Dikirim' }}</p>
-                                    <p class="track-desc">{{ $isPickup ? 'Unit siap di showroom' : 'Unit dalam proses pengiriman' }}</p>
+                                    <p class="track-title">Pembayaran</p>
+                                    <p class="track-desc">
+                                        @if ($transactionStatus === 'Menunggu Pembayaran')
+                                            {{ $isDirectPayment ? 'Menunggu konfirmasi showroom' : 'Menunggu pembayaran pelanggan' }}
+                                        @elseif ($isCanceled)
+                                            Proses transaksi tidak dilanjutkan
+                                        @else
+                                            Pembayaran sudah terverifikasi
+                                        @endif
+                                    </p>
                                 </div>
                             </div>
 
-                            <div class="track-item {{ $progressLevel >= 3 ? 'done' : '' }}">
+                            <div class="track-item {{ $progressLevel > 3 ? 'done' : ($progressLevel == 3 ? 'active' : '') }}">
+                                <div class="track-icon">
+                                    <i class="fa fa-truck"></i>
+                                </div>
+                                <div>
+                                    <p class="track-title">{{ $isPickup ? 'Serah Terima Unit' : 'Pengiriman' }}</p>
+                                    <p class="track-desc">
+                                        @if ($transactionStatus === 'Serah Terima')
+                                            Menunggu konfirmasi penerimaan pembeli
+                                        @elseif ($transactionStatus === 'Dibayar')
+                                            Menunggu showroom menyerahkan unit
+                                        @elseif ($isCanceled)
+                                            Proses serah terima tidak dilanjutkan
+                                        @else
+                                            {{ $isPickup ? 'Unit akan disiapkan showroom' : 'Unit akan dikirim setelah pembayaran' }}
+                                        @endif
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div class="track-item {{ $progressLevel >= 4 ? 'done' : '' }}">
                                 <div class="track-icon">
                                     <i class="fa fa-check"></i>
                                 </div>
@@ -1077,9 +1236,9 @@
                                 </div>
 
                                 @php $stTrx = $transactionStatus; @endphp
-                                <div style="margin-top:16px;padding:16px;border-radius:12px;background:#f8fafc;border:1.5px solid #d6dde7;">
-                                    <div style="font-size:14px;font-weight:800;color:#111;margin-bottom:8px;">
-                                        Status Transaksi: <span style="color:{{ $stTrx === 'Dibayar' || $stTrx === 'Selesai' ? '#15803d' : '#b91c1c' }};">{{ $stTrx }}</span>
+                                <div class="transaction-panel">
+                                    <div class="transaction-panel-title">
+                                        Status Transaksi: <span class="transaction-status {{ $stTrx === 'Dibayar' || $stTrx === 'Selesai' ? 'is-paid' : 'is-pending' }}">{{ $stTrx }}</span>
                                     </div>
                                     @if ($isDirectPayment)
                                         <div class="payment-confirmation {{ $paymentStatus === 'paid' ? 'is-paid' : '' }}">
@@ -1093,7 +1252,7 @@
                                             @endif
                                         </div>
                                     @else
-                                        <div style="font-size:12.5px;color:#334155;line-height:1.6;margin-bottom:8px;">
+                                        <div class="transaction-note">
                                             @if ($order->escrow_held_at && !$order->escrow_released_at)
                                                 Pembayaran terverifikasi dan dana ditahan di escrow SIMORA sampai unit diterima.
                                             @elseif ($order->escrow_released_at)
@@ -1105,18 +1264,18 @@
                                     @endif
                                     @if ($order->bukti_serah_terima)
                                         <div style="font-size:12.5px;margin-bottom:8px;">
-                                            <a href="{{ asset('storage/bukti-transaksi/' . $order->bukti_serah_terima) }}" target="_blank" style="color:#dc2626;font-weight:700;text-decoration:underline;">
+                                            <a href="{{ asset('storage/bukti-transaksi/' . $order->bukti_serah_terima) }}" target="_blank" class="transaction-link">
                                                 <i class="fa fa-image"></i> Lihat Bukti Serah Terima dari Showroom
                                             </a>
                                         </div>
                                     @endif
                                     @if ($order->sengketa_alasan)
-                                        <div style="font-size:12.5px;color:#991b1b;font-weight:700;margin-bottom:8px;">
+                                        <div class="transaction-alert">
                                             Sengketa dibuka: {{ $order->sengketa_alasan }}
                                         </div>
                                     @endif
                                     @if ($order->keputusan_admin)
-                                        <div style="font-size:12.5px;color:#111;font-weight:700;margin-bottom:8px;">
+                                        <div class="transaction-decision">
                                             Keputusan Admin untuk sengketa/refund: {{ $order->keputusan_admin }}
                                         </div>
                                     @endif
@@ -1134,13 +1293,13 @@
                                             @endif
 
                                             @if (!$isDirectPayment)
-                                            <details style="background:#fff;border:1px solid #fecaca;border-radius:10px;padding:10px;">
-                                                <summary style="font-size:12.5px;font-weight:800;color:#dc2626;cursor:pointer;">
+                                            <details class="transaction-dispute">
+                                                <summary>
                                                     <i class="fa fa-exclamation-triangle"></i> Ada kendala? Ajukan Sengketa ke Admin
                                                 </summary>
                                                 <form action="{{ route('order.sengketa', $order->id_order) }}" method="POST" enctype="multipart/form-data" style="margin-top:10px;display:flex;flex-direction:column;gap:8px;">
                                                     @csrf
-                                                    <textarea name="alasan" rows="2" required minlength="10" placeholder="Jelaskan kendala unit/surat secara detail..." style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:8px;font-size:12.5px;"></textarea>
+                                                    <textarea name="alasan" rows="2" required minlength="10" placeholder="Jelaskan kendala unit/surat secara detail..."></textarea>
                                                     <input type="file" name="bukti" accept=".jpg,.jpeg,.png,.webp" style="font-size:12px;">
                                                     <button type="submit" style="padding:8px 12px;border:none;border-radius:8px;background:#dc2626;color:#fff;font-weight:700;font-size:12.5px;cursor:pointer;">
                                                         Kirim Sengketa (Tahan Dana)
@@ -1148,7 +1307,7 @@
                                                 </form>
                                             </details>
                                             @else
-                                                <div style="font-size:12px;color:#713f12;background:#fffbeb;border:1px solid #f2d18a;border-radius:9px;padding:9px;">
+                                                <div class="transaction-help">
                                                     Untuk masalah pembayaran langsung, hubungi showroom. Pembayaran ini tidak ditahan oleh escrow SIMORA.
                                                 </div>
                                             @endif
