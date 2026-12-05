@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Customer;
 use App\Models\Notifikasi;
+use App\Models\Produk;
 use App\Models\ShowroomProfile;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash; 
@@ -135,7 +136,17 @@ class UserController extends Controller
      */
     public function show(string $id)
     {
-        //
+        $targetUser = User::with(['customer', 'showroomProfile'])->findOrFail($id);
+        $produkCount = $targetUser->isPenjual()
+            ? Produk::where('id_user', $targetUser->id_user)->count()
+            : 0;
+
+        return view('admin.user.show', [
+            'judul' => 'Detail Pengguna',
+            'targetUser' => $targetUser,
+            'produkCount' => $produkCount,
+            'backRoute' => $targetUser->isPenjual() ? 'backend.showroom.index' : 'backend.user.index',
+        ]);
     }
 
     /**

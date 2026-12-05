@@ -797,6 +797,11 @@
 
                                 <td class="text-center">
                                     <div class="action-user">
+                                        <a href="{{ route('backend.user.show', $row->id_user) }}"
+                                           class="btn-action-edit" title="Lihat Detail" aria-label="Lihat detail {{ $namaUser }}">
+                                            <i class="far fa-eye"></i>
+                                        </a>
+
                                         @if ($isShowroomList)
                                             <form
                                                 method="POST"
